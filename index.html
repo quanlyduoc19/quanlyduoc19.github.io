@@ -1,26 +1,3 @@
-Tôi đã tích hợp toàn bộ cấu trúc nghiệp vụ, chuyên mục công khai và các thông báo chỉ đạo mới nhất từ 02 cổng thông tin điện tử bạn cung cấp (**Cục Quản lý Dược – `dav.gov.vn`** và **Cục Quản lý Y, Dược cổ truyền – `ydct.moh.gov.vn`**), đồng thời rà soát và hiệu chỉnh lại toàn bộ câu chữ theo đúng nguyên văn các văn bản quy phạm pháp luật hiện hành để phù hợp làm **trang web công khai của cơ quan quản lý nhà nước (Sở Y tế)**.
-
-### Các điểm nâng cấp trọng tâm ở phiên bản công khai hoàn chỉnh
-
-1. **Thiết kế chuẩn Trang thông tin Công khai (Public Portal):**
-   - Gỡ bỏ giao diện đăng nhập tài khoản nội bộ giả lập và **không gắn trạng thái "Quá hạn" giả định cho tên các bệnh viện/doanh nghiệp thật trên bản công khai**.
-   - Thay thế bằng **Bảng 09 Đợt triển khai & Kỳ báo cáo công khai toàn tỉnh (2026–2027)** nêu rõ thời hạn, căn cứ pháp lý, đối tượng áp dụng và đầu mối tiếp nhận. Phần theo dõi tiến độ từng cơ sở được chuyển sang **Chế độ Sổ theo dõi cục bộ của chuyên viên** (mặc định dùng tên nhóm cơ sở minh họa, cho phép chuyên viên tự nhập danh sách thật qua CSV/JSON lưu trên máy để tổng hợp và xuất Công văn đôn đốc theo Nghị định `30/2020/NĐ-CP`).
-2. **Bổ sung đầy đủ 3 trụ cột từ `dav.gov.vn` & `ydct.moh.gov.vn`:**
-   - **Dược hiện đại (`dav.gov.vn`):** Liên kết trực tiếp DVC & khiếu nại vắc xin (`dichvucong.dav.gov.vn/Khieunaivacxin`), danh sách GMP/GLP, công văn bảo đảm cung ứng/giá/chất lượng thuốc dịp Tết Đinh Mùi 2027 (`5240/QLD-KD`), cảnh báo thu hồi (`1119/QĐ-QLD`), lấy ý kiến dự thảo thay thế `30/2025/TT-BYT` (`4722/QLD-CL`).
-   - **Y, Dược cổ truyền (`ydct.moh.gov.vn`):** Liên kết trực tiếp Cổng DVC YDCT (`ydct-dichvucong.moh.gov.vn`) & Hệ thống truy xuất nguồn gốc CO/CQ (`cocq.baocaoyte.com`), bổ sung chế độ báo cáo xuất nhập khẩu dược liệu (`Công văn 527/YDCT-QLD`), quản lý chất lượng/thu hồi/tiêu hủy thuốc cổ truyền, vị thuốc cổ truyền, dược liệu (`Thông tư 32/2025/TT-BYT` – Mẫu số 06, 07, 08, 09, 10 Phụ lục I), công bố nguyên liệu làm thuốc (`Khoản 1 Điều 82 NĐ 163/2025/NĐ-CP`), `Thông tư 54/2025/TT-BYT`, `55/2025/TT-BYT`, `48/2026/TT-BYT`, `63/2026/TT-BYT`, `65/2026/TT-BYT` và kiểm soát thuốc giả/quảng cáo (`2996/YDCT-QLD`, `2467/YDCT-QLD`).
-   - **Mỹ phẩm & Thống kê (`TT 06/2011/TT-BYT` sửa đổi tại `TT 34/2025/TT-BYT`, `TT 25/2021/TT-BYT`):** Chuẩn hóa thuật ngữ *"cơ quan chuyên môn về y tế thuộc Ủy ban nhân dân cấp tỉnh"*, báo cáo SXKD mỹ phẩm hằng năm (`Phụ lục số 17-MP` ngày `30/01`), báo cáo cấp tỉnh (`Phụ lục số 15-MP`, `16-MP` ngày `30/6` và `31/12`), báo cáo tác dụng phụ trầm trọng (`Phụ lục số 18-MP` trong `07 ngày` và báo cáo chi tiết trong `08 ngày tiếp theo`), và báo cáo thống kê Dược – Mỹ phẩm (`TT 25/2021/TT-BYT`: `Biểu 1–5/BCT` và `Biểu 1, 2/SXKD` trước `25/7` và `25/01`).
-3. **Tuân thủ tuyệt đối câu chữ VBQPPL:**
-   - **Thuốc KSĐB:** Phân biệt đúng chế độ báo cáo của *cơ sở hoạt động dược không vì mục đích thương mại* (`TT 18/2026/TT-BYT` — Phụ lục VIII–XIX, Điều 7, 8, 14, 15) và *cơ sở kinh doanh dược & UBND cấp tỉnh* (`Điều 35 NĐ 163/2025/NĐ-CP` — Mẫu số 02–09 Phụ lục II).
-   - **Đấu thầu tập trung (`TT 40/2025/TT-BYT`):** Sử dụng đúng tên biểu mẫu **Phụ lục V** (trước ngày 10 tháng đầu quý đối với CSYT/nhà thầu và trước ngày 15 tháng đầu quý đối với ĐVMSTT địa phương).
-   - **Hành nghề & Kệ thuốc (`TT 31/2025/TT-BYT`):** Đúng tên **Mẫu số 02–08 Phụ lục I**, đúng tính chất **Phụ lục II** (theo hoạt chất, đường dùng, hàm lượng) và **23 mục Phụ lục III**.
-   - **Xử phạt hành chính (`NĐ 90/2026/NĐ-CP`):** Nêu đúng quy tắc **Khoản 5 Điều 4** (tổ chức phạt gấp 02 lần cá nhân) và dẫn chiếu chuẩn Điều 68, 69, 70 về mỹ phẩm cùng quy định ngừng tiếp nhận hồ sơ tại Khoản 5 Điều 35 NĐ 163/2025.
-
----
-
-### Mã nguồn hoàn chỉnh (`index.html`)
-
-Bạn lưu toàn bộ đoạn mã dưới đây thành tệp `index.html` để mở trực tiếp trên trình duyệt hoặc xuất bản công khai trên GitHub Pages / Cổng thông tin điện tử:
-
 ```html
 <!DOCTYPE html>
 <html lang="vi" class="h-full antialiased">
