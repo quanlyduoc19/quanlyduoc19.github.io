@@ -1,169 +1,509 @@
 <!DOCTYPE html>
-<html lang="vi" class="h-full antialiased">
+<html lang="vi">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Dược · Mỹ phẩm · Báo cáo · Văn bản</title>
+  <meta name="description" content="Cổng thông tin tra cứu nhanh văn bản quy phạm pháp luật, hướng dẫn chuyên ngành Dược, Mỹ phẩm và Chế độ báo cáo." />
+  <meta property="og:title" content="Dược · Mỹ phẩm · Báo cáo · Văn bản" />
+  <meta property="og:description" content="Tra cứu thông tin chuyên ngành Dược, Mỹ phẩm, Chế độ báo cáo và Văn bản quy phạm pháp luật." />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#005C9C" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23005C9C'/%3E%3Cpath d='M16 8v16M8 16h16' stroke='%23fff' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E" />
 
-  <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif']
-          },
-          colors: {
-            brand: {
-              50: '#EFF6FF',
-              100: '#DBEAFE',
-              500: '#0E74BC',
-              600: '#005C9C',
-              700: '#00477A'
-            }
-          }
-        }
-      }
-    };
-  </script>
-
   <style>
+    :root {
+      --bg: #F6F8FB;
+      --surface: #FFFFFF;
+      --surface-soft: #F8FAFC;
+      --ink: #0F172A;
+      --ink-2: #334155;
+      --muted: #64748B;
+      --muted-2: #94A3B8;
+      --border: #E2E8F0;
+      --border-soft: #F1F5F9;
+      --brand: #005C9C;
+      --brand-hover: #00477A;
+      --brand-soft: #EFF6FF;
+      --brand-pill: #DBEAFE;
+      --teal: #0D9488;
+      --amber: #D97706;
+      --violet: #7C3AED;
+      --emerald: #059669;
+      --emerald-soft: #ECFDF5;
+      --emerald-border: #A7F3D0;
+      --danger: #DC2626;
+      --danger-soft: #FEF2F2;
+      --danger-border: #FECACA;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-lg: 0 16px 40px rgba(15, 23, 42, 0.16);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
     body {
-      background-color: #F6F8FB;
-      color: #0F172A;
+      display: flex;
+      flex-direction: column;
+      font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
       -webkit-tap-highlight-color: transparent;
     }
-    .tabular-nums { font-variant-numeric: tabular-nums; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    a { color: inherit; text-decoration: none; }
+    .hidden { display: none !important; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .container { width: 100%; max-width: 1152px; margin: 0 auto; padding: 0 12px; }
+    @media (min-width: 640px) { .container { padding: 0 20px; } }
 
     @keyframes slideFade {
       from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    .anim-in { animation: slideFade 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .anim-in { animation: slideFade 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    /* ==================== ADMIN BAR ==================== */
+    .admin-bar {
+      position: sticky; top: 0; z-index: 50;
+      background: #0F172A; color: #FFF;
+      border-bottom: 1px solid #1E293B;
+    }
+    .admin-bar-inner {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px; padding: 8px 0; font-size: 12px;
+    }
+    .admin-left { display: flex; align-items: center; gap: 8px; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #34D399; display: inline-block; }
+    .admin-badge {
+      display: none; background: #1E293B; color: #CBD5E1;
+      padding: 2px 8px; border-radius: 6px; font-size: 11px;
+    }
+    @media (min-width: 640px) { .admin-badge { display: inline-block; } }
+    .admin-actions { display: flex; align-items: center; gap: 6px; }
+
+    /* ==================== STICKY HEADER ==================== */
+    .site-header {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid rgba(226, 232, 240, 0.9);
+    }
+    .header-nav {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 8px 0;
+    }
+    .tabs-bar {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; flex: 1;
+    }
+    @media (min-width: 640px) {
+      .tabs-bar { display: flex; align-items: center; gap: 6px; }
+    }
+    .tab-btn {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      height: 38px; padding: 0 8px; border: 0; border-radius: var(--radius-md);
+      background: transparent; color: #475569; font-size: 12px; font-weight: 700;
+      cursor: pointer; transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+      min-width: 0;
+    }
+    @media (min-width: 640px) {
+      .tab-btn { height: 36px; padding: 0 15px; font-size: 13.5px; }
+    }
+    .tab-btn:hover { background: #F1F5F9; color: var(--ink); }
+    .tab-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .tab-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tab-btn.active-duoc { background: var(--brand); color: #FFF; box-shadow: var(--shadow-xs); }
+    .tab-btn.active-mypham { background: var(--teal); color: #FFF; box-shadow: var(--shadow-xs); }
+    .tab-btn.active-baocao { background: var(--amber); color: #FFF; box-shadow: var(--shadow-xs); }
+    .tab-btn.active-vanban { background: var(--violet); color: #FFF; box-shadow: var(--shadow-xs); }
+
+    /* Search */
+    .search-wrap { position: relative; }
+    .search-desktop-wrap { display: none; width: 256px; flex-shrink: 0; }
+    .search-mobile-wrap { display: block; padding-bottom: 10px; }
+    @media (min-width: 640px) {
+      .search-desktop-wrap { display: block; }
+      .search-mobile-wrap { display: none; }
+    }
+    .search-icon {
+      position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+      width: 15px; height: 15px; color: var(--muted-2); pointer-events: none;
+    }
+    .search-input {
+      width: 100%; height: 36px; padding: 0 12px 0 34px;
+      border: 1px solid var(--border); border-radius: var(--radius-md);
+      background: var(--surface-soft); font-size: 12.5px; outline: none;
+      transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+    }
+    .search-input:focus {
+      border-color: var(--brand); background: #FFF;
+      box-shadow: 0 0 0 3px rgba(0, 92, 156, 0.12);
+    }
+
+    /* ==================== WORKSPACE ==================== */
+    .main-wrap { flex: 1; padding: 16px 0 28px; }
+    @media (min-width: 640px) { .main-wrap { padding: 24px 0 36px; } }
+    .workspace-grid { display: grid; grid-template-columns: 1fr; gap: 16px; align-items: start; }
+    @media (min-width: 768px) {
+      .workspace-grid { grid-template-columns: 280px minmax(0, 1fr); gap: 20px; }
+    }
+    @media (min-width: 1024px) {
+      .workspace-grid { grid-template-columns: 300px minmax(0, 1fr); }
+    }
+
+    .mobile-hidden { display: none; }
+    @media (min-width: 768px) { .mobile-hidden { display: block !important; } }
+    .mobile-only { display: flex; }
+    @media (min-width: 768px) { .mobile-only { display: none !important; } }
+
+    .section-meta {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 4px 10px; font-size: 11px;
+    }
+    .section-label { font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted-2); }
+    .section-count { font-weight: 600; color: var(--muted-2); }
+
+    /* Card List */
+    .card-list {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-xs);
+    }
+    .card-list > * + * { border-top: 1px solid var(--border-soft); }
+
+    /* Topic Button */
+    .topic-btn {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 14px 16px; border: 0; border-left: 3px solid transparent;
+      background: transparent; text-align: left; cursor: pointer;
+      transition: background 0.15s;
+    }
+    .topic-btn:hover { background: var(--surface-soft); }
+    @media (min-width: 768px) {
+      .topic-btn.is-active { background: rgba(239, 246, 255, 0.85); border-left-color: var(--brand); }
+    }
+    .topic-main { min-width: 0; flex: 1; }
+    .topic-head { display: flex; align-items: center; gap: 8px; }
+    .topic-num { font-size: 11px; font-weight: 800; color: var(--muted-2); }
+    .topic-btn.is-active .topic-num { color: var(--brand); }
+    .topic-title { font-size: 13.5px; font-weight: 700; color: #1E293B; line-height: 1.35; }
+    .topic-btn.is-active .topic-title { color: var(--brand-hover); }
+    .topic-desc {
+      margin: 2px 0 0 22px; font-size: 11.5px; color: var(--muted);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .topic-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .count-pill {
+      padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      background: #F1F5F9; color: var(--muted);
+    }
+    .topic-btn.is-active .count-pill { background: var(--brand-pill); color: var(--brand-hover); }
+    .chev-right { width: 15px; height: 15px; color: #CBD5E1; }
+    @media (min-width: 768px) { .chev-right { display: none; } }
+
+    /* Mobile back bar */
+    .mobile-back-bar {
+      align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px;
+    }
+    .back-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 12px; border-radius: var(--radius-md);
+      border: 1px solid var(--border); background: #FFF;
+      font-size: 12px; font-weight: 700; color: var(--ink-2); cursor: pointer;
+    }
+    .back-title { font-size: 11.5px; font-weight: 700; color: var(--muted-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Content Header */
+    .content-head {
+      display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+      gap: 8px; padding: 0 4px 12px;
+    }
+    .content-title { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -0.015em; }
+    .content-desc { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .content-count { font-size: 11px; font-weight: 700; color: var(--muted-2); }
+
+    /* Directory Row & Accordion */
+    .item-row { transition: background 0.15s; }
+    .item-row:hover { background: rgba(248, 250, 252, 0.75); }
+    .item-trigger {
+      width: 100%; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+      padding: 14px 16px; border: 0; background: transparent; text-align: left; cursor: pointer;
+    }
+    .item-body-head { min-width: 0; flex: 1; }
+    .badge-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 5px; }
+    .badge { padding: 2px 7px; border-radius: 6px; font-size: 10.5px; font-weight: 700; }
+    .badge-code { background: var(--brand-soft); color: var(--brand); font-weight: 800; }
+    .badge-tag { background: #F1F5F9; color: #475569; font-weight: 600; }
+    .badge-link { background: var(--emerald-soft); color: var(--emerald); }
+    .item-date { font-size: 11px; color: var(--muted-2); }
+    .item-title { margin: 0; font-size: 13.5px; font-weight: 700; color: var(--ink); line-height: 1.4; }
+    .item-summary {
+      margin: 4px 0 0; font-size: 12px; color: var(--muted); line-height: 1.5;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .item-chev {
+      margin-top: 2px; width: 28px; height: 28px; flex-shrink: 0;
+      display: grid; place-items: center; border-radius: var(--radius-sm);
+      background: #F1F5F9; color: var(--muted); transition: transform 0.2s;
+    }
+    .item-chev.is-open { transform: rotate(180deg); }
+    .item-chev svg { width: 15px; height: 15px; }
 
     .acc-body {
-      display: grid;
-      grid-template-rows: 0fr;
+      display: grid; grid-template-rows: 0fr;
       transition: grid-template-rows 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .acc-body.is-open { grid-template-rows: 1fr; }
     .acc-inner { overflow: hidden; }
+    .detail-box {
+      margin: 0 16px 16px; padding: 14px;
+      border: 1px solid rgba(226, 232, 240, 0.85); border-radius: var(--radius-md);
+      background: rgba(248, 250, 252, 0.92); font-size: 12.5px;
+    }
+    .detail-meta { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 11.5px; margin-bottom: 8px; }
+    .detail-meta strong { color: #475569; }
+    .detail-text { margin: 0; color: var(--ink-2); white-space: pre-line; line-height: 1.6; }
+
+    /* External Document Links */
+    .links-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .doc-link {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 11px; border-radius: var(--radius-sm);
+      border: 1px solid var(--brand-pill); background: var(--brand-soft); color: var(--brand-hover);
+      font-size: 11.5px; font-weight: 700; transition: filter 0.15s;
+    }
+    .doc-link:hover { filter: brightness(0.95); }
+    .doc-link.is-drive {
+      border-color: var(--emerald-border); background: var(--emerald-soft); color: #047857;
+    }
+    .doc-link svg { width: 14px; height: 14px; flex-shrink: 0; }
+    .doc-link .ext-ico { width: 12px; height: 12px; opacity: 0.65; }
+
+    .item-admin-row {
+      margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+      display: flex; justify-content: flex-end; gap: 8px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 7px 14px; border-radius: 10px; border: 1px solid transparent;
+      font-size: 12px; font-weight: 700; cursor: pointer; transition: background 0.15s, border-color 0.15s;
+    }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-sm { padding: 5px 10px; font-size: 11px; border-radius: 8px; }
+    .btn-primary { background: var(--brand); color: #FFF; }
+    .btn-primary:hover { background: var(--brand-hover); }
+    .btn-dark { background: #1E293B; color: #E2E8F0; }
+    .btn-dark:hover { background: #334155; }
+    .btn-dark-outline { background: transparent; border-color: #334155; color: #CBD5E1; }
+    .btn-dark-outline:hover { background: var(--danger); border-color: var(--danger); color: #FFF; }
+    .btn-outline { background: #FFF; border-color: var(--border); color: var(--ink-2); }
+    .btn-outline:hover { background: var(--surface-soft); border-color: #CBD5E1; }
+    .btn-danger-soft { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger); }
+    .btn-danger-soft:hover { background: var(--danger); color: #FFF; }
+
+    .show-more-wrap { text-align: center; padding-top: 10px; }
+    .show-more-btn {
+      padding: 8px 16px; border-radius: var(--radius-md);
+      border: 1px solid var(--border); background: #FFF;
+      font-size: 12px; font-weight: 700; color: var(--brand); cursor: pointer;
+    }
+    .show-more-btn:hover { background: var(--brand-soft); }
+
+    /* Empty & Loading */
+    .empty-box { padding: 44px 16px; text-align: center; font-size: 12.5px; color: var(--muted); }
+    .spinner {
+      width: 28px; height: 28px; margin: 0 auto 10px;
+      border: 2.5px solid var(--border); border-top-color: var(--brand);
+      border-radius: 50%; animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Footer */
+    .site-footer {
+      margin-top: auto; border-top: 1px solid rgba(226, 232, 240, 0.75);
+      background: rgba(255, 255, 255, 0.65);
+    }
+    .footer-inner {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 0; font-size: 11.5px; color: var(--muted-2);
+    }
+    .login-link {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 8px; border: 0; border-radius: 8px; background: transparent;
+      color: var(--muted-2); font-size: 11.5px; cursor: pointer;
+    }
+    .login-link:hover { background: #F1F5F9; color: var(--ink-2); }
+    .login-link svg { width: 13px; height: 13px; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(15, 23, 42, 0.52); backdrop-filter: blur(2px);
+      display: flex; align-items: center; justify-content: center;
+      padding: 14px; overflow-y: auto;
+    }
+    .modal-card {
+      width: 100%; max-width: 560px; margin: auto;
+      background: #FFF; border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 20px; box-shadow: var(--shadow-lg);
+    }
+    .modal-sm { max-width: 380px; }
+    .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .modal-title { margin: 0; font-size: 15px; font-weight: 800; }
+    .modal-sub { margin: 2px 0 0; font-size: 11.5px; color: var(--muted); }
+    .modal-close {
+      border: 0; background: transparent; color: var(--muted-2); font-size: 22px; line-height: 1; cursor: pointer;
+    }
+    .modal-close:hover { color: var(--ink); }
+
+    /* Form Controls (CHỈ DÙNG TRONG MODAL ĐĂNG BÀI CỦA ADMIN) */
+    .form-stack { display: flex; flex-direction: column; gap: 11px; font-size: 12.5px; }
+    .form-grid-2 { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    .form-grid-3 { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 560px) {
+      .form-grid-2 { grid-template-columns: 1fr 1fr; }
+      .form-grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+    }
+    .field-label { display: block; font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 4px; }
+    .field-input, .field-select, .field-textarea {
+      width: 100%; border: 1px solid var(--border); border-radius: 10px;
+      background: var(--surface-soft); padding: 8px 11px; font-size: 12.5px; outline: none;
+    }
+    .field-input:focus, .field-select:focus, .field-textarea:focus {
+      border-color: var(--brand); background: #FFF;
+      box-shadow: 0 0 0 3px rgba(0, 92, 156, 0.1);
+    }
+    .links-editor-box {
+      border: 1px solid var(--border); border-radius: 12px;
+      background: var(--surface-soft); padding: 12px;
+    }
+    .links-editor-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .link-add-btn { border: 0; background: transparent; color: var(--brand); font-size: 11.5px; font-weight: 700; cursor: pointer; }
+    .link-add-btn:hover { text-decoration: underline; }
+    .link-row {
+      display: grid; grid-template-columns: 1fr; gap: 6px; margin-bottom: 8px;
+    }
+    @media (min-width: 560px) {
+      .link-row { grid-template-columns: 155px 1fr 32px; align-items: center; }
+    }
+    .link-row:last-child { margin-bottom: 0; }
+    .link-del-btn {
+      height: 34px; border: 1px solid var(--border); border-radius: 8px;
+      background: #FFF; color: var(--muted-2); cursor: pointer; font-size: 16px;
+    }
+    .link-del-btn:hover { color: var(--danger); border-color: var(--danger-border); }
+    .modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding-top: 6px; }
+
+    /* Toast */
+    .toast-box {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+      z-index: 70; display: flex; flex-direction: column; gap: 8px;
+      width: min(340px, calc(100% - 24px)); pointer-events: none;
+    }
+    @media (min-width: 640px) { .toast-box { left: auto; right: 20px; transform: none; } }
+    .toast {
+      pointer-events: auto; background: #0F172A; color: #FFF;
+      padding: 10px 14px; border-radius: 12px; font-size: 12px; font-weight: 600;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.22); transition: opacity 0.2s;
+    }
   </style>
 </head>
-<body class="min-h-full flex flex-col font-sans bg-[#F6F8FB] text-slate-900">
+<body>
 
-  <!-- ==================== ADMIN BAR (CHỈ HIỆN KHI ĐÃ ĐĂNG NHẬP) ==================== -->
-  <div id="admin-bar" class="hidden sticky top-0 z-50 bg-slate-900 text-white border-b border-slate-800">
-    <div class="mx-auto max-w-6xl px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-      <div class="flex items-center gap-2">
-        <span class="inline-block size-2 rounded-full bg-emerald-400"></span>
-        <strong class="font-bold tracking-tight">Chế độ đăng bài</strong>
-        <span id="admin-source-badge" class="hidden sm:inline-block rounded-md bg-slate-800 px-2 py-0.5 text-[10.5px] text-slate-300"></span>
+  <!-- ==================== THANH QUẢN TRỊ (CHỈ HIỆN SAU KHI ĐĂNG NHẬP) ==================== -->
+  <div id="admin-bar" class="admin-bar hidden">
+    <div class="container admin-bar-inner">
+      <div class="admin-left">
+        <span class="status-dot"></span>
+        <strong>Quản trị đăng bài</strong>
+        <span id="admin-source-badge" class="admin-badge"></span>
       </div>
-      <div class="flex items-center gap-1.5">
-        <button type="button" onclick="openPostModal()" class="inline-flex items-center gap-1 rounded-lg bg-brand-500 px-2.5 py-1.5 font-bold text-white hover:bg-brand-600 transition cursor-pointer">
-          <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
-          <span>Đăng bài</span>
-        </button>
-        <button type="button" onclick="openSourceModal()" class="rounded-lg bg-slate-800 px-2.5 py-1.5 font-semibold text-slate-200 hover:bg-slate-700 transition cursor-pointer">
-          Nguồn dữ liệu
-        </button>
-        <button type="button" onclick="logoutAdmin()" class="rounded-lg border border-slate-700 px-2.5 py-1.5 font-semibold text-slate-300 hover:bg-red-600 hover:border-red-600 hover:text-white transition cursor-pointer">
-          Thoát
-        </button>
+      <div class="admin-actions">
+        <button type="button" onclick="openPostModal()" class="btn btn-sm btn-primary">+ Đăng bài</button>
+        <button type="button" onclick="refreshFromSource()" class="btn btn-sm btn-dark">Làm mới</button>
+        <button type="button" onclick="logoutAdmin()" class="btn btn-sm btn-dark-outline">Thoát</button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== TOP STICKY BAR: 4 HORIZONTAL TABS ==================== -->
-  <header id="main-header" class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200/90">
-    <div class="mx-auto max-w-6xl px-3 sm:px-5">
-      <nav aria-label="4 danh mục chính" class="grid grid-cols-4 gap-1 sm:flex sm:items-center sm:justify-between py-2">
-        <div class="col-span-4 grid grid-cols-4 gap-1 sm:flex sm:items-center sm:gap-1.5 flex-1" id="top-tabs-bar"></div>
-
-        <!-- Desktop Compact Search -->
-        <div class="hidden sm:flex items-center relative w-64 ml-4 shrink-0">
-          <svg class="pointer-events-none absolute left-3 size-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input id="search-desktop" type="search" oninput="onSearchInput(this.value)" placeholder="Tìm nhanh (Ctrl+K)..." autocomplete="off"
-                 class="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-xs text-slate-800 outline-none transition focus:border-brand-600 focus:bg-white focus:ring-2 focus:ring-brand-500/15" />
+  <!-- ==================== HEADER: 4 TAB NGANG + TÌM KIẾM ==================== -->
+  <header id="site-header" class="site-header">
+    <div class="container">
+      <nav aria-label="Danh mục chính" class="header-nav">
+        <div id="top-tabs-bar" class="tabs-bar"></div>
+        <div class="search-wrap search-desktop-wrap">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="search-desktop" type="search" oninput="onSearchInput(this.value)" placeholder="Tìm nhanh (Ctrl+K)..." autocomplete="off" class="search-input" />
         </div>
       </nav>
-
-      <!-- Mobile Compact Search Row -->
-      <div class="sm:hidden pb-2.5">
-        <div class="relative">
-          <svg class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input id="search-mobile" type="search" oninput="onSearchInput(this.value)" placeholder="Tìm nhanh đề mục, mã văn bản, báo cáo..." autocomplete="off"
-                 class="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-xs text-slate-800 outline-none focus:border-brand-600 focus:bg-white" />
-        </div>
+      <div class="search-wrap search-mobile-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="search-mobile" type="search" oninput="onSearchInput(this.value)" placeholder="Tìm nhanh đề mục, mã văn bản, báo cáo..." autocomplete="off" class="search-input" />
       </div>
     </div>
   </header>
 
-  <!-- ==================== MAIN WORKSPACE (THUẦN NỘI DUNG) ==================== -->
-  <main id="app-main" class="mx-auto w-full max-w-6xl flex-1 px-3 sm:px-5 py-4 sm:py-6">
-    <!-- Rendered dynamically -->
+  <!-- ==================== NỘI DUNG CHÍNH (THUẦN THÔNG TIN) ==================== -->
+  <main id="app-main" class="main-wrap">
+    <div class="container" id="app-workspace"></div>
   </main>
 
-  <!-- ==================== MINIMAL FOOTER (NÚT ĐĂNG NHẬP TINH GỌN) ==================== -->
-  <footer class="mt-auto border-t border-slate-200/70 bg-white/60">
-    <div class="mx-auto max-w-6xl px-3 sm:px-5 py-3 flex items-center justify-between text-[11px] text-slate-400">
-      <span id="footer-status">Cổng tra cứu thông tin · Dược · Mỹ phẩm · Báo cáo · Văn bản</span>
-      <button id="footer-login-btn" type="button" onclick="openLoginModal()"
-        class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition cursor-pointer"
-        title="Đăng nhập quản trị để đăng bài (Ctrl+Shift+L)">
-        <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-        <span>Quản trị</span>
+  <!-- ==================== CHÂN TRANG TỐI GIẢN ==================== -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>Cổng tra cứu thông tin · Dược · Mỹ phẩm · Báo cáo · Văn bản</span>
+      <button id="footer-login-btn" type="button" onclick="openLoginModal()" class="login-link" title="Đăng nhập đăng bài (hoặc truy cập ?admin=1)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <span>Đăng nhập</span>
       </button>
     </div>
   </footer>
 
-  <!-- ==================== MODAL ROOT ==================== -->
-  <div id="modal-root" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5 overflow-y-auto"></div>
+  <!-- ==================== MODAL & TOAST ==================== -->
+  <div id="modal-root" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal()"></div>
+  <div id="toast-box" class="toast-box"></div>
 
-  <!-- ==================== TOAST NOTIFICATION ==================== -->
-  <div id="toast-box" class="fixed bottom-4 left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:right-5 z-[60] flex flex-col gap-2 w-[min(340px,calc(100%-24px))] pointer-events-none"></div>
-
-  <!-- ==================== APPLICATION SCRIPT ==================== -->
   <script>
     // =========================================================================
-    // 1. CẤU HÌNH NGUỒN DỮ LIỆU NGOÀI (GOOGLE DRIVE / GOOGLE SHEETS / WEBSITE KHÁC)
+    // 1. CẤU HÌNH DUY NHẤT CHO WEBSITE ĐÃ CÓ ĐỊA CHỈ
     // =========================================================================
-    // HƯỚNG DẪN:
-    // - DATA_SOURCE_URL: Dán link nguồn đọc dữ liệu cho toàn bộ người xem:
-    //     + Link Google Apps Script Web App (.../exec)
-    //     + HOẶC link Google Sheets xuất CSV (.../export?format=csv hoặc .../pub?output=csv)
-    //     + HOẶC link file JSON trên GitHub Raw / website khác
-    // - API_URL: Dán link Google Apps Script Web App (.../exec) để người đăng nhập
-    //   có thể đăng bài / sửa / xóa trực tiếp lên Google Sheets/Drive.
-    //   (Nếu để trống, chế độ đăng nhập sẽ hoạt động ở chế độ xem trước cục bộ + Xuất data.json)
-    const CONFIG = {
-      DATA_SOURCE_URL: '',
+    const SITE_CONFIG = {
+      // Nguồn đọc dữ liệu công khai (Google Apps Script .../exec, Google Sheets CSV,
+      // hoặc URL file data.json đặt trên website khác / GitHub / Google Drive).
+      // Mặc định './data.json' nếu đặt file data.json cùng thư mục trên host.
+      DATA_URL: './data.json',
+
+      // API Google Apps Script Web App (.../exec) để xác thực đăng nhập & lưu bài đăng
+      // trực tiếp vào Google Sheets trên Google Drive.
+      // Khi triển khai Google Apps Script, hãy dán cùng 1 link .../exec vào cả DATA_URL và API_URL.
       API_URL: '',
-      LOCAL_ADMIN_PASS: 'admin123' // Chỉ dùng khi chưa gắn API_URL phía máy chủ
+
+      // Đặt false nếu muốn ẩn hoàn toàn nút "Đăng nhập" dưới chân trang
+      // (quản trị viên chỉ mở đăng nhập qua đường dẫn https://ten-mien-cua-ban/?admin=1 hoặc Ctrl+Shift+L).
+      SHOW_FOOTER_LOGIN: true
     };
 
-    const LS_KEYS = {
-      ITEMS_OVERRIDE: 'dmp_v2_items_cache',
-      SOURCE_URL: 'dmp_v2_source_url',
-      API_URL: 'dmp_v2_api_url'
-    };
+    const CACHE_KEY = 'portal_dmp_cache_v3';
+    const SESSION_KEY = 'portal_dmp_admin_session';
 
     // =========================================================================
-    // 2. CẤU TRÚC 4 TAB NGANG & CÁC ĐỀ MỤC THUẦN THÔNG TIN
+    // 2. CẤU TRÚC 4 TAB NGANG & ĐỀ MỤC THUẦN THÔNG TIN
     // =========================================================================
     const TABS = [
       {
         id: 'duoc',
         label: 'Dược',
-        activeBg: 'bg-brand-600 text-white shadow-sm',
-        icon: `<svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>`,
+        activeCls: 'active-duoc',
+        icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>`,
         topics: [
           { id: 'd_hanh_nghe', title: 'Hành nghề & Kinh doanh dược', desc: 'CCHND, GPP/GDP, Chuỗi nhà thuốc, Kệ thuốc, Người giới thiệu thuốc' },
           { id: 'd_ksdb', title: 'Thuốc kiểm soát đặc biệt', desc: 'Gây nghiện, hướng thần, tiền chất, Etomidate, thuốc độc, chất cấm' },
@@ -175,8 +515,8 @@
       {
         id: 'mypham',
         label: 'Mỹ phẩm',
-        activeBg: 'bg-teal-600 text-white shadow-sm',
-        icon: `<svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 15.5a2 2 0 0 0-1.4-1.4l-6.1-1.6a.5.5 0 0 1 0-1l6.1-1.6a2 2 0 0 0 1.4-1.4l1.6-6.1a.5.5 0 0 1 1 0l1.6 6.1a2 2 0 0 0 1.4 1.4l6.1 1.6a.5.5 0 0 1 0 1l-6.1 1.6a2 2 0 0 0-1.4 1.4l-1.6 6.1a.5.5 0 0 1-1 0Z"/></svg>`,
+        activeCls: 'active-mypham',
+        icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 15.5a2 2 0 0 0-1.4-1.4l-6.1-1.6a.5.5 0 0 1 0-1l6.1-1.6a2 2 0 0 0 1.4-1.4l1.6-6.1a.5.5 0 0 1 1 0l1.6 6.1a2 2 0 0 0 1.4 1.4l6.1 1.6a.5.5 0 0 1 0 1l-6.1 1.6a2 2 0 0 0-1.4 1.4l-1.6 6.1a.5.5 0 0 1-1 0Z"/></svg>`,
         topics: [
           { id: 'mp_cong_bo', title: 'Công bố sản phẩm & Hồ sơ PIF', desc: 'Phiếu công bố, tính năng công dụng (PL 03-MP), lưu hồ sơ PIF' },
           { id: 'mp_san_xuat', title: 'Sản xuất & CGMP-ASEAN', desc: 'Điều kiện cấp GCN sản xuất, tiêu chuẩn CGMP, duy trì điều kiện' },
@@ -187,8 +527,8 @@
       {
         id: 'baocao',
         label: 'Báo cáo',
-        activeBg: 'bg-amber-600 text-white shadow-sm',
-        icon: `<svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>`,
+        activeCls: 'active-baocao',
+        icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>`,
         topics: [
           { id: 'bc_dinh_ky', title: 'Chế độ báo cáo định kỳ', desc: 'Hạn nộp tháng, quý, 6 tháng và hằng năm theo từng biểu mẫu' },
           { id: 'bc_dot_xuat', title: 'Báo cáo đột xuất & Theo sự kiện', desc: 'Các mốc xử lý khẩn 24h, 48h, 01–07 ngày làm việc, 15 ngày' },
@@ -198,8 +538,8 @@
       {
         id: 'vanban',
         label: 'Văn bản',
-        activeBg: 'bg-violet-600 text-white shadow-sm',
-        icon: `<svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/></svg>`,
+        activeCls: 'active-vanban',
+        icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/></svg>`,
         topics: [
           { id: 'vb_luat_nd', title: 'Luật & Nghị định', desc: 'Luật Dược 208/2026, Luật Đấu thầu 60/2026, NĐ 90/2026, NĐ 163/2025' },
           { id: 'vb_thong_tu', title: 'Thông tư chuyên ngành', desc: 'Hệ thống Thông tư 2024–2026 về KSĐB, chất lượng, đấu thầu, dược liệu' },
@@ -209,121 +549,7 @@
     ];
 
     // =========================================================================
-    // 3. DỮ LIỆU DỰ PHÒNG (HIỂN THỊ KHI CHƯA GẮN NGUỒN NGOÀI HOẶC OFFLINE)
-    //    Tất cả tài liệu đều trỏ sang link ngoài (Google Drive / Website khác)
-    // =========================================================================
-    const FALLBACK_ITEMS = [
-      // --- DƯỢC: Hành nghề & Kinh doanh dược ---
-      { id: 'dh1', topic: 'd_hanh_nghe', code: 'TT 31/2025', date: '01/07/2025', tag: 'Hạn 15 ngày', title: 'Thông báo, cập nhật danh sách người có Chứng chỉ hành nghề dược (Mẫu 02)', summary: 'Cơ sở kinh doanh dược gửi danh sách người đang hành nghề trong vòng 15 ngày kể từ khi cấp GCN hoặc khi có thay đổi nhân sự.', target: 'Cơ sở kinh doanh dược, Chuỗi nhà thuốc', detail: 'Áp dụng theo Điều 2 Thông tư 31/2025/TT-BYT. Cơ quan tiếp nhận công khai trên trang thông tin trong 05 ngày làm việc. Phạt 5–20 triệu đồng nếu không thông báo đúng hạn theo NĐ 90/2026.', links: [{ label: 'Cổng Cục Quản lý Dược', url: 'https://dav.gov.vn' }] },
-      { id: 'dh2', topic: 'd_hanh_nghe', code: 'TT 31/2025', date: '01/07/2025', tag: 'Trước 07 NLV', title: 'Bổ sung/loại bỏ nhà thuốc trong chuỗi & luân chuyển dược sĩ (Mẫu 03, 04)', summary: 'Cơ sở tổ chức chuỗi nhà thuốc phải thông báo trước tối thiểu 07 ngày làm việc trước khi thêm/bỏ nhà thuốc hoặc luân chuyển người phụ trách chuyên môn.', target: 'Cơ sở tổ chức chuỗi nhà thuốc', detail: 'Nếu thay đổi người phụ trách chuyên môn không thuộc diện luân chuyển trong chuỗi thì phải thực hiện thủ tục điều chỉnh GCNĐĐKKDD.', links: [] },
-      { id: 'dh3', topic: 'd_hanh_nghe', code: 'TT 31/2025', date: '01/07/2025', tag: 'PL II & III', title: 'Công bố tổ chức kệ thuốc (18 nhóm) & Thuốc hạn chế bán lẻ (23 nhóm)', summary: 'Kệ thuốc nộp Bản công bố Mẫu 05 trước khi hoạt động và chỉ được bán 18 nhóm thuốc không kê đơn. Kiểm soát chặt 23 nhóm thuốc Sốt rét, Lao, ARV.', target: 'Kệ thuốc, Nhà thuốc, Quầy thuốc', detail: 'Thời hạn giải quyết công bố kệ thuốc là 05 ngày làm việc. Bán thuốc ngoài danh mục 18 nhóm bị xử phạt 10–20 triệu đồng theo NĐ 90/2026.', links: [] },
-      { id: 'dh4', topic: 'd_hanh_nghe', code: 'TT 31/2025', date: '01/07/2025', tag: '02–03 NLV', title: 'Cấp/thu hồi Thẻ Người giới thiệu thuốc (Mẫu 07, 08) & Hội thảo thuốc', summary: 'Báo cáo danh sách cấp hoặc thu hồi thẻ NGT chậm nhất 03 ngày làm việc. Thông báo tổ chức hội thảo giới thiệu thuốc trước tối thiểu 02 ngày làm việc.', target: 'Cơ sở kinh doanh dược, VPĐD', detail: 'Cơ sở KBCB chỉ cho phép người có thẻ NGT trong danh sách đã công bố hoạt động. Người bị thu hồi thẻ do vi phạm không được cấp lại ít nhất 12 tháng.', links: [] },
-      { id: 'dh5', topic: 'd_hanh_nghe', code: 'NĐ 163/2025', date: '29/06/2025', tag: 'Hiệu lực', title: 'Điều kiện cấp GCNĐĐKKDD, GPP/GDP/GSP & bán thuốc thương mại điện tử', summary: 'Quy định chi tiết thi hành Luật Dược sửa đổi (thay thế NĐ 54/2017 & NĐ 155/2018), chuẩn hóa hồ sơ cấp phép và kinh doanh thuốc trực tuyến.', target: 'Toàn bộ cơ sở kinh doanh dược', detail: 'Bỏ yêu cầu Phiếu lý lịch tư pháp khi dữ liệu liên thông; quy định chặt điều kiện bảo quản, vận chuyển và tư vấn khi bán thuốc qua sàn TMĐT.', links: [] },
-      { id: 'dh6', topic: 'd_hanh_nghe', code: 'QĐ 696/QĐ-QLD', date: '01/12/2021', tag: 'Hướng dẫn', title: 'Sổ tay thực hành tại cơ sở bán lẻ thuốc (GPP)', summary: 'Hướng dẫn chuẩn hóa quy trình mua bán, bảo quản, kiểm soát chất lượng, tư vấn dùng thuốc hợp lý và kết nối dữ liệu dược.', target: 'Nhà thuốc, Quầy thuốc', detail: 'Tài liệu tham chiếu chuẩn khi xây dựng quy trình thao tác chuẩn (SOP) và tự đánh giá duy trì GPP định kỳ.', links: [] },
-
-      // --- DƯỢC: Thuốc kiểm soát đặc biệt ---
-      { id: 'dk1', topic: 'd_ksdb', code: 'TT 18/2026', date: '01/06/2026', tag: 'Hiệu lực sớm', title: 'Bổ sung Etomidate & Carisoprodol vào Danh mục dược chất hướng thần', summary: 'Áp dụng chế độ kiểm soát đặc biệt đối với Etomidate và Carisoprodol sớm từ 01/06/2026 (quy định chung của TT 18/2026 có hiệu lực từ 16/07/2026).', target: 'CSKBCB, Cơ sở kinh doanh thuốc KSĐB', detail: 'Thay thế hoàn toàn TT 20/2017 và TT 27/2024. Yêu cầu phân loại lại kho, bảo quản tủ riêng có khóa chắc chắn và mở sổ theo dõi XNT.', links: [] },
-      { id: 'dk2', topic: 'd_ksdb', code: 'TT 18/2026', date: '16/07/2026', tag: 'PL VIII–XIX', title: 'Hệ thống biểu mẫu sổ sách theo dõi thuốc KSĐB theo loại hình cơ sở', summary: 'Gồm Sổ XNT (PL VIII, XVI), Phiếu xuất kho (PL XV), Phiếu lĩnh (PL XII), Biên bản nhận lại thuốc (PL XVIII) và Sổ thông tin khách hàng (PL XIX).', target: 'SX, XNK, Bán buôn, Bán lẻ, CSKBCB', detail: 'Cơ sở bán lẻ thuốc dạng phối hợp chứa GN/HT/TC bắt buộc lập Sổ theo dõi khách hàng (PL XIX) và Sổ XNT (PL XVI).', links: [] },
-      { id: 'dk3', topic: 'd_ksdb', code: 'TT 18/2026', date: '16/07/2026', tag: 'Điều 15', title: 'Tiêu chuẩn sử dụng hồ sơ, sổ sách điện tử theo dõi thuốc KSĐB', summary: 'Phần mềm phải đảm bảo mã hóa, toàn vẹn dữ liệu, lưu vết (audit log) mọi chỉnh sửa và sử dụng chữ ký số / xác nhận điện tử hợp lệ.', target: 'Cơ sở áp dụng phần mềm điện tử', detail: 'Trường hợp dùng phần mềm điện tử cho Sổ XNT PL VIII, cuối ngày phải trích xuất, in thông tin và ký xác nhận nếu chưa áp dụng chữ ký số toàn trình.', links: [] },
-      { id: 'dk4', topic: 'd_ksdb', code: 'QĐ 3235/QĐ-BYT', date: '01/11/2024', tag: 'Hiệu lực', title: 'Danh mục thuốc, dược chất bị cấm sử dụng trong một số ngành, lĩnh vực', summary: 'Tiếp tục có hiệu lực theo điều khoản chuyển tiếp của TT 18/2026. Kiểm soát chặt không để thất thoát sang chăn nuôi, thủy sản.', target: 'Bán buôn, Bán lẻ, SX/XNK', detail: 'Các dược chất như Chloramphenicol, Ciprofloxacin, Levofloxacin, Metronidazol, Clenbuterol... phải theo dõi xuất nhập tồn theo Phụ lục XVI.', links: [] },
-      { id: 'dk5', topic: 'd_ksdb', code: 'TT 06/2017', date: '03/05/2017', tag: 'Hiệu lực', title: 'Danh mục thuốc độc và nguyên liệu độc làm thuốc', summary: 'Thuốc độc phải được bảo quản tại khu vực riêng biệt, sắp xếp gọn gàng, có biển hiệu dễ nhận biết để tránh nhầm lẫn.', target: 'CSKBCB, Cơ sở kinh doanh dược', detail: 'Tuân thủ nguyên tắc bảo quản tách biệt và mở Sổ theo dõi xuất, nhập, tồn kho theo Phụ lục XVI Thông tư 18/2026.', links: [] },
-
-      // --- DƯỢC: Chất lượng, Kiểm nghiệm & Thu hồi ---
-      { id: 'dc1', topic: 'd_chat_luong', code: 'TT 30/2025', date: '01/07/2025', tag: '24h – 48h', title: 'Quy trình xử lý mẫu không đạt chuẩn & Thu hồi thuốc bắt buộc', summary: 'Gửi phiếu KN không đạt trong 24h; niêm phong trong 24h; ra văn bản thu hồi trong 48h; lấy mẫu bổ sung và báo cáo trong 07–15 ngày.', target: 'Cơ sở SX/NK/PP/Bán lẻ, Kiểm nghiệm', detail: 'Thay thế TT 11/2018 & TT 03/2020. Báo cáo kết quả thu hồi Mẫu 05 trong 01 NLV (Mức 1) hoặc 03 NLV (Mức 2, 3) sau khi hoàn thành thu hồi.', links: [] },
-      { id: 'dc2', topic: 'd_chat_luong', code: 'TT 30/2025', date: '01/07/2025', tag: 'Phụ lục II', title: 'Tiêu chí xác định 3 mức độ vi phạm chất lượng thuốc', summary: 'Mức 1 (nguy hại nghiêm trọng/tính mạng: thuốc giả, không vô trùng); Mức 2 (giảm hiệu quả/an toàn); Mức 3 (cảm quan, bao bì, khối lượng).', target: 'Cơ sở kinh doanh, Kiểm nghiệm', detail: 'Thuốc vi phạm Mức 1, Mức 2 bắt buộc tiêu hủy. Thuốc Mức 3 chỉ được phép khắc phục hoặc tái xuất khi có văn bản đồng ý.', links: [] },
-      { id: 'dc3', topic: 'd_chat_luong', code: 'TT 30/2025', date: '01/07/2025', tag: 'Trước 07 NLV', title: 'Quy trình hủy thuốc vi phạm & kế hoạch hủy vắc xin (Mẫu 06)', summary: 'Thành lập Hội đồng hủy ≥ 03 người (có người phụ trách chuyên môn). Hủy vắc xin phải gửi thông báo kế hoạch trước ít nhất 07 ngày làm việc.', target: 'CSKBCB, Cơ sở kinh doanh dược', detail: 'Thời hạn xử lý thuốc bị thu hồi không quá 12 tháng kể từ ngày hoàn thành thu hồi. Cơ sở bán lẻ hủy theo hợp đồng xử lý rác thải công nghiệp.', links: [] },
-      { id: 'dc4', topic: 'd_chat_luong', code: 'TT 32/2025', date: '01/07/2025', tag: 'Dược liệu', title: 'Quản lý chất lượng thuốc cổ truyền, vị thuốc cổ truyền, dược liệu', summary: 'Áp dụng tiêu chuẩn Dược điển Việt Nam hoặc dược điển nước ngoài không thấp hơn; truy xuất nguồn gốc và thu hồi dược liệu vi phạm.', target: 'CSKBCB YHCT, Cơ sở dược liệu', detail: 'Cơ sở phải kiểm tra chất lượng lô dược liệu nhập vào và lưu hồ sơ truy xuất nguồn gốc, xuất xứ.', links: [] },
-      { id: 'dc5', topic: 'd_chat_luong', code: 'TT 32/2026', date: '29/07/2026', tag: 'Mới 2026', title: 'Đăng ký lưu hành thuốc, nguyên liệu làm thuốc & thuốc cổ truyền', summary: 'Quy định hồ sơ ACTD/ICH-CTD, gia hạn, thay đổi lớn/nhỏ và báo cáo an toàn hiệu quả sau lưu hành (TT 32/2026 & TT 29/2025).', target: 'Cơ sở đăng ký, sản xuất thuốc', detail: 'Nâng cao tiêu chuẩn tham chiếu EMA/SRA và đẩy mạnh cảnh giác dược định kỳ sau khi cấp giấy đăng ký lưu hành.', links: [] },
-
-      // --- DƯỢC: Đấu thầu & Dược liệu / YHCT ---
-      { id: 'dt1', topic: 'd_dau_thau', code: 'TT 56/2026', date: '30/11/2026', tag: 'HL 15/01/2027', title: 'Danh mục 279 thuốc sản xuất trong nước đạt tiêu chuẩn EU-GMP', summary: 'Thay thế TT 03/2024. Gói thầu tại cơ sở y tế công lập đối với 279 thuốc này áp dụng ưu đãi thuốc sản xuất trong nước đạt Nhóm 1/Nhóm 2.', target: 'Cơ sở y tế công lập', detail: 'Danh mục được rà soát cập nhật tối đa 02 năm/lần dựa trên tiêu chí có ≥ 03 SĐK của ≥ 03 hãng trong nước đạt EU-GMP hoặc tương đương.', links: [] },
-      { id: 'dt2', topic: 'd_dau_thau', code: 'TT 40/2025', date: '25/10/2025', tag: 'Đấu thầu', title: 'Quy định đấu thầu thuốc tại cơ sở y tế công lập & Luật 60/2026', summary: 'Phân chia gói thầu, nhóm kỹ thuật (Nhóm 1–5), thỏa thuận khung tối đa 36 tháng, điều tiết thuốc giữa các cơ sở y tế.', target: 'Cơ sở y tế công lập', detail: 'Kết hợp Luật Đấu thầu 60/2026/QH16 và VBHN 36/2026 giúp tháo gỡ vướng mắc mua sắm, đảm bảo đủ thuốc khám chữa bệnh.', links: [] },
-      { id: 'dt3', topic: 'd_dau_thau', code: 'TT 04 & 05/2024', date: '14/05/2024', tag: 'MSTT & ĐPG', title: 'Danh mục mua sắm tập trung cấp quốc gia & Đàm phán giá thuốc', summary: 'Quy định danh mục thuốc MSTT cấp quốc gia, danh mục đàm phán giá biệt dược gốc/sinh phẩm tham chiếu và tiến độ thông báo trước 15/03.', target: 'Cơ sở y tế công lập', detail: 'Nếu chưa có kết quả lựa chọn nhà thầu, các cơ sở được chủ động tổ chức mua sắm sau thông báo trong vòng 20 ngày.', links: [] },
-      { id: 'dt4', topic: 'd_dau_thau', code: 'TT 63/2026', date: '24/12/2026', tag: 'Lộ trình 2030', title: 'Thực hành tốt nuôi trồng, thu hái dược liệu (GACP Việt Nam & WHO)', summary: 'Ban hành tiêu chuẩn GACP Việt Nam và công bố GACP-WHO. Chậm nhất đến 01/01/2030, tổ chức/hộ kinh doanh nuôi trồng dược liệu phải đáp ứng.', target: 'Cơ sở nuôi trồng, khai thác dược liệu', detail: 'Không áp dụng bắt buộc với cá nhân trồng nhỏ lẻ; khuyến khích chuẩn hóa vùng trồng dược liệu chất lượng cao.', links: [] },
-      { id: 'dt5', topic: 'd_dau_thau', code: 'TT 65/2026', date: '25/12/2026', tag: 'Mới 12/2026', title: 'Tiêu chuẩn chế biến dược liệu, bào chế thuốc cổ truyền trong CSKBCB', summary: 'Quy định tiêu chuẩn Phụ lục I, II, III cho chế biến dược liệu và bào chế dạng truyền thống/hiện đại tại bệnh viện YHCT (kèm TT 14/2024 & TT 13/2024).', target: 'Bệnh viện/Khoa Y học cổ truyền', detail: 'Không áp dụng đối với thuốc thang, thuốc sắc đóng túi sẵn theo đơn để điều trị trực tiếp tại chính cơ sở.', links: [] },
-
-      // --- DƯỢC: Kê đơn, Dược lâm sàng & Hỗ trợ thuốc ---
-      { id: 'dl1', topic: 'd_ke_don', code: 'TT 16/2026', date: '25/05/2026', tag: 'HL 10/07/2026', title: 'Chương trình hỗ trợ thuốc miễn phí cho cơ sở KBCB (PL 01 & PL 02)', summary: 'Thay thế TT 31/2018. Ký thỏa thuận mẫu PL 01, người bệnh ký phiếu tự nguyện PL 02, dán nhãn "THUỐC HỖ TRỢ MIỄN PHÍ - KHÔNG ĐƯỢC BÁN".', target: 'CSKBCB, Doanh nghiệp tài trợ thuốc', detail: 'Quỹ BHYT không thanh toán phần thuốc miễn phí; không được lợi dụng để quảng cáo/khuyến mại; tổng hợp báo cáo trong báo cáo tổng kết năm.', links: [] },
-      { id: 'dl2', topic: 'd_ke_don', code: 'TT 26/2025', date: '30/06/2025', tag: 'Ngoại trú', title: 'Mẫu đơn thuốc & kê đơn thuốc hóa dược, sinh phẩm ngoại trú', summary: 'Ban hành Mẫu đơn thường (PL I), đơn thuốc gây nghiện "N" (PL II), đơn hướng thần/tiền chất "H" (PL III); ghi số định danh cá nhân/CCCD.', target: 'CSKBCB công lập & tư nhân, Nhà thuốc', detail: 'Khám nhiều chuyên khoa trong cùng một lần được kê chung 01 đơn thuốc; liên thông đơn thuốc điện tử quốc gia.', links: [] },
-      { id: 'dl3', topic: 'd_ke_don', code: 'TT 55/2025', date: '31/12/2025', tag: 'YHCT', title: 'Kê đơn thuốc cổ truyền, dược liệu & kê đơn kết hợp thuốc hóa dược', summary: 'Hướng dẫn nguyên tắc kê đơn thuốc thang, dạng bào chế truyền thống/hiện đại và kê đơn kết hợp an toàn với thuốc hóa dược.', target: 'CSKBCB có hoạt động YHCT', detail: 'Phải phù hợp Tờ hướng dẫn sử dụng, Hướng dẫn chẩn đoán điều trị hoặc Dược điển Việt Nam hiện hành.', links: [] },
-      { id: 'dl4', topic: 'd_ke_don', code: 'TT 08/2021', date: '25/06/2021', tag: 'Chuẩn mực', title: 'Nguyên tắc đạo đức hành nghề dược & Hội đồng đạo đức nghiên cứu (TT 43/2024)', summary: 'Chuẩn mực hành nghề dược vì sức khỏe người bệnh; quy định tổ chức Hội đồng đạo đức nghiên cứu y sinh học (nhiệm kỳ 05 năm).', target: 'Người hành nghề dược, CSKBCB nghiên cứu', detail: 'Đẩy mạnh hoạt động dược lâm sàng, cảnh giác dược và hướng dẫn sử dụng thuốc an toàn, hợp lý, tiết kiệm.', links: [] },
-
-      // --- MỸ PHẨM: Công bố & PIF ---
-      { id: 'mc1', topic: 'mp_cong_bo', code: 'VBHN 09', date: '2025', tag: 'Công bố', title: 'Quy trình tiếp nhận Phiếu công bố sản phẩm mỹ phẩm', summary: 'Tổ chức chịu trách nhiệm đưa sản phẩm ra thị trường phải được cấp số tiếp nhận Phiếu công bố trước khi lưu hành.', target: 'Cơ sở sản xuất, công bố mỹ phẩm', detail: 'Số tiếp nhận có giá trị 05 năm kể từ ngày cấp; nộp hồ sơ trực tuyến kèm bản mềm dữ liệu công bố và giấy ủy quyền hợp lệ.', links: [{ label: 'Cổng DVC Cục QLD', url: 'https://dichvucong.dav.gov.vn' }] },
-      { id: 'mc2', topic: 'mp_cong_bo', code: 'PL 03-MP', date: '2025', tag: 'Tính năng', title: 'Hướng dẫn ghi tính năng, công dụng mỹ phẩm (ASEAN Product Claim)', summary: 'Công dụng mỹ phẩm chỉ nhằm làm sạch, làm thơm, thay đổi diện mạo, bảo vệ hoặc giữ cơ thể trong điều kiện tốt; tuyệt đối không ghi tác dụng chữa bệnh.', target: 'Cơ sở công bố & Quảng cáo mỹ phẩm', detail: 'Không sử dụng các từ gây hiểu nhầm là thuốc như: trị nám tận gốc, kháng viêm, diệt khuẩn điều trị bệnh lý, tái tạo mô...', links: [] },
-      { id: 'mc3', topic: 'mp_cong_bo', code: 'Hồ sơ PIF', date: '2025', tag: 'Bắt buộc', title: 'Lập và lưu giữ Hồ sơ thông tin sản phẩm (PIF - 4 phần)', summary: 'Gồm Phần 1 (Tài liệu hành chính & tóm tắt SP), Phần 2 (Chất lượng nguyên liệu), Phần 3 (Chất lượng thành phẩm), Phần 4 (An toàn & hiệu quả).', target: 'Tổ chức công bố sản phẩm mỹ phẩm', detail: 'Phải lưu giữ tối thiểu 03 năm kể từ ngày lô sản xuất cuối cùng xuất xưởng; xuất trình ngay Phần 1 trong 24–72 giờ khi hậu kiểm.', links: [] },
-      { id: 'mc4', topic: 'mp_cong_bo', code: 'Ghi nhãn', date: '2025', tag: 'Nhãn mác', title: 'Nội dung bắt buộc trên nhãn sản phẩm mỹ phẩm lưu hành', summary: 'Tên sản phẩm, chức năng, hướng dẫn sử dụng, thành phần đầy đủ (INCI), nước sản xuất, tên/địa chỉ tổ chức chịu trách nhiệm, số lô, NSX/HSD.', target: 'Cơ sở sản xuất, nhập khẩu, phân phối', detail: 'Nhãn phụ tiếng Việt phải đầy đủ thông tin và khớp chính xác với Phiếu công bố đã được cấp số tiếp nhận.', links: [] },
-
-      // --- MỸ PHẨM: Sản xuất & CGMP-ASEAN ---
-      { id: 'ms1', topic: 'mp_san_xuat', code: 'NĐ 93/2016', date: '01/07/2016', tag: 'Điều kiện SX', title: 'Điều kiện cấp Giấy chứng nhận đủ điều kiện sản xuất mỹ phẩm', summary: 'Người phụ trách sản xuất có kiến thức chuyên môn Hóa học, Sinh học, Dược học hoặc ngành liên quan; nhà xưởng tách biệt, quy trình 1 chiều.', target: 'Cơ sở sản xuất mỹ phẩm', detail: 'Phải có khu vực riêng bảo quản nguyên liệu, vật liệu đóng gói, thành phẩm, khu biệt trữ và hệ thống xử lý nước/rác thải đạt chuẩn.', links: [] },
-      { id: 'ms2', topic: 'mp_san_xuat', code: 'CGMP-ASEAN', date: '2026', tag: 'Tiêu chuẩn', title: '12 hạng mục tự kiểm tra duy trì nguyên tắc CGMP-ASEAN', summary: 'Nhân sự, nhà xưởng, thiết bị, vệ sinh, sản xuất, kiểm tra chất lượng, hồ sơ tài liệu, tự thanh tra, bảo quản, sản xuất theo hợp đồng, khiếu nại & thu hồi.', target: 'Nhà máy sản xuất mỹ phẩm', detail: 'Thực hiện tự thanh tra định kỳ hằng năm và lưu đầy đủ hồ sơ lô sản xuất để truy xuất khi cần thiết.', links: [] },
-      { id: 'ms3', topic: 'mp_san_xuat', code: 'Thẩm định', date: '2026', tag: '30 ngày', title: 'Quy trình thẩm định thực tế cấp mới / cấp lại GCN sản xuất mỹ phẩm', summary: 'Đoàn đánh giá kiểm tra thực tế điều kiện cơ sở vật chất, trang thiết bị và hệ thống quản lý chất lượng trong thời hạn 30 ngày.', target: 'Cơ sở đề nghị cấp GCN', detail: 'Nếu có tồn tại cần khắc phục, cơ sở hoàn thiện và gửi báo cáo khắc phục để xem xét cấp giấy chứng nhận.', links: [] },
-      { id: 'ms4', topic: 'mp_san_xuat', code: 'Kiểm soát lô', date: '2026', tag: 'Chất lượng', title: 'Kiểm nghiệm nội bộ và lưu mẫu thành phẩm từng lô sản xuất', summary: 'Mỗi lô mỹ phẩm trước khi xuất xưởng phải có phiếu kiểm nghiệm đạt tiêu chuẩn chất lượng đã công bố và lưu mẫu đối chiếu.', target: 'Cơ sở sản xuất mỹ phẩm', detail: 'Trường hợp không có phòng kiểm nghiệm riêng, phải ký hợp đồng kiểm nghiệm với phòng thử nghiệm đạt ISO/IEC 17025 hoặc GLP.', links: [] },
-
-      // --- MỸ PHẨM: Thành phần & Phụ lục ASEAN ---
-      { id: 'ma1', topic: 'mp_thanh_phan', code: 'Annex II', date: '2026', tag: 'Chất cấm', title: 'Danh mục các chất cấm sử dụng trong mỹ phẩm (Cập nhật ACC 2026)', summary: 'Cấm tuyệt đối Corticoid (Dexamethason, Betamethason, Clobetasol...), Hydroquinone trong kem dưỡng da, Thủy ngân và các chất gây ung thư.', target: 'SX, Công bố, Kiểm nghiệm mỹ phẩm', detail: 'Phát hiện chất cấm trong mẫu kiểm nghiệm dẫn đến đình chỉ lưu hành, thu hồi tiêu hủy toàn quốc và thu hồi số tiếp nhận công bố.', links: [] },
-      { id: 'ma2', topic: 'mp_thanh_phan', code: 'Annex III', date: '2026', tag: 'Giới hạn', title: 'Danh mục các chất bị hạn chế nồng độ và điều kiện sử dụng', summary: 'Kiểm soát chặt ngưỡng nồng độ tối đa (VD: Acid Salicylic, AHA, Retinol...) kèm cảnh báo an toàn bắt buộc ghi trên nhãn.', target: 'Cơ sở SX & Công bố mỹ phẩm', detail: 'Công thức sản phẩm phải tuân thủ đúng tỷ lệ % tối đa và vùng cơ thể được phép tiếp xúc theo cập nhật mới nhất của Hiệp định Mỹ phẩm ASEAN.', links: [] },
-      { id: 'ma3', topic: 'mp_thanh_phan', code: 'Annex IV,VI,VII', date: '2026', tag: 'Phụ gia', title: 'Danh mục chất màu, chất bảo quản & chất chống nắng được phép dùng', summary: 'Kiểm soát chặt các chất bảo quản (Paraben chuỗi ngắn, Phenoxyethanol, MIT/MCT) và bộ lọc tia UV được phép sử dụng.', target: 'Cơ sở SX & Kiểm nghiệm', detail: 'Mọi chất bảo quản hoặc chống nắng dùng trong công thức phải nằm trong Phụ lục VI, VII và đúng giới hạn nồng độ cho phép.', links: [] },
-      { id: 'ma4', topic: 'mp_thanh_phan', code: 'Giới hạn CL', date: '2026', tag: 'An toàn', title: 'Giới hạn kim loại nặng (Pb, Hg, As) và giới hạn nhiễm vi sinh vật', summary: 'Thủy ngân ≤ 1 ppm, Chì ≤ 20 ppm, Asen ≤ 5 ppm; tổng số vi sinh vật đếm được ≤ 1000 CFU/g (≤ 500 CFU/g cho trẻ < 3 tuổi/vùng mắt).', target: 'Cơ sở SX, Kiểm nghiệm mỹ phẩm', detail: 'Không được phép có mặt các vi khuẩn gây bệnh: Pseudomonas aeruginosa, Staphylococcus aureus, Candida albicans.', links: [] },
-
-      // --- MỸ PHẨM: Hậu kiểm, Thu hồi & Xử phạt ---
-      { id: 'mh1', topic: 'mp_hau_kiem', code: 'NĐ 90/2026', date: '30/03/2026', tag: 'Xử phạt', title: 'Khung xử phạt vi phạm hành chính lĩnh vực mỹ phẩm', summary: 'Phạt 20–50 triệu đồng khi kinh doanh mỹ phẩm chưa công bố, sai công thức, không có hồ sơ PIF, chứa chất cấm hoặc không đạt chất lượng.', target: 'Tổ chức, cá nhân kinh doanh mỹ phẩm', detail: 'Áp dụng biện pháp khắc phục hậu quả: buộc thu hồi và tiêu hủy sản phẩm vi phạm, buộc nộp lại số tiếp nhận Phiếu công bố.', links: [] },
-      { id: 'mh2', topic: 'mp_hau_kiem', code: 'Hậu kiểm', date: '2026', tag: 'Giám sát', title: 'Hậu kiểm lấy mẫu mỹ phẩm & giám sát kinh doanh trên sàn TMĐT', summary: 'Tập trung kiểm tra nhóm kem làm trắng, trị mụn, chống nắng, sản phẩm tự pha chế và mỹ phẩm kinh doanh trực tuyến không rõ nguồn gốc.', target: 'Cơ sở kinh doanh, Spa, Kênh online', detail: 'Kết hợp kiểm tra hồ sơ PIF, đối chiếu công thức thực tế với Phiếu công bố và lấy mẫu kiểm nghiệm chỉ tiêu an toàn.', links: [] },
-      { id: 'mh3', topic: 'mp_hau_kiem', code: 'Thu hồi MP', date: '2026', tag: 'Khẩn', title: 'Quy trình đình chỉ lưu hành, thu hồi và tiêu hủy mỹ phẩm vi phạm', summary: 'Ngừng kinh doanh ngay khi có thông báo, biệt trữ hàng tồn, thu hồi từ các đại lý và gửi báo cáo kết quả thu hồi đúng thời hạn.', target: 'Cơ sở công bố, Phân phối, Bán lẻ', detail: 'Việc tiêu hủy mỹ phẩm vi phạm phải lập Hội đồng hủy, có biên bản xác nhận và đảm bảo quy định bảo vệ môi trường.', links: [] },
-      { id: 'mh4', topic: 'mp_hau_kiem', code: 'Quảng cáo', date: '2026', tag: 'Tuân thủ', title: 'Kiểm soát nội dung quảng cáo mỹ phẩm trên mạng xã hội & ấn phẩm', summary: 'Nội dung quảng cáo phải được xác nhận trước khi phát hành, không sử dụng hình ảnh bác sĩ/nhân viên y tế hoặc thư cảm ơn để gây hiểu nhầm.', target: 'Tổ chức quảng cáo, Kinh doanh mỹ phẩm', detail: 'Phạt 20–40 triệu đồng đối với hành vi quảng cáo mỹ phẩm có nội dung gây hiểu nhầm sản phẩm đó là thuốc.', links: [] },
-
-      // --- BÁO CÁO: Định kỳ ---
-      { id: 'bd1', topic: 'bc_dinh_ky', code: 'PL IX - TT 18/2026', date: 'Trước 15/01', tag: 'Hằng năm', title: 'Báo cáo xuất, nhập, tồn kho, sử dụng thuốc KSĐB (cơ sở không thương mại)', summary: 'Cơ sở KBCB, cai nghiện, tiêm chủng tổng hợp số liệu XNT thuốc gây nghiện, hướng thần, tiền chất, phóng xạ, phối hợp tiền chất.', target: 'CSKBCB, Cơ sở dược không thương mại', detail: 'Thực hiện theo Điều 7 khoản 1 Thông tư 18/2026/TT-BYT; nộp trước ngày 15/01 hằng năm (trực tuyến khi triển khai phần mềm).', links: [] },
-      { id: 'bd2', topic: 'bc_dinh_ky', code: 'PL X - TT 18/2026', date: 'Trước 15/02', tag: 'Hằng năm', title: 'Báo cáo tổng hợp tình hình sử dụng thuốc KSĐB toàn địa bàn', summary: 'Tổng hợp số liệu báo cáo Phụ lục IX của các cơ sở trên địa bàn gửi tuyến trên trước ngày 15/02 hằng năm.', target: 'Đơn vị tổng hợp quản lý dược', detail: 'Áp dụng mẫu Phụ lục X Thông tư 18/2026/TT-BYT, nêu rõ số lượng tồn đầu kỳ, nhập, xuất, hao hụt (kèm lý do) và tồn cuối kỳ.', links: [] },
-      { id: 'bd3', topic: 'bc_dinh_ky', code: 'PL XIII - TT 18/2026', date: 'Trước 31/01', tag: 'Hằng năm', title: 'Báo cáo tình hình sản xuất và cung cấp thuốc phóng xạ', summary: 'Cơ sở KBCB được phép sản xuất/pha chế và cung cấp thuốc phóng xạ cho cơ sở khác báo cáo sản lượng năm trước.', target: 'CSKBCB sản xuất, pha chế thuốc phóng xạ', detail: 'Ghi rõ công suất máy, số lượng sản xuất, sử dụng nội bộ và số lượng cung cấp cho từng cơ sở tiếp nhận.', links: [] },
-      { id: 'bd4', topic: 'bc_dinh_ky', code: 'BM10a / BM10b', date: 'Ngày 10 quý sau', tag: 'Theo quý', title: 'Báo cáo tình hình sử dụng & thực hiện kết quả đấu thầu tập trung', summary: 'Tổng hợp số lượng phân bổ, đã mua, đã sử dụng lũy kế và đề xuất điều tiết thuốc đấu thầu tập trung (TT 40/2025).', target: 'Cơ sở y tế công lập', detail: 'Cơ sở y tế nộp BM10a định kỳ quý để theo dõi tiến độ sử dụng và kịp thời điều tiết tránh thiếu hoặc thừa thuốc.', links: [] },
-      { id: 'bd5', topic: 'bc_dinh_ky', code: 'Đ5 - TT 16/2026', date: 'Cuối năm', tag: 'Hằng năm', title: 'Báo cáo tổng kết Chương trình hỗ trợ thuốc miễn phí', summary: 'Tổng hợp số lượng bệnh nhân, lượng thuốc miễn phí tiếp nhận, cấp phát và tồn kho trong báo cáo tổng kết năm.', target: 'CSKBCB triển khai chương trình', detail: 'Lưu trữ hồ sơ điện tử hoặc giấy theo thời hạn quy định tại Thông tư 33/2025/TT-BYT.', links: [] },
-      { id: 'bd6', topic: 'bc_dinh_ky', code: 'Mẫu 07 - TT 30/2025', date: 'Hằng tháng', tag: 'Tháng', title: 'Báo cáo kết quả lấy mẫu kiểm tra chất lượng thuốc', summary: 'Cơ sở kiểm nghiệm báo cáo danh sách mẫu thuốc đã lấy, kết quả kiểm nghiệm đạt/không đạt định kỳ hằng tháng.', target: 'Cơ sở kiểm nghiệm thuốc', detail: 'Cập nhật đồng bộ lên hệ thống dữ liệu kiểm tra chất lượng thuốc.', links: [] },
-      { id: 'bd7', topic: 'bc_dinh_ky', code: 'Báo cáo MP', date: '15/06 & 15/12', tag: '6 tháng/Năm', title: 'Báo cáo tình hình sản xuất, công bố & hậu kiểm mỹ phẩm', summary: 'Tổng hợp số lượng sản phẩm công bố, sản lượng sản xuất, kết quả kiểm tra chất lượng và thu hồi mỹ phẩm.', target: 'Cơ sở SX mỹ phẩm, Đơn vị hậu kiểm', detail: 'Gửi định kỳ 6 tháng (trước 15/06) và cả năm (trước 15/12).', links: [] },
-
-      // --- BÁO CÁO: Đột xuất & Theo sự kiện ---
-      { id: 'bx1', topic: 'bc_dot_xuat', code: 'PL XI - TT 18/2026', date: 'Trong 48 giờ', tag: 'Khẩn 48h', title: 'Báo cáo đột xuất thất thoát, nhầm lẫn thuốc kiểm soát đặc biệt', summary: 'Lập văn bản báo cáo ngay trong vòng 48 giờ kể từ khi phát hiện nhầm lẫn, thất thoát thuốc GN, HT, TC, phóng xạ hoặc nguyên liệu.', target: 'Toàn bộ cơ sở có thuốc KSĐB', detail: 'Nêu rõ tên thuốc, số lượng thất thoát/nhầm lẫn, nguyên nhân và biện pháp xử lý khắc phục bước đầu.', links: [] },
-      { id: 'bx2', topic: 'bc_dot_xuat', code: 'Đ7.3g - TT 30/2025', date: 'Trong 24 giờ', tag: 'Khẩn 24h', title: 'Thông báo mẫu thuốc, nguyên liệu không đạt tiêu chuẩn chất lượng', summary: 'Trong 24 giờ từ khi ban hành phiếu kiểm nghiệm không đạt, cơ sở kiểm nghiệm phải gửi công văn kèm bản scan phiếu kiểm nghiệm.', target: 'Cơ sở kiểm nghiệm thuốc', detail: 'Làm căn cứ để tiến hành niêm phong trong 24 giờ và ra văn bản xử lý, thu hồi trong 48 giờ.', links: [] },
-      { id: 'bx3', topic: 'bc_dot_xuat', code: 'Mẫu 05 - TT 30/2025', date: '01 hoặc 03 NLV', tag: 'Thu hồi', title: 'Báo cáo kết quả thu hồi thuốc vi phạm chất lượng', summary: 'Nộp trong 01 ngày làm việc (Mức độ 1) hoặc 03 ngày làm việc (Mức độ 2, 3) kể từ ngày hoàn thành thu hồi.', target: 'Cơ sở SX, NK, Phân phối đầu mối', detail: 'Kèm danh sách cơ sở đã mua, biên bản thu hồi (Mẫu 04), báo cáo tự đánh giá hiệu quả và kết quả điều tra nguyên nhân.', links: [] },
-      { id: 'bx4', topic: 'bc_dot_xuat', code: 'Mẫu 06 - TT 30/2025', date: 'Trước ≥ 07 NLV', tag: 'Hủy vắc xin', title: 'Thông báo kế hoạch hủy vắc xin & Báo cáo biên bản hủy thuốc', summary: 'Gửi kế hoạch hủy vắc xin trước tối thiểu 07 ngày làm việc để giám sát; gửi báo cáo kèm biên bản hủy thuốc (Mẫu 06) sau khi hủy.', target: 'CSKBCB, Cơ sở kinh doanh dược', detail: 'Áp dụng cho thuốc thu hồi mức 1–3 không khắc phục được, thuốc giả, thuốc nhập lậu và toàn bộ trường hợp hủy vắc xin.', links: [] },
-      { id: 'bx5', topic: 'bc_dot_xuat', code: 'Mẫu 02, 03, 04', date: '15 ngày / 07 NLV', tag: 'Nhân sự', title: 'Thông báo thay đổi người hành nghề dược & nhà thuốc trong chuỗi', summary: 'Gửi Mẫu 02 trong 15 ngày khi đổi nhân sự có CCHND; gửi Mẫu 03, 04 trước tối thiểu 07 ngày làm việc khi thay đổi chuỗi nhà thuốc.', target: 'Cơ sở kinh doanh dược, Chuỗi', detail: 'Thực hiện trực tiếp, qua bưu chính hoặc nộp trực tuyến theo Thông tư 31/2025/TT-BYT.', links: [] },
-      { id: 'bx6', topic: 'bc_dot_xuat', code: 'Mẫu 07, 08 - TT 31', date: '02–03 NLV', tag: 'Giới thiệu', title: 'Báo cáo cấp/thu hồi Thẻ NGT & Thông báo hội thảo giới thiệu thuốc', summary: 'Báo cáo cấp/thu hồi thẻ NGT chậm nhất 03 NLV (Mẫu 07, 08); thông báo hội thảo giới thiệu thuốc trước tối thiểu 02 NLV.', target: 'Cơ sở kinh doanh dược, VPĐD', detail: 'Kèm chương trình hội thảo, nội dung bài báo cáo, thành phần tham dự, thời gian và địa điểm tổ chức.', links: [] },
-
-      // --- BÁO CÁO: Biểu mẫu & Cổng nộp trực tuyến (Thuần liên kết ngoài) ---
-      { id: 'bm1', topic: 'bc_bieu_mau', code: 'NQ57-CSDL', date: 'Cập nhật 2026', tag: 'Biểu mẫu', title: 'Hướng dẫn 07 bước chuẩn hóa CSDL theo Nghị quyết 57', summary: 'Tài liệu tham khảo 07 bước từ xây dựng kiến trúc, thể chế hóa, tích hợp, ATTT, chuẩn hóa dữ liệu đến kết nối & khai thác BI.', target: 'Đơn vị triển khai CSDL dược & mỹ phẩm', detail: 'Đăng nhập chế độ Quản trị để gắn trực tiếp đường dẫn biểu mẫu trên Google Drive hoặc cổng báo cáo trực tuyến của đơn vị.', links: [] },
-      { id: 'bm2', topic: 'bc_bieu_mau', code: 'DVC-QLD', date: 'Thường xuyên', tag: 'Cổng trực tuyến', title: 'Hệ thống Dịch vụ công trực tuyến Cục Quản lý Dược', summary: 'Tra cứu và nộp hồ sơ trực tuyến lĩnh vực đăng ký thuốc, kinh doanh dược, công bố mỹ phẩm và báo cáo chuyên ngành.', target: 'Cơ sở kinh doanh dược, mỹ phẩm', detail: 'Truy cập trực tiếp cổng dịch vụ công của Cục Quản lý Dược – Bộ Y tế.', links: [{ label: 'Mở Cổng DVC Cục QLD', url: 'https://dichvucong.dav.gov.vn' }] },
-
-      // --- VĂN BẢN: Luật & Nghị định ---
-      { id: 'vl1', topic: 'vb_luat_nd', code: '208/2026/VBHN', date: '23/12/2026', tag: 'Luật', title: 'Luật Dược (Văn bản hợp nhất số 208/2026/VBHN-LQ-VPQH)', summary: 'Hợp nhất Luật Dược 2016 đến Luật 44/2024 và Luật 54/2026/QH16 (hiệu lực 01/03/2027).', target: 'Toàn ngành Dược', detail: 'Bao phủ hành nghề, kinh doanh dược, chuỗi nhà thuốc, thương mại điện tử, đăng ký lưu hành, thu hồi, dược liệu và quản lý giá thuốc.', links: [{ label: 'Tra cứu trên VBPL', url: 'https://vbpl.vn' }] },
-      { id: 'vl2', topic: 'vb_luat_nd', code: '60/2026/QH16', date: '21/11/2026', tag: 'Luật', title: 'Luật Đấu thầu năm 2026', summary: 'Quy định quyền tự chủ mua sắm, lựa chọn nhà thầu cung cấp thuốc, hóa chất, thiết bị y tế và mua sắm trực tuyến.', target: 'Cơ sở y tế công lập', detail: 'Cập nhật nhiều cơ chế linh hoạt nhằm giải quyết dứt điểm vướng mắc trong đấu thầu thuốc tại bệnh viện công.', links: [] },
-      { id: 'vl3', topic: 'vb_luat_nd', code: '36/2026/VBHN', date: '23/09/2026', tag: 'Nghị định', title: 'Văn bản hợp nhất Nghị định hướng dẫn thi hành Luật Đấu thầu', summary: 'Hợp nhất NĐ 214/2025 và các Nghị định sửa đổi đến NĐ 349/2026 về lựa chọn nhà thầu.', target: 'Cơ sở y tế công lập', detail: 'Quy định chi tiết chào giá trực tuyến, mua sắm tập trung và quản lý hợp đồng cung ứng.', links: [] },
-      { id: 'vl4', topic: 'vb_luat_nd', code: '90/2026/NĐ-CP', date: '30/03/2026', tag: 'Xử phạt', title: 'Nghị định quy định xử phạt vi phạm hành chính trong lĩnh vực y tế', summary: 'Thay thế NĐ 117/2020/NĐ-CP, cập nhật đầy đủ hành vi và mức phạt trong lĩnh vực dược, mỹ phẩm, thiết bị y tế và KBCB.', target: 'Tổ chức, cá nhân hoạt động y dược', detail: 'Bổ sung chế tài chặt chẽ đối với vi phạm quản lý thuốc KSĐB, chuỗi nhà thuốc, bán thuốc TMĐT, thu hồi và mỹ phẩm.', links: [] },
-      { id: 'vl5', topic: 'vb_luat_nd', code: '163/2025/NĐ-CP', date: '29/06/2025', tag: 'Nghị định', title: 'Nghị định quy định chi tiết và biện pháp thi hành Luật Dược', summary: 'Thay thế NĐ 54/2017 và NĐ 155/2018 về CCHND, kinh doanh dược, xuất nhập khẩu, thuốc KSĐB và quản lý giá thuốc.', target: 'Toàn bộ cơ sở dược', detail: 'Văn bản xương sống hướng dẫn chi tiết thi hành Luật sửa đổi, bổ sung Luật Dược 44/2024/QH15.', links: [] },
-      { id: 'vl6', topic: 'vb_luat_nd', code: '93/2016/NĐ-CP', date: '01/07/2016', tag: 'Mỹ phẩm', title: 'Nghị định quy định về điều kiện sản xuất mỹ phẩm', summary: 'Quy định hồ sơ, trình tự cấp GCN đủ điều kiện sản xuất mỹ phẩm và nguyên tắc CGMP-ASEAN.', target: 'Cơ sở sản xuất mỹ phẩm', detail: 'Căn cứ đánh giá điều kiện nhân sự, nhà xưởng, hệ thống quản lý chất lượng của các cơ sở sản xuất mỹ phẩm.', links: [] },
-
-      // --- VĂN BẢN: Thông tư chuyên ngành ---
-      { id: 'vt1', topic: 'vb_thong_tu', code: '65/2026/TT-BYT', date: '25/12/2026', tag: 'Mới nhất', title: 'Tiêu chuẩn chế biến dược liệu, bào chế thuốc cổ truyền trong CSKBCB', summary: 'Quy định tiêu chuẩn và công bố đáp ứng tiêu chuẩn chế biến dược liệu, bào chế thuốc cổ truyền dạng truyền thống/hiện đại.', target: 'CSKBCB Y học cổ truyền', detail: 'Ban hành 3 phụ lục tiêu chuẩn kỹ thuật áp dụng cho cơ sở khám bệnh, chữa bệnh bằng y học cổ truyền.', links: [] },
-      { id: 'vt2', topic: 'vb_thong_tu', code: '63/2026/TT-BYT', date: '24/12/2026', tag: 'Mới nhất', title: 'Thực hành tốt nuôi trồng, thu hái dược liệu & khai thác tự nhiên (GACP)', summary: 'Ban hành GACP Việt Nam và công bố GACP-WHO; lộ trình bắt buộc áp dụng chậm nhất đến 01/01/2030.', target: 'Cơ sở nuôi trồng, khai thác dược liệu', detail: 'Hướng dẫn quy trình đánh giá đáp ứng GACP và chuẩn hóa vùng trồng dược liệu.', links: [] },
-      { id: 'vt3', topic: 'vb_thong_tu', code: '56/2026/TT-BYT', date: '30/11/2026', tag: 'HL 15/01/2027', title: 'Danh mục 279 thuốc sản xuất trong nước đạt tiêu chuẩn EU-GMP', summary: 'Thay thế TT 03/2024; ban hành danh mục 279 thuốc có ít nhất 03 hãng trong nước sản xuất đạt EU-GMP hoặc tương đương.', target: 'Cơ sở y tế công lập', detail: 'Cơ sở pháp lý quan trọng khi xây dựng kế hoạch lựa chọn nhà thầu thuốc từ ngày 15/01/2027.', links: [] },
-      { id: 'vt4', topic: 'vb_thong_tu', code: '32/2026/TT-BYT', date: '29/07/2026', tag: 'Đăng ký', title: 'Quy định việc đăng ký lưu hành thuốc, nguyên liệu làm thuốc', summary: 'Quy định dữ liệu lâm sàng, hồ sơ ACTD/ICH-CTD, phân loại thuốc không kê đơn và cảnh giác dược sau cấp phép.', target: 'Cơ sở đăng ký, sản xuất thuốc', detail: 'Không điều chỉnh thuốc cổ truyền, dược liệu (áp dụng riêng theo TT 29/2025/TT-BYT).', links: [] },
-      { id: 'vt5', topic: 'vb_thong_tu', code: '18/2026/TT-BYT', date: '01/06/2026', tag: 'KSĐB', title: 'Quy định chi tiết về thuốc và nguyên liệu phải kiểm soát đặc biệt', summary: 'Thay thế TT 20/2017 & TT 27/2024; ban hành 19 Phụ lục danh mục, sổ sách và chế độ báo cáo thuốc KSĐB.', target: 'CSKBCB, Cơ sở kinh doanh dược', detail: 'Etomidate và Carisoprodol áp dụng sớm từ 01/06/2026; các nội dung khác có hiệu lực từ 16/07/2026.', links: [] },
-      { id: 'vt6', topic: 'vb_thong_tu', code: '16/2026/TT-BYT', date: '25/05/2026', tag: 'Hỗ trợ thuốc', title: 'Thực hiện chương trình hỗ trợ thuốc miễn phí cho cơ sở KBCB', summary: 'Thay thế TT 31/2018; có hiệu lực từ 10/07/2026 với mẫu Thỏa thuận PL 01 và Phiếu tự nguyện PL 02.', target: 'CSKBCB, Doanh nghiệp dược', detail: 'Tăng tính minh bạch, công khai thông tin chương trình và bảo vệ quyền lợi người bệnh.', links: [] },
-      { id: 'vt7', topic: 'vb_thong_tu', code: '55/2025/TT-BYT', date: '31/12/2025', tag: 'Kê đơn YHCT', title: 'Kê đơn thuốc cổ truyền, thuốc dược liệu & kê đơn kết hợp', summary: 'Quy định nguyên tắc kê đơn nội trú, ban ngày và ngoại trú thuốc cổ truyền kết hợp thuốc hóa dược.', target: 'CSKBCB', detail: 'Thay thế TT 44/2018/TT-BYT.', links: [] },
-      { id: 'vt8', topic: 'vb_thong_tu', code: '40/2025/TT-BYT', date: '25/10/2025', tag: 'Đấu thầu', title: 'Quy định về đấu thầu thuốc tại cơ sở y tế công lập', summary: 'Phân chia gói thầu, nhóm thuốc, mua sắm tập trung và điều tiết thuốc.', target: 'Cơ sở y tế công lập', detail: 'Hướng dẫn đầy đủ quy trình lựa chọn nhà thầu cung cấp thuốc hóa dược, sinh phẩm, vắc xin và dược liệu.', links: [] },
-      { id: 'vt9', topic: 'vb_thong_tu', code: '31/2025/TT-BYT', date: '01/07/2025', tag: 'Kinh doanh', title: 'Quy định chi tiết CCHND, Chuỗi nhà thuốc, Kệ thuốc & NGT', summary: 'Thay thế TT 07/2018; ban hành 08 biểu mẫu cùng danh mục kệ thuốc (PL II) và thuốc hạn chế bán lẻ (PL III).', target: 'Cơ sở kinh doanh dược', detail: 'Quy định rõ thời hạn 15 ngày (CCHND), 07 NLV (Chuỗi), 03 NLV (Thẻ NGT) và 02 NLV (Hội thảo).', links: [] },
-      { id: 'vt10', topic: 'vb_thong_tu', code: '30/2025/TT-BYT', date: '01/07/2025', tag: 'Chất lượng', title: 'Áp dụng tiêu chuẩn chất lượng, kiểm nghiệm & thu hồi thuốc', summary: 'Thay thế TT 11/2018; quy định chi tiết quy trình lấy mẫu, kiểm nghiệm xuất xưởng vắc xin, thu hồi và hủy thuốc.', target: 'Cơ sở dược, Kiểm nghiệm', detail: 'Rút ngắn thời gian phản ứng xử lý mẫu không đạt chuẩn trong 24h–48h.', links: [] },
-      { id: 'vt11', topic: 'vb_thong_tu', code: '26/2025/TT-BYT', date: '30/06/2025', tag: 'Kê đơn', title: 'Đơn thuốc và việc kê đơn thuốc hóa dược, sinh phẩm ngoại trú', summary: 'Ban hành 3 mẫu đơn thuốc (Thường, Gây nghiện N, Hướng thần H) và quy định kê đơn điện tử.', target: 'CSKBCB, Nhà thuốc', detail: 'Áp dụng thống nhất trên toàn quốc đối với điều trị ngoại trú.', links: [] },
-
-      // --- VĂN BẢN: Quyết định & Sổ tay ---
-      { id: 'vq1', topic: 'vb_quyet_dinh', code: '3235/QĐ-BYT', date: '01/11/2024', tag: 'Danh mục cấm', title: 'Công bố Danh mục thuốc, dược chất bị cấm sử dụng trong một số ngành', summary: 'Hiệu lực từ 30/01/2025 và tiếp tục áp dụng theo Thông tư 18/2026/TT-BYT.', target: 'Cơ sở kinh doanh dược', detail: 'Liệt kê chi tiết các hoạt chất bị cấm dùng sai mục đích ngoài y tế.', links: [] },
-      { id: 'vq2', topic: 'vb_quyet_dinh', code: '14/2024/TT-BYT', date: '06/09/2024', tag: 'Chế biến', title: 'Hướng dẫn phương pháp chế biến dược liệu và vị thuốc cổ truyền', summary: 'Thay thế TT 30/2017; ban hành phương pháp chung (PL I) và phương pháp chế biến cụ thể từng vị thuốc (PL II).', target: 'CSKBCB YHCT, Cơ sở dược liệu', detail: 'Căn cứ xây dựng quy trình sơ chế và phức chế dược liệu đạt chuẩn.', links: [] },
-      { id: 'vq3', topic: 'vb_quyet_dinh', code: '13/2024/TT-BYT', date: '26/08/2024', tag: 'Dược liệu độc', title: 'Ban hành Danh mục dược liệu độc làm thuốc', summary: 'Thay thế TT 42/2017; phân loại dược liệu độc nguồn gốc thực vật (PL I), động vật (PL II) và khoáng vật (PL III).', target: 'CSKBCB YHCT, Cơ sở dược liệu', detail: 'Các vị thuốc đánh dấu (*) bắt buộc chế biến đúng phương pháp trước khi sử dụng.', links: [] },
-      { id: 'vq4', topic: 'vb_quyet_dinh', code: '16/2022/TT-BYT', date: '30/12/2022', tag: 'Quý hiếm', title: 'Danh mục loài, chủng loại dược liệu quý, hiếm và đặc hữu phải kiểm soát', summary: 'Quy định quản lý và kiểm soát xuất khẩu đối với các loài dược liệu quý hiếm, đặc hữu kèm Mã HS.', target: 'Cơ sở dược liệu, Xuất khẩu', detail: 'Hài hòa với quy định bảo vệ thực vật/động vật rừng nguy cấp và Công ước CITES.', links: [] },
-      { id: 'vq5', topic: 'vb_quyet_dinh', code: '696/QĐ-QLD', date: '01/12/2021', tag: 'Sổ tay GPP', title: 'Sổ tay thực hành tại cơ sở bán lẻ thuốc', summary: 'Tài liệu hướng dẫn thực hành nghề nghiệp chuẩn mực cho dược sĩ tại nhà thuốc và quầy thuốc.', target: 'Cơ sở bán lẻ thuốc', detail: 'Gồm hướng dẫn quy trình thao tác chuẩn (SOP), quản lý đơn thuốc và tư vấn sử dụng thuốc.', links: [] }
-    ];
-
-    // =========================================================================
-    // 4. APPLICATION STATE
+    // 3. TRẠNG THÁI ỨNG DỤNG & DEEP-LINKING (#tab/topic)
     // =========================================================================
     let ITEMS = [];
     const state = {
@@ -333,76 +559,97 @@
       expandedItems: {},
       showAllTopic: {},
       searchQuery: '',
-      isLoading: false,
-      sourceLabel: 'Dữ liệu mặc định',
+      loading: true,
+      loadError: '',
       isAdmin: false,
-      adminToken: ''
+      adminPass: ''
     };
 
-    function getEffectiveSourceUrl() {
-      return (localStorage.getItem(LS_KEYS.SOURCE_URL) || CONFIG.DATA_SOURCE_URL || '').trim();
+    function applyRouteFromHash() {
+      const hash = location.hash.replace(/^#\/?/, '').trim();
+      if (!hash) return;
+      const [tabId, topicId, itemId] = hash.split('/');
+      const tabObj = TABS.find(t => t.id === tabId);
+      if (!tabObj) return;
+      state.activeTab = tabObj.id;
+      const topicObj = tabObj.topics.find(tp => tp.id === topicId);
+      if (topicObj) {
+        state.activeTopic = topicObj.id;
+        state.mobileStage = 'items';
+      } else {
+        state.activeTopic = tabObj.topics[0].id;
+      }
+      if (itemId) state.expandedItems[itemId] = true;
     }
-    function getEffectiveApiUrl() {
-      return (localStorage.getItem(LS_KEYS.API_URL) || CONFIG.API_URL || '').trim();
+
+    function syncHash(itemId = '') {
+      const nextHash = itemId
+        ? `#${state.activeTab}/${state.activeTopic}/${itemId}`
+        : `#${state.activeTab}/${state.activeTopic}`;
+      if (location.hash !== nextHash) {
+        history.replaceState(null, '', nextHash);
+      }
     }
 
     // =========================================================================
-    // 5. ĐỌC DỮ LIỆU TỪ NGUỒN NGOÀI (APPS SCRIPT / GOOGLE SHEETS CSV / JSON)
+    // 4. TẢI DỮ LIỆU TỪ NGUỒN NGOÀI (STALE-WHILE-REVALIDATE)
     // =========================================================================
-    async function loadExternalData(showNotify = false) {
-      const sourceUrl = getEffectiveSourceUrl();
-      if (!sourceUrl) {
+    async function loadData(forceFresh = false) {
+      // 1. Hiện nhanh bản cache cũ (nếu có) để người dùng không phải chờ
+      if (!forceFresh) {
         try {
-          const cached = JSON.parse(localStorage.getItem(LS_KEYS.ITEMS_OVERRIDE));
-          ITEMS = Array.isArray(cached) && cached.length ? normalizeItems(cached) : normalizeItems(FALLBACK_ITEMS);
-          state.sourceLabel = Array.isArray(cached) ? 'Bản nháp cục bộ' : 'Dữ liệu tích hợp';
-        } catch {
-          ITEMS = normalizeItems(FALLBACK_ITEMS);
-          state.sourceLabel = 'Dữ liệu tích hợp';
-        }
-        updateAdminBar();
+          const cached = JSON.parse(localStorage.getItem(CACHE_KEY));
+          if (cached && Array.isArray(cached.items) && cached.items.length) {
+            ITEMS = normalizeItems(cached.items);
+            state.loading = false;
+            render();
+          }
+        } catch {}
+      } else {
+        state.loading = true;
+        renderWorkspace();
+      }
+
+      const url = (SITE_CONFIG.DATA_URL || '').trim();
+      if (!url) {
+        state.loading = false;
+        state.loadError = 'Chưa cấu hình đường dẫn DATA_URL.';
         render();
         return;
       }
 
-      state.isLoading = true;
-      renderWorkspace();
-
       try {
-        const res = await fetch(sourceUrl, { cache: 'no-store' });
+        const res = await fetch(url, { cache: 'no-store' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const text = await res.text();
-        let parsed = [];
-
         const trimmed = text.trim();
+
+        let rawList = [];
         if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
           const json = JSON.parse(trimmed);
-          parsed = Array.isArray(json) ? json : (Array.isArray(json.items) ? json.items : []);
+          rawList = Array.isArray(json) ? json : (Array.isArray(json.items) ? json.items : []);
         } else {
-          // Google Sheets CSV format
-          parsed = parseCSVToItems(text);
+          rawList = parseCSVToItems(text);
         }
 
-        ITEMS = normalizeItems(parsed);
-        state.sourceLabel = detectSourceType(sourceUrl);
-        if (showNotify) showToast(`Đã đồng bộ ${ITEMS.length} mục từ ${state.sourceLabel}`);
-      } catch (err) {
-        console.error('Lỗi tải dữ liệu nguồn ngoài:', err);
-        ITEMS = normalizeItems(FALLBACK_ITEMS);
-        state.sourceLabel = 'Dự phòng (lỗi nguồn ngoài)';
-        if (showNotify) showToast('Không thể tải nguồn ngoài, đang hiển thị dữ liệu dự phòng');
-      } finally {
-        state.isLoading = false;
-        updateAdminBar();
+        ITEMS = normalizeItems(rawList);
+        state.loadError = '';
+        state.loading = false;
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), items: ITEMS })); } catch {}
         render();
+        if (forceFresh) showToast(`Đã đồng bộ ${ITEMS.length} mục mới nhất`);
+      } catch (err) {
+        state.loading = false;
+        if (!ITEMS.length) {
+          state.loadError = 'Không thể tải dữ liệu từ nguồn ngoài. Vui lòng thử tải lại sau.';
+        }
+        render();
+        if (forceFresh) showToast('Không thể kết nối nguồn dữ liệu');
       }
     }
 
-    function detectSourceType(url) {
-      if (/script\.google\.com/i.test(url)) return 'Google Drive / Apps Script';
-      if (/docs\.google\.com\/spreadsheets/i.test(url)) return 'Google Sheets';
-      if (/drive\.google\.com/i.test(url)) return 'Google Drive';
-      return 'Nguồn JSON ngoài';
+    function refreshFromSource() {
+      loadData(true);
     }
 
     function normalizeItems(rawList) {
@@ -431,11 +678,11 @@
         if (s.startsWith('[')) {
           try { return parseLinksField(JSON.parse(s)); } catch {}
         }
-        // Định dạng gọn trong Google Sheets: "Tên 1|https://... ; Tên 2|https://..."
         return s.split(/\s*;\s*|\n+/).map(part => {
           const [a, b] = part.split('|').map(t => t.trim());
-          if (b) return { label: a || 'Mở tài liệu', url: sanitizeUrl(b) };
-          return { label: 'Mở tài liệu', url: sanitizeUrl(a) };
+          return b
+            ? { label: a || 'Mở tài liệu', url: sanitizeUrl(b) }
+            : { label: 'Mở tài liệu', url: sanitizeUrl(a) };
         }).filter(l => l.url);
       }
       return [];
@@ -460,7 +707,6 @@
       }
       if (cell.length || row.length) { row.push(cell); rows.push(row); }
       if (rows.length < 2) return [];
-
       const headers = rows[0].map(h => h.replace(/^\uFEFF/, '').trim().toLowerCase());
       return rows.slice(1).filter(r => r.some(c => c.trim())).map(r => {
         const obj = {};
@@ -470,7 +716,7 @@
     }
 
     // =========================================================================
-    // 6. NAVIGATION & INTERACTION (READ-ONLY FOR PUBLIC)
+    // 5. ĐIỀU HƯỚNG & HIỂN THỊ (NGƯỜI DÙNG CHỈ XEM NỘI DUNG)
     // =========================================================================
     function selectTab(tabId) {
       const tabObj = TABS.find(t => t.id === tabId) || TABS[0];
@@ -479,6 +725,7 @@
       state.mobileStage = 'topics';
       state.searchQuery = '';
       syncSearchInputs('');
+      syncHash();
       render();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -486,22 +733,25 @@
     function selectTopic(topicId) {
       state.activeTopic = topicId;
       state.mobileStage = 'items';
-      render();
+      syncHash();
+      renderWorkspace();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function backToTopicsMobile() {
       state.mobileStage = 'topics';
-      render();
+      renderWorkspace();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function toggleItemAccordion(itemId) {
-      state.expandedItems[itemId] = !state.expandedItems[itemId];
+    function toggleItem(itemId) {
+      const next = !state.expandedItems[itemId];
+      state.expandedItems[itemId] = next;
       const body = document.getElementById(`acc-${itemId}`);
       const chev = document.getElementById(`chev-${itemId}`);
-      if (body) body.classList.toggle('is-open', !!state.expandedItems[itemId]);
-      if (chev) chev.classList.toggle('rotate-180', !!state.expandedItems[itemId]);
+      if (body) body.classList.toggle('is-open', next);
+      if (chev) chev.classList.toggle('is-open', next);
+      if (next && !state.searchQuery.trim()) syncHash(itemId);
     }
 
     function toggleShowAll(topicId) {
@@ -522,12 +772,9 @@
       renderWorkspace();
     }
 
-    // =========================================================================
-    // 7. RENDERING ENGINE
-    // =========================================================================
-    function updateAdminBar() {
+    function updateChrome() {
       const bar = document.getElementById('admin-bar');
-      const header = document.getElementById('main-header');
+      const header = document.getElementById('site-header');
       const loginBtn = document.getElementById('footer-login-btn');
       const badge = document.getElementById('admin-source-badge');
 
@@ -535,47 +782,43 @@
         bar.classList.remove('hidden');
         header.style.top = `${bar.offsetHeight}px`;
         loginBtn.classList.add('hidden');
-        badge.textContent = getEffectiveApiUrl()
-          ? `Đồng bộ trực tiếp · ${state.sourceLabel}`
-          : `Xem trước cục bộ · Xuất JSON để cập nhật nguồn ngoài`;
+        badge.textContent = 'Đã kết nối Google Drive / Sheets';
       } else {
         bar.classList.add('hidden');
         header.style.top = '0px';
-        loginBtn.classList.remove('hidden');
+        loginBtn.classList.toggle('hidden', !SITE_CONFIG.SHOW_FOOTER_LOGIN);
       }
     }
 
     function render() {
+      updateChrome();
       renderTopTabs();
       renderWorkspace();
     }
 
     function renderTopTabs() {
       const bar = document.getElementById('top-tabs-bar');
-      bar.innerHTML = TABS.map(t => {
-        const isActive = t.id === state.activeTab;
-        return `
-          <button type="button" onclick="selectTab('${t.id}')"
-            class="flex items-center justify-center gap-1.5 rounded-xl px-2 sm:px-4 h-10 sm:h-9 text-xs sm:text-[13.5px] font-bold transition-all cursor-pointer ${
-              isActive
-                ? t.activeBg
-                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-            }">
-            ${t.icon}
-            <span class="truncate">${t.label}</span>
-          </button>
-        `;
-      }).join('');
+      bar.innerHTML = TABS.map(t => `
+        <button type="button" onclick="selectTab('${t.id}')" class="tab-btn ${t.id === state.activeTab ? t.activeCls : ''}">
+          ${t.icon}
+          <span>${escapeHtml(t.label)}</span>
+        </button>
+      `).join('');
     }
 
     function renderWorkspace() {
-      const main = document.getElementById('app-main');
+      const root = document.getElementById('app-workspace');
 
-      if (state.isLoading) {
-        main.innerHTML = `
-          <div class="py-16 text-center space-y-2.5">
-            <div class="mx-auto size-7 rounded-full border-2 border-slate-200 border-t-brand-600 animate-spin"></div>
-            <p class="text-xs font-semibold text-slate-400">Đang tải dữ liệu từ nguồn ngoài...</p>
+      if (state.loading && !ITEMS.length) {
+        root.innerHTML = `<div class="empty-box"><div class="spinner"></div>Đang tải thông tin...</div>`;
+        return;
+      }
+
+      if (state.loadError && !ITEMS.length) {
+        root.innerHTML = `
+          <div class="card-list empty-box">
+            <p style="margin:0 0 12px">${escapeHtml(state.loadError)}</p>
+            <button type="button" onclick="loadData(true)" class="btn btn-outline">Thử tải lại</button>
           </div>
         `;
         return;
@@ -590,14 +833,14 @@
           i.detail.toLowerCase().includes(q) ||
           i.tag.toLowerCase().includes(q)
         );
-        main.innerHTML = `
-          <div class="anim-in space-y-3">
-            <div class="flex items-center justify-between">
-              <h2 class="text-sm font-extrabold text-slate-800">Kết quả tìm kiếm (${matched.length})</h2>
-              <button type="button" onclick="onSearchInput('')" class="text-xs font-bold text-brand-600 hover:underline cursor-pointer">Xóa tìm kiếm</button>
+        root.innerHTML = `
+          <div class="anim-in">
+            <div class="content-head">
+              <h2 class="content-title" style="font-size:15px">Kết quả tìm kiếm (${matched.length})</h2>
+              <button type="button" onclick="onSearchInput('')" class="link-add-btn">Xóa tìm kiếm</button>
             </div>
-            <div class="rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100 overflow-hidden shadow-xs">
-              ${matched.length ? matched.map(renderDirectoryRow).join('') : `<div class="py-12 text-center text-xs text-slate-400 font-medium">Không tìm thấy nội dung phù hợp với "${escapeHtml(state.searchQuery)}".</div>`}
+            <div class="card-list">
+              ${matched.length ? matched.map(renderItemRow).join('') : `<div class="empty-box">Không tìm thấy nội dung phù hợp với "${escapeHtml(state.searchQuery)}".</div>`}
             </div>
           </div>
         `;
@@ -606,37 +849,34 @@
 
       const tabObj = TABS.find(t => t.id === state.activeTab) || TABS[0];
       const activeTopicObj = tabObj.topics.find(tp => tp.id === state.activeTopic) || tabObj.topics[0];
+      const all = ITEMS.filter(x => x.topic === activeTopicObj.id);
+      const isExpanded = !!state.showAllTopic[activeTopicObj.id];
+      const shown = isExpanded ? all : all.slice(0, 5);
 
-      main.innerHTML = `
-        <div class="anim-in grid grid-cols-1 md:grid-cols-[280px_minmax(0,1fr)] lg:grid-cols-[300px_minmax(0,1fr)] gap-4 sm:gap-5 items-start">
-
-          <!-- LEFT PANEL: ĐỀ MỤC -->
-          <section class="${state.mobileStage === 'items' ? 'hidden md:block' : 'block'}">
-            <div class="mb-2.5 flex items-center justify-between px-1">
-              <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Đề mục · ${escapeHtml(tabObj.label)}</span>
-              <span class="text-[11px] font-semibold text-slate-400">${tabObj.topics.length} mục</span>
+      root.innerHTML = `
+        <div class="anim-in workspace-grid">
+          <!-- CỘT TRÁI: DANH SÁCH ĐỀ MỤC -->
+          <section class="${state.mobileStage === 'items' ? 'mobile-hidden' : ''}">
+            <div class="section-meta">
+              <span class="section-label">Đề mục · ${escapeHtml(tabObj.label)}</span>
+              <span class="section-count">${tabObj.topics.length} mục</span>
             </div>
-            <div class="rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100 overflow-hidden shadow-xs">
+            <div class="card-list">
               ${tabObj.topics.map((tp, idx) => {
-                const isSelected = tp.id === activeTopicObj.id;
+                const isSel = tp.id === activeTopicObj.id;
                 const count = ITEMS.filter(x => x.topic === tp.id).length;
                 return `
-                  <button type="button" onclick="selectTopic('${tp.id}')"
-                    class="group flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors cursor-pointer ${
-                      isSelected
-                        ? 'md:bg-brand-50/80 md:border-l-[3px] md:border-l-brand-600'
-                        : 'hover:bg-slate-50'
-                    }">
-                    <div class="min-w-0 flex-1">
-                      <div class="flex items-center gap-2">
-                        <span class="text-[11px] font-extrabold tabular-nums ${isSelected ? 'text-brand-600' : 'text-slate-400'}">0${idx + 1}</span>
-                        <strong class="text-[13.5px] font-bold leading-snug ${isSelected ? 'text-brand-700' : 'text-slate-800 group-hover:text-brand-600'}">${escapeHtml(tp.title)}</strong>
+                  <button type="button" onclick="selectTopic('${tp.id}')" class="topic-btn ${isSel ? 'is-active' : ''}">
+                    <div class="topic-main">
+                      <div class="topic-head">
+                        <span class="topic-num tabular">0${idx + 1}</span>
+                        <strong class="topic-title">${escapeHtml(tp.title)}</strong>
                       </div>
-                      <p class="mt-0.5 pl-6 text-[11.5px] text-slate-500 line-clamp-1">${escapeHtml(tp.desc)}</p>
+                      <p class="topic-desc">${escapeHtml(tp.desc)}</p>
                     </div>
-                    <div class="flex items-center gap-1.5 shrink-0">
-                      <span class="rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${isSelected ? 'bg-brand-100 text-brand-700' : 'bg-slate-100 text-slate-500'}">${count}</span>
-                      <svg class="size-4 text-slate-300 md:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m9 18 6-6-6-6"/></svg>
+                    <div class="topic-right">
+                      <span class="count-pill tabular">${count}</span>
+                      <svg class="chev-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m9 18 6-6-6-6"/></svg>
                     </div>
                   </button>
                 `;
@@ -644,172 +884,143 @@
             </div>
           </section>
 
-          <!-- RIGHT PANEL: DANH SÁCH THÔNG TIN -->
-          <section class="${state.mobileStage === 'topics' ? 'hidden md:block' : 'block'} min-w-0">
-            <div class="md:hidden mb-3 flex items-center justify-between gap-2">
-              <button type="button" onclick="backToTopicsMobile()"
-                class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 shadow-xs active:scale-95 cursor-pointer">
-                <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m15 18-6-6 6-6"/></svg>
+          <!-- CỘT PHẢI: DANH SÁCH NỘI DUNG -->
+          <section class="${state.mobileStage === 'topics' ? 'mobile-hidden' : ''}" style="min-width:0">
+            <div class="mobile-only mobile-back-bar">
+              <button type="button" onclick="backToTopicsMobile()" class="back-btn">
+                <svg style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m15 18-6-6 6-6"/></svg>
                 <span>Đề mục ${escapeHtml(tabObj.label)}</span>
               </button>
-              <span class="text-[11px] font-bold text-slate-400 truncate">${escapeHtml(activeTopicObj.title)}</span>
+              <span class="back-title">${escapeHtml(activeTopicObj.title)}</span>
             </div>
 
-            ${renderTopicContent(activeTopicObj)}
+            <div class="content-head">
+              <div>
+                <h1 class="content-title">${escapeHtml(activeTopicObj.title)}</h1>
+                <p class="content-desc">${escapeHtml(activeTopicObj.desc)}</p>
+              </div>
+              <span class="content-count tabular">Hiển thị ${shown.length}/${all.length}</span>
+            </div>
+
+            <div class="card-list">
+              ${shown.length ? shown.map(renderItemRow).join('') : `<div class="empty-box">Chưa có nội dung trong đề mục này.</div>`}
+            </div>
+
+            ${all.length > 5 ? `
+              <div class="show-more-wrap">
+                <button type="button" onclick="toggleShowAll('${activeTopicObj.id}')" class="show-more-btn">
+                  ${isExpanded ? 'Thu gọn còn 5 nội dung mới nhất' : `Xem thêm ${all.length - 5} nội dung khác`}
+                </button>
+              </div>
+            ` : ''}
           </section>
         </div>
       `;
     }
 
-    function renderTopicContent(topicObj) {
-      const all = ITEMS.filter(x => x.topic === topicObj.id);
-      const isExpanded = !!state.showAllTopic[topicObj.id];
-      const shown = isExpanded ? all : all.slice(0, 5);
-
-      return `
-        <div class="space-y-3">
-          <div class="flex flex-wrap items-end justify-between gap-2 px-1">
-            <div>
-              <h1 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">${escapeHtml(topicObj.title)}</h1>
-              <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(topicObj.desc)}</p>
-            </div>
-            <span class="text-[11px] font-bold text-slate-400 tabular-nums">Hiển thị ${shown.length}/${all.length}</span>
-          </div>
-
-          <div class="rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100 overflow-hidden shadow-xs">
-            ${shown.length
-              ? shown.map(renderDirectoryRow).join('')
-              : `<div class="py-12 text-center text-xs text-slate-400">Chưa có nội dung nào trong đề mục này.</div>`
-            }
-          </div>
-
-          ${all.length > 5 ? `
-            <div class="text-center pt-1">
-              <button type="button" onclick="toggleShowAll('${topicObj.id}')"
-                class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-brand-600 hover:bg-brand-50 transition cursor-pointer">
-                ${isExpanded ? 'Thu gọn còn 5 nội dung mới nhất' : `Xem thêm ${all.length - 5} nội dung khác`}
-              </button>
-            </div>
-          ` : ''}
-        </div>
-      `;
-    }
-
-    function renderDirectoryRow(item) {
+    function renderItemRow(item) {
       const open = !!state.expandedItems[item.id];
-      const linksHtml = (item.links && item.links.length)
-        ? `
-          <div class="pt-2 flex flex-wrap gap-2">
-            ${item.links.map(l => {
-              const meta = getLinkMeta(l.url);
-              return `
-                <a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer"
-                   class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11.5px] font-bold transition ${meta.cls}">
-                  ${meta.icon}
-                  <span>${escapeHtml(l.label)}</span>
-                  <svg class="size-3 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 17 17 7M7 7h10v10"/></svg>
-                </a>
-              `;
-            }).join('')}
-          </div>
-        `
-        : '';
+      const linksHtml = item.links.length ? `
+        <div class="links-row">
+          ${item.links.map(l => {
+            const isDrive = /(drive|docs)\.google\.com/i.test(l.url);
+            const ico = isDrive
+              ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>`
+              : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`;
+            return `
+              <a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" class="doc-link ${isDrive ? 'is-drive' : ''}">
+                ${ico}
+                <span>${escapeHtml(l.label)}</span>
+                <svg class="ext-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 17 17 7M7 7h10v10"/></svg>
+              </a>
+            `;
+          }).join('')}
+        </div>
+      ` : '';
 
-      const adminActionsHtml = state.isAdmin
-        ? `
-          <div class="pt-2.5 mt-2 border-t border-slate-200/80 flex items-center justify-end gap-2">
-            <button type="button" onclick="openPostModal('${item.id}')" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:border-brand-500 hover:text-brand-600 cursor-pointer">Sửa</button>
-            <button type="button" onclick="deletePost('${item.id}')" class="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-[11px] font-bold text-red-600 hover:bg-red-600 hover:text-white cursor-pointer">Xóa</button>
-          </div>
-        `
-        : '';
+      const adminHtml = state.isAdmin ? `
+        <div class="item-admin-row">
+          <button type="button" onclick="openPostModal('${item.id}')" class="btn btn-sm btn-outline">Sửa</button>
+          <button type="button" onclick="deletePost('${item.id}')" class="btn btn-sm btn-danger-soft">Xóa</button>
+        </div>
+      ` : '';
 
       return `
-        <div class="transition-colors hover:bg-slate-50/70">
-          <button type="button" onclick="toggleItemAccordion('${item.id}')"
-            class="flex w-full items-start justify-between gap-3 px-4 py-3.5 text-left cursor-pointer">
-            <div class="min-w-0 flex-1">
-              <div class="flex flex-wrap items-center gap-1.5 mb-1">
-                ${item.code ? `<span class="rounded-md bg-brand-50 px-2 py-0.5 text-[10.5px] font-extrabold text-brand-600">${escapeHtml(item.code)}</span>` : ''}
-                ${item.tag ? `<span class="rounded-md bg-slate-100 px-2 py-0.5 text-[10.5px] font-semibold text-slate-600">${escapeHtml(item.tag)}</span>` : ''}
-                ${item.links && item.links.length ? `<span class="rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">${item.links.length} tài liệu</span>` : ''}
-                ${item.date ? `<span class="text-[11px] text-slate-400 tabular-nums ml-auto sm:ml-0">${escapeHtml(item.date)}</span>` : ''}
+        <article class="item-row">
+          <button type="button" onclick="toggleItem('${item.id}')" class="item-trigger">
+            <div class="item-body-head">
+              <div class="badge-row">
+                ${item.code ? `<span class="badge badge-code">${escapeHtml(item.code)}</span>` : ''}
+                ${item.tag ? `<span class="badge badge-tag">${escapeHtml(item.tag)}</span>` : ''}
+                ${item.links.length ? `<span class="badge badge-link">${item.links.length} tài liệu</span>` : ''}
+                ${item.date ? `<span class="item-date tabular">${escapeHtml(item.date)}</span>` : ''}
               </div>
-              <h3 class="text-[13.5px] font-bold text-slate-900 leading-snug">${escapeHtml(item.title)}</h3>
-              ${item.summary ? `<p class="mt-1 text-xs text-slate-500 leading-relaxed line-clamp-2">${escapeHtml(item.summary)}</p>` : ''}
+              <h3 class="item-title">${escapeHtml(item.title)}</h3>
+              ${item.summary ? `<p class="item-summary">${escapeHtml(item.summary)}</p>` : ''}
             </div>
-            <span id="chev-${item.id}" class="mt-1 grid size-7 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-500 transition-transform duration-200 ${open ? 'rotate-180' : ''}">
-              <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
+            <span id="chev-${item.id}" class="item-chev ${open ? 'is-open' : ''}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
             </span>
           </button>
 
           <div id="acc-${item.id}" class="acc-body ${open ? 'is-open' : ''}">
             <div class="acc-inner">
-              <div class="mx-4 mb-4 rounded-xl border border-slate-200/80 bg-slate-50/90 p-3.5 text-xs space-y-2">
+              <div class="detail-box">
                 ${(item.target || item.date) ? `
-                  <div class="flex flex-wrap gap-x-5 gap-y-1 text-[11.5px]">
-                    ${item.target ? `<span><strong class="text-slate-600">Đối tượng:</strong> <span class="text-slate-800">${escapeHtml(item.target)}</span></span>` : ''}
-                    ${item.date ? `<span><strong class="text-slate-600">Mốc / Hiệu lực:</strong> <span class="font-semibold text-brand-700">${escapeHtml(item.date)}</span></span>` : ''}
+                  <div class="detail-meta">
+                    ${item.target ? `<span><strong>Đối tượng:</strong> ${escapeHtml(item.target)}</span>` : ''}
+                    ${item.date ? `<span><strong>Mốc / Hiệu lực:</strong> <span style="color:var(--brand-hover);font-weight:600">${escapeHtml(item.date)}</span></span>` : ''}
                   </div>
                 ` : ''}
-                ${item.detail ? `<p class="text-slate-700 leading-relaxed whitespace-pre-line">${escapeHtml(item.detail)}</p>` : ''}
+                ${item.detail ? `<p class="detail-text">${escapeHtml(item.detail)}</p>` : ''}
                 ${linksHtml}
-                ${adminActionsHtml}
+                ${adminHtml}
               </div>
             </div>
           </div>
-        </div>
+        </article>
       `;
     }
 
-    function getLinkMeta(url) {
-      const isDrive = /(drive|docs)\.google\.com/i.test(url);
-      if (isDrive) {
-        return {
-          cls: 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100',
-          icon: `<svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>`
-        };
-      }
-      return {
-        cls: 'border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100',
-        icon: `<svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`
-      };
-    }
-
     // =========================================================================
-    // 8. ĐĂNG NHẬP & QUẢN TRỊ ĐĂNG BÀI (CHỈ GẮN THÔNG TIN & LINK NGOÀI)
+    // 6. ĐĂNG NHẬP & ĐĂNG BÀI (XÁC THỰC PHÍA SERVER - KHÔNG LƯU MẬT KHẨU Ở HTML)
     // =========================================================================
     function openModal(html) {
       const root = document.getElementById('modal-root');
       root.innerHTML = html;
       root.classList.remove('hidden');
-      document.body.classList.add('overflow-hidden');
+      document.body.style.overflow = 'hidden';
     }
 
     function closeModal() {
       const root = document.getElementById('modal-root');
       root.classList.add('hidden');
       root.innerHTML = '';
-      document.body.classList.remove('overflow-hidden');
+      document.body.style.overflow = '';
     }
 
     function openLoginModal() {
+      if (!SITE_CONFIG.API_URL) {
+        showToast('Chưa gắn API_URL (Google Apps Script) trong tệp index.html');
+        return;
+      }
       openModal(`
-        <div class="anim-in w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl border border-slate-200">
-          <div class="flex items-center justify-between mb-3">
-            <h2 class="text-sm font-extrabold text-slate-900">Đăng nhập quản trị</h2>
-            <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-lg leading-none cursor-pointer">&times;</button>
-          </div>
-          <p class="text-xs text-slate-500 mb-3">Đăng nhập để đăng bài mới và gắn liên kết tài liệu từ Google Drive hoặc website khác.</p>
-          <form onsubmit="handleLogin(event)" class="space-y-3">
+        <div class="anim-in modal-card modal-sm">
+          <div class="modal-head">
             <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">Mật khẩu quản trị</label>
-              <input id="login-pass" type="password" required autofocus placeholder="Nhập mật khẩu..."
-                     class="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs outline-none focus:border-brand-600 focus:bg-white" />
+              <h2 class="modal-title">Đăng nhập quản trị</h2>
+              <p class="modal-sub">Chỉ dành cho người phụ trách đăng bài &amp; gắn link tài liệu.</p>
             </div>
-            <div class="flex justify-end gap-2 pt-1">
-              <button type="button" onclick="closeModal()" class="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer">Hủy</button>
-              <button id="login-submit-btn" type="submit" class="rounded-xl bg-brand-600 px-4 py-2 text-xs font-bold text-white hover:bg-brand-700 cursor-pointer">Đăng nhập</button>
+            <button type="button" onclick="closeModal()" class="modal-close">&times;</button>
+          </div>
+          <form onsubmit="handleLogin(event)" class="form-stack">
+            <div>
+              <label class="field-label" for="login-pass">Mật khẩu quản trị</label>
+              <input id="login-pass" type="password" required autofocus placeholder="Nhập mật khẩu..." class="field-input" />
+            </div>
+            <div class="modal-foot">
+              <button type="button" onclick="closeModal()" class="btn btn-outline">Hủy</button>
+              <button id="login-btn" type="submit" class="btn btn-primary">Đăng nhập</button>
             </div>
           </form>
         </div>
@@ -819,56 +1030,40 @@
     async function handleLogin(e) {
       e.preventDefault();
       const pass = document.getElementById('login-pass').value;
-      const btn = document.getElementById('login-submit-btn');
-      const apiUrl = getEffectiveApiUrl();
+      const btn = document.getElementById('login-btn');
+      btn.disabled = true;
+      btn.textContent = 'Đang xác thực...';
 
-      if (apiUrl) {
-        btn.disabled = true;
-        btn.textContent = 'Đang xác thực...';
-        try {
-          const res = await fetch(apiUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action: 'verify', password: pass })
-          });
-          const data = await res.json();
-          if (!data.ok) throw new Error(data.error || 'Sai mật khẩu');
-          state.isAdmin = true;
-          state.adminToken = pass;
-          closeModal();
-          updateAdminBar();
-          renderWorkspace();
-          showToast('Đăng nhập thành công');
-        } catch (err) {
-          showToast(err.message || 'Không thể xác thực với máy chủ');
-          btn.disabled = false;
-          btn.textContent = 'Đăng nhập';
-        }
-        return;
-      }
+      try {
+        const res = await fetch(SITE_CONFIG.API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'verify', password: pass })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Sai mật khẩu');
 
-      // Chế độ chạy độc lập (chưa gắn Apps Script API)
-      if (pass === CONFIG.LOCAL_ADMIN_PASS) {
         state.isAdmin = true;
-        state.adminToken = pass;
+        state.adminPass = pass;
+        try { sessionStorage.setItem(SESSION_KEY, pass); } catch {}
         closeModal();
-        updateAdminBar();
-        renderWorkspace();
-        showToast('Đã bật chế độ đăng bài');
-      } else {
-        showToast('Mật khẩu không chính xác');
+        render();
+        showToast('Đăng nhập thành công');
+      } catch (err) {
+        showToast(err.message || 'Không thể xác thực đăng nhập');
+        btn.disabled = false;
+        btn.textContent = 'Đăng nhập';
       }
     }
 
     function logoutAdmin() {
       state.isAdmin = false;
-      state.adminToken = '';
-      updateAdminBar();
-      renderWorkspace();
-      showToast('Đã thoát chế độ quản trị');
+      state.adminPass = '';
+      try { sessionStorage.removeItem(SESSION_KEY); } catch {}
+      render();
+      showToast('Đã đăng xuất');
     }
 
-    // --- MODAL ĐĂNG BÀI / SỬA BÀI (THUẦN THÔNG TIN + LINK NGOÀI) ---
     function openPostModal(editId = '') {
       const existing = editId ? ITEMS.find(x => x.id === editId) : null;
       const initTabId = existing
@@ -878,85 +1073,74 @@
       const initLinks = existing && existing.links.length ? existing.links : [{ label: '', url: '' }];
 
       openModal(`
-        <div class="anim-in w-full max-w-xl rounded-2xl bg-white p-5 shadow-2xl border border-slate-200 my-auto">
-          <div class="flex items-center justify-between mb-3">
+        <div class="anim-in modal-card">
+          <div class="modal-head">
             <div>
-              <h2 class="text-sm font-extrabold text-slate-900">${existing ? 'Cập nhật bài đăng' : 'Đăng bài thông tin mới'}</h2>
-              <p class="text-[11px] text-slate-500">Chỉ nhập thông tin tóm lược và gắn link tài liệu từ Google Drive / website khác.</p>
+              <h2 class="modal-title">${existing ? 'Cập nhật bài đăng' : 'Đăng bài thông tin mới'}</h2>
+              <p class="modal-sub">Nhập thông tin ngắn gọn và dán link tài liệu từ Google Drive hoặc website khác.</p>
             </div>
-            <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-lg leading-none cursor-pointer">&times;</button>
+            <button type="button" onclick="closeModal()" class="modal-close">&times;</button>
           </div>
-
-          <form id="post-form" onsubmit="handleSavePost(event, '${editId}')" class="space-y-3 text-xs">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <form onsubmit="handleSavePost(event, '${editId}')" class="form-stack">
+            <div class="form-grid-2">
               <div>
-                <label class="block text-[11px] font-bold text-slate-600 mb-1">Danh mục chính</label>
-                <select id="pf-tab" onchange="updatePostTopicOptions()" class="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 font-semibold outline-none focus:border-brand-600">
+                <label class="field-label">Danh mục chính</label>
+                <select id="pf-tab" onchange="updatePostTopicOptions()" class="field-select">
                   ${TABS.map(t => `<option value="${t.id}" ${t.id === initTabId ? 'selected' : ''}>${escapeHtml(t.label)}</option>`).join('')}
                 </select>
               </div>
               <div>
-                <label class="block text-[11px] font-bold text-slate-600 mb-1">Đề mục *</label>
-                <select id="pf-topic" required class="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 font-semibold outline-none focus:border-brand-600"></select>
+                <label class="field-label">Đề mục *</label>
+                <select id="pf-topic" required class="field-select"></select>
               </div>
             </div>
 
             <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">Tiêu đề *</label>
-              <input id="pf-title" type="text" required value="${escapeHtml(existing?.title || '')}" placeholder="Tên văn bản, thông báo hoặc hướng dẫn..."
-                     class="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 outline-none focus:border-brand-600 focus:bg-white" />
+              <label class="field-label">Tiêu đề *</label>
+              <input id="pf-title" type="text" required value="${escapeHtml(existing?.title || '')}" placeholder="Tên văn bản, thông báo hoặc hướng dẫn..." class="field-input" />
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div class="form-grid-3">
               <div>
-                <label class="block text-[11px] font-bold text-slate-600 mb-1">Mã / Số hiệu</label>
-                <input id="pf-code" type="text" value="${escapeHtml(existing?.code || '')}" placeholder="VD: TT 18/2026"
-                       class="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 outline-none focus:border-brand-600 focus:bg-white" />
+                <label class="field-label">Mã / Số hiệu</label>
+                <input id="pf-code" type="text" value="${escapeHtml(existing?.code || '')}" placeholder="VD: TT 18/2026" class="field-input" />
               </div>
               <div>
-                <label class="block text-[11px] font-bold text-slate-600 mb-1">Ngày / Hiệu lực</label>
-                <input id="pf-date" type="text" value="${escapeHtml(existing?.date || '')}" placeholder="VD: 15/01/2027"
-                       class="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 outline-none focus:border-brand-600 focus:bg-white" />
+                <label class="field-label">Ngày / Hiệu lực</label>
+                <input id="pf-date" type="text" value="${escapeHtml(existing?.date || '')}" placeholder="VD: 15/01/2027" class="field-input" />
               </div>
               <div>
-                <label class="block text-[11px] font-bold text-slate-600 mb-1">Nhãn ngắn</label>
-                <input id="pf-tag" type="text" value="${escapeHtml(existing?.tag || '')}" placeholder="VD: Mới nhất"
-                       class="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 outline-none focus:border-brand-600 focus:bg-white" />
+                <label class="field-label">Nhãn ngắn</label>
+                <input id="pf-tag" type="text" value="${escapeHtml(existing?.tag || '')}" placeholder="VD: Mới nhất" class="field-input" />
               </div>
             </div>
 
             <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">Đối tượng áp dụng</label>
-              <input id="pf-target" type="text" value="${escapeHtml(existing?.target || '')}" placeholder="VD: CSKBCB, Cơ sở kinh doanh dược"
-                     class="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 outline-none focus:border-brand-600 focus:bg-white" />
+              <label class="field-label">Đối tượng áp dụng</label>
+              <input id="pf-target" type="text" value="${escapeHtml(existing?.target || '')}" placeholder="VD: CSKBCB, Cơ sở kinh doanh dược" class="field-input" />
             </div>
 
             <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">Tóm tắt (hiển thị ngoài danh sách)</label>
-              <textarea id="pf-summary" rows="2" placeholder="1–2 câu mô tả ngắn gọn nội dung chính..."
-                        class="w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 outline-none focus:border-brand-600 focus:bg-white">${escapeHtml(existing?.summary || '')}</textarea>
+              <label class="field-label">Tóm tắt ngắn</label>
+              <textarea id="pf-summary" rows="2" placeholder="1–2 câu tóm lược hiển thị ngoài danh sách..." class="field-textarea">${escapeHtml(existing?.summary || '')}</textarea>
             </div>
 
             <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">Thông tin chi tiết (văn bản thuần)</label>
-              <textarea id="pf-detail" rows="3" placeholder="Điểm lưu ý chính khi người dùng bấm xem chi tiết..."
-                        class="w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 outline-none focus:border-brand-600 focus:bg-white">${escapeHtml(existing?.detail || '')}</textarea>
+              <label class="field-label">Nội dung chi tiết</label>
+              <textarea id="pf-detail" rows="3" placeholder="Điểm lưu ý chính (văn bản thuần)..." class="field-textarea">${escapeHtml(existing?.detail || '')}</textarea>
             </div>
 
-            <!-- DANH SÁCH LINK TÀI LIỆU NGOÀI -->
-            <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2">
-              <div class="flex items-center justify-between">
-                <span class="text-[11px] font-extrabold text-slate-700">Liên kết tài liệu (Google Drive / Website khác)</span>
-                <button type="button" onclick="addLinkRow()" class="text-[11px] font-bold text-brand-600 hover:underline cursor-pointer">+ Thêm link</button>
+            <div class="links-editor-box">
+              <div class="links-editor-head">
+                <span class="field-label" style="margin:0">Link tài liệu (Google Drive / Website khác)</span>
+                <button type="button" onclick="addLinkRow()" class="link-add-btn">+ Thêm link</button>
               </div>
-              <div id="pf-links-wrap" class="space-y-2"></div>
+              <div id="pf-links-wrap"></div>
             </div>
 
-            <div class="flex justify-end gap-2 pt-2">
-              <button type="button" onclick="closeModal()" class="rounded-xl border border-slate-200 px-3.5 py-2 font-bold text-slate-600 hover:bg-slate-50 cursor-pointer">Hủy</button>
-              <button id="pf-submit-btn" type="submit" class="rounded-xl bg-brand-600 px-4 py-2 font-bold text-white hover:bg-brand-700 cursor-pointer">
-                ${existing ? 'Lưu cập nhật' : 'Đăng bài'}
-              </button>
+            <div class="modal-foot">
+              <button type="button" onclick="closeModal()" class="btn btn-outline">Hủy</button>
+              <button id="pf-save-btn" type="submit" class="btn btn-primary">${existing ? 'Lưu cập nhật' : 'Đăng bài'}</button>
             </div>
           </form>
         </div>
@@ -969,8 +1153,7 @@
     function updatePostTopicOptions(selectedTopicId = '') {
       const tabId = document.getElementById('pf-tab').value;
       const tabObj = TABS.find(t => t.id === tabId) || TABS[0];
-      const topicSel = document.getElementById('pf-topic');
-      topicSel.innerHTML = tabObj.topics.map(tp =>
+      document.getElementById('pf-topic').innerHTML = tabObj.topics.map(tp =>
         `<option value="${tp.id}" ${tp.id === selectedTopicId ? 'selected' : ''}>${escapeHtml(tp.title)}</option>`
       ).join('');
     }
@@ -978,28 +1161,25 @@
     function addLinkRow(label = '', url = '') {
       const wrap = document.getElementById('pf-links-wrap');
       const div = document.createElement('div');
-      div.className = 'grid grid-cols-1 sm:grid-cols-[160px_1fr_auto] gap-1.5 items-center link-row';
+      div.className = 'link-row';
       div.innerHTML = `
-        <input type="text" data-lf="label" value="${escapeHtml(label)}" placeholder="Tên nút (VD: PDF Drive)"
-               class="h-8.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs outline-none focus:border-brand-600" />
-        <input type="url" data-lf="url" value="${escapeHtml(url)}" placeholder="https://drive.google.com/... hoặc https://..."
-               class="h-8.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs outline-none focus:border-brand-600" />
-        <button type="button" onclick="this.parentElement.remove()" class="h-8.5 rounded-lg border border-slate-200 bg-white px-2 text-slate-400 hover:text-red-600 cursor-pointer" title="Xóa dòng">&times;</button>
+        <input type="text" data-lf="label" value="${escapeHtml(label)}" placeholder="Tên nút (VD: PDF Drive)" class="field-input" style="background:#FFF" />
+        <input type="url" data-lf="url" value="${escapeHtml(url)}" placeholder="https://drive.google.com/... hoặc https://..." class="field-input" style="background:#FFF" />
+        <button type="button" onclick="this.parentElement.remove()" class="link-del-btn" title="Xóa dòng">&times;</button>
       `;
       wrap.appendChild(div);
     }
 
     async function handleSavePost(e, editId) {
       e.preventDefault();
-      const linkRows = Array.from(document.querySelectorAll('#pf-links-wrap .link-row'));
       const links = [];
-      for (const row of linkRows) {
+      for (const row of document.querySelectorAll('#pf-links-wrap .link-row')) {
         const label = row.querySelector('[data-lf="label"]').value.trim();
         const rawUrl = row.querySelector('[data-lf="url"]').value.trim();
         if (!rawUrl) continue;
         const cleanUrl = sanitizeUrl(rawUrl);
         if (!cleanUrl) {
-          showToast('Liên kết tài liệu phải bắt đầu bằng https:// hoặc http://');
+          showToast('Link tài liệu phải bắt đầu bằng https:// hoặc http://');
           return;
         }
         links.push({ label: label || 'Mở tài liệu', url: cleanUrl });
@@ -1018,143 +1198,64 @@
         links
       };
 
-      const btn = document.getElementById('pf-submit-btn');
-      const apiUrl = getEffectiveApiUrl();
+      const btn = document.getElementById('pf-save-btn');
+      btn.disabled = true;
+      btn.textContent = 'Đang lưu...';
 
-      if (apiUrl) {
-        btn.disabled = true;
-        btn.textContent = 'Đang đồng bộ...';
-        try {
-          const res = await fetch(apiUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action: 'upsert', password: state.adminToken, item })
-          });
-          const data = await res.json();
-          if (!data.ok) throw new Error(data.error || 'Lỗi lưu dữ liệu');
-        } catch (err) {
-          showToast(err.message || 'Không thể lưu lên nguồn ngoài');
-          btn.disabled = false;
-          btn.textContent = editId ? 'Lưu cập nhật' : 'Đăng bài';
-          return;
-        }
+      try {
+        const res = await fetch(SITE_CONFIG.API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'upsert', password: state.adminPass, item })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Lỗi lưu bài đăng');
+
+        const idx = ITEMS.findIndex(x => x.id === item.id);
+        if (idx >= 0) ITEMS[idx] = item;
+        else ITEMS.unshift(item);
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), items: ITEMS })); } catch {}
+
+        state.activeTab = document.getElementById('pf-tab').value;
+        state.activeTopic = item.topic;
+        state.expandedItems[item.id] = true;
+        syncHash(item.id);
+        closeModal();
+        render();
+        showToast(editId ? 'Đã cập nhật bài đăng' : 'Đã đăng bài thành công');
+      } catch (err) {
+        showToast(err.message || 'Không thể lưu lên Google Drive');
+        btn.disabled = false;
+        btn.textContent = editId ? 'Lưu cập nhật' : 'Đăng bài';
       }
-
-      const idx = ITEMS.findIndex(x => x.id === item.id);
-      if (idx >= 0) ITEMS[idx] = item;
-      else ITEMS.unshift(item);
-
-      if (!apiUrl) {
-        try { localStorage.setItem(LS_KEYS.ITEMS_OVERRIDE, JSON.stringify(ITEMS)); } catch {}
-      }
-
-      state.activeTab = document.getElementById('pf-tab').value;
-      state.activeTopic = item.topic;
-      state.expandedItems[item.id] = true;
-      closeModal();
-      render();
-      showToast(apiUrl ? 'Đã đăng bài lên Google Drive / Sheets' : 'Đã cập nhật (nhớ xuất data.json để đồng bộ)');
     }
 
     async function deletePost(itemId) {
-      if (!confirm('Xóa bài đăng này khỏi danh mục?')) return;
-      const apiUrl = getEffectiveApiUrl();
+      if (!confirm('Xóa bài đăng này khỏi hệ thống?')) return;
+      try {
+        const res = await fetch(SITE_CONFIG.API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'delete', password: state.adminPass, id: itemId })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Lỗi xóa bài');
 
-      if (apiUrl) {
-        try {
-          const res = await fetch(apiUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action: 'delete', password: state.adminToken, id: itemId })
-          });
-          const data = await res.json();
-          if (!data.ok) throw new Error(data.error || 'Lỗi xóa bài');
-        } catch (err) {
-          showToast(err.message || 'Không thể xóa trên nguồn ngoài');
-          return;
-        }
+        ITEMS = ITEMS.filter(x => x.id !== itemId);
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), items: ITEMS })); } catch {}
+        render();
+        showToast('Đã xóa bài đăng');
+      } catch (err) {
+        showToast(err.message || 'Không thể xóa bài đăng');
       }
-
-      ITEMS = ITEMS.filter(x => x.id !== itemId);
-      if (!apiUrl) {
-        try { localStorage.setItem(LS_KEYS.ITEMS_OVERRIDE, JSON.stringify(ITEMS)); } catch {}
-      }
-      render();
-      showToast('Đã xóa bài đăng');
-    }
-
-    // --- MODAL CẤU HÌNH NGUỒN DỮ LIỆU NGOÀI ---
-    function openSourceModal() {
-      openModal(`
-        <div class="anim-in w-full max-w-lg rounded-2xl bg-white p-5 shadow-2xl border border-slate-200">
-          <div class="flex items-center justify-between mb-3">
-            <h2 class="text-sm font-extrabold text-slate-900">Cấu hình nguồn dữ liệu ngoài</h2>
-            <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-lg leading-none cursor-pointer">&times;</button>
-          </div>
-          <form onsubmit="saveSourceSettings(event)" class="space-y-3 text-xs">
-            <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">URL đọc dữ liệu (Google Apps Script / Google Sheets CSV / JSON)</label>
-              <input id="src-read-url" type="url" value="${escapeHtml(getEffectiveSourceUrl())}" placeholder="https://script.google.com/macros/s/.../exec"
-                     class="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 outline-none focus:border-brand-600 focus:bg-white" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">URL API ghi dữ liệu khi đăng bài (Google Apps Script Web App)</label>
-              <input id="src-api-url" type="url" value="${escapeHtml(getEffectiveApiUrl())}" placeholder="https://script.google.com/macros/s/.../exec"
-                     class="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 outline-none focus:border-brand-600 focus:bg-white" />
-            </div>
-            <p class="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5 text-[11px] text-slate-500 leading-relaxed">
-              Để áp dụng mặc định cho mọi người dùng khác, hãy dán 2 đường dẫn trên vào biến <code class="font-bold text-slate-700">CONFIG</code> ở đầu tệp <code class="font-bold text-slate-700">index.html</code>. Hoặc xuất <code class="font-bold text-slate-700">data.json</code> để lưu lên GitHub / website khác.
-            </p>
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <div class="flex gap-1.5">
-                <button type="button" onclick="exportDataJSON()" class="rounded-xl border border-slate-200 bg-white px-3 py-2 font-bold text-slate-700 hover:bg-slate-50 cursor-pointer">Xuất data.json</button>
-                <button type="button" onclick="clearLocalOverride()" class="rounded-xl border border-slate-200 bg-white px-3 py-2 font-semibold text-slate-500 hover:text-red-600 cursor-pointer">Xóa cache</button>
-              </div>
-              <div class="flex gap-1.5">
-                <button type="button" onclick="closeModal()" class="rounded-xl border border-slate-200 px-3 py-2 font-bold text-slate-600 hover:bg-slate-50 cursor-pointer">Đóng</button>
-                <button type="submit" class="rounded-xl bg-brand-600 px-4 py-2 font-bold text-white hover:bg-brand-700 cursor-pointer">Áp dụng &amp; Tải lại</button>
-              </div>
-            </div>
-          </form>
-        </div>
-      `);
-    }
-
-    function saveSourceSettings(e) {
-      e.preventDefault();
-      const readUrl = document.getElementById('src-read-url').value.trim();
-      const apiUrl = document.getElementById('src-api-url').value.trim();
-      localStorage.setItem(LS_KEYS.SOURCE_URL, readUrl);
-      localStorage.setItem(LS_KEYS.API_URL, apiUrl);
-      closeModal();
-      loadExternalData(true);
-    }
-
-    function clearLocalOverride() {
-      localStorage.removeItem(LS_KEYS.ITEMS_OVERRIDE);
-      localStorage.removeItem(LS_KEYS.SOURCE_URL);
-      localStorage.removeItem(LS_KEYS.API_URL);
-      closeModal();
-      loadExternalData(true);
-    }
-
-    function exportDataJSON() {
-      const payload = JSON.stringify({ updatedAt: new Date().toISOString(), items: ITEMS }, null, 2);
-      const blob = new Blob([payload], { type: 'application/json;charset=utf-8;' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'data.json';
-      a.click();
-      showToast('Đã tải xuống data.json');
     }
 
     // =========================================================================
-    // 9. TIỆN ÍCH AN TOÀN & THÔNG BÁO
+    // 7. TIỆN ÍCH & KHỞI TẠO
     // =========================================================================
     function sanitizeUrl(url) {
       const s = String(url || '').trim();
-      if (/^https?:\/\/.+/i.test(s)) return s;
-      return '';
+      return /^https?:\/\/.+/i.test(s) ? s : '';
     }
 
     function escapeHtml(str) {
@@ -1164,21 +1265,40 @@
     function showToast(msg) {
       const box = document.getElementById('toast-box');
       const el = document.createElement('div');
-      el.className = 'anim-in pointer-events-auto rounded-xl bg-slate-900 text-white px-4 py-2.5 text-xs font-semibold shadow-lg text-center sm:text-left';
+      el.className = 'toast anim-in';
       el.textContent = msg;
       box.appendChild(el);
       setTimeout(() => {
         el.style.opacity = '0';
-        el.style.transition = 'opacity 0.2s';
         setTimeout(() => el.remove(), 220);
       }, 2400);
     }
 
-    // =========================================================================
-    // 10. KHỞI TẠO & PHÍM TẮT
-    // =========================================================================
     document.addEventListener('DOMContentLoaded', () => {
-      loadExternalData(false);
+      applyRouteFromHash();
+
+      // Khôi phục phiên đăng nhập quản trị trong cùng tab trình duyệt
+      try {
+        const savedPass = sessionStorage.getItem(SESSION_KEY);
+        if (savedPass && SITE_CONFIG.API_URL) {
+          state.isAdmin = true;
+          state.adminPass = savedPass;
+        }
+      } catch {}
+
+      render();
+      loadData(false);
+
+      // Hỗ trợ mở nhanh cửa sổ đăng nhập qua địa chỉ ?admin=1
+      const params = new URLSearchParams(location.search);
+      if (params.get('admin') === '1' && !state.isAdmin) {
+        openLoginModal();
+      }
+
+      window.addEventListener('hashchange', () => {
+        applyRouteFromHash();
+        render();
+      });
 
       document.addEventListener('keydown', e => {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
