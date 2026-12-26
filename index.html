@@ -1,12 +1,701 @@
-<!DOCTYPE html>
-<html lang="vi">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Trang web của tôi</title>
+  <meta name="theme-color" content="#f4f1ea">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23123a66'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='Arial' font-size='26' font-weight='700' fill='white'%3EBDH%3C/text%3E%3C/svg%3E">
+  <title>Bảng điều hành quản lý</title>
+  <style>
+    :root {
+      --ink: #171916;
+      --paper: #f4f1ea;
+      --card: #fffdf8;
+      --line: #d8d4c9;
+      --accent: #ed6a3a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 15% 15%, rgba(237, 106, 58, 0.10), transparent 24rem),
+        var(--paper);
+    }
+    .shell {
+      width: min(1120px, calc(100% - 40px));
+      margin: 0 auto;
+    }
+    header {
+      height: 84px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      color: #fff;
+      background: var(--ink);
+      font-size: 17px;
+    }
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: #62665e;
+      font-size: 14px;
+    }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #55a66a;
+      box-shadow: 0 0 0 4px rgba(85, 166, 106, 0.12);
+    }
+    main {
+      min-height: calc(100vh - 84px);
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      align-items: center;
+      gap: clamp(40px, 8vw, 100px);
+      padding: 64px 0;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      margin: 0 0 22px;
+      color: #77776d;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .eyebrow::before {
+      content: "";
+      width: 28px;
+      height: 2px;
+      background: var(--accent);
+    }
+    h1 {
+      max-width: 720px;
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(52px, 8vw, 96px);
+      line-height: 0.92;
+      letter-spacing: -0.06em;
+    }
+    h1 em {
+      color: var(--accent);
+      font-weight: inherit;
+    }
+    .intro {
+      max-width: 590px;
+      margin: 28px 0 34px;
+      color: #5d6057;
+      font-size: clamp(17px, 2vw, 20px);
+      line-height: 1.65;
+    }
+    .actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .button {
+      min-height: 52px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 0 20px;
+      border: 1px solid var(--ink);
+      border-radius: 999px;
+      color: var(--ink);
+      background: transparent;
+      font: inherit;
+      font-weight: 750;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 160ms ease, background 160ms ease, color 160ms ease;
+    }
+    .button.primary {
+      color: #fff;
+      background: var(--ink);
+    }
+    .button:hover {
+      transform: translateY(-2px);
+    }
+    .button.primary:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .preview {
+      position: relative;
+      aspect-ratio: 4 / 5;
+      max-height: 520px;
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      background: var(--card);
+      box-shadow: 18px 18px 0 rgba(23, 25, 22, 0.06);
+      overflow: hidden;
+    }
+    .preview-top {
+      height: 18%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      border-bottom: 1px solid var(--line);
+    }
+    .mini-brand {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--accent);
+    }
+    .menu-dots {
+      display: flex;
+      gap: 5px;
+    }
+    .menu-dots span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--line);
+    }
+    .preview-body {
+      height: 82%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 34px;
+    }
+    .preview-orbit {
+      width: 76%;
+      aspect-ratio: 1;
+      align-self: center;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      position: relative;
+    }
+    .preview-orbit::before,
+    .preview-orbit::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+    }
+    .preview-orbit::before {
+      width: 68%;
+      height: 68%;
+      background: #e8e3d7;
+    }
+    .preview-orbit::after {
+      width: 38%;
+      height: 38%;
+      background: var(--accent);
+      box-shadow: 0 12px 30px rgba(237, 106, 58, 0.28);
+    }
+    .preview-lines {
+      display: grid;
+      gap: 9px;
+    }
+    .preview-lines span {
+      height: 7px;
+      border-radius: 99px;
+      background: var(--line);
+    }
+    .preview-lines span:first-child { width: 70%; }
+    .preview-lines span:last-child { width: 46%; }
+    @media (max-width: 760px) {
+      .shell { width: min(100% - 28px, 1120px); }
+      header { height: 72px; }
+      main {
+        min-height: calc(100vh - 72px);
+        grid-template-columns: 1fr;
+        gap: 44px;
+        padding: 48px 0;
+      }
+      h1 { font-size: clamp(48px, 16vw, 72px); }
+      .preview {
+        width: min(100%, 420px);
+        max-height: none;
+        justify-self: center;
+      }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .hero-copy { animation: rise 600ms ease-out both; }
+      .preview { animation: rise 600ms 120ms ease-out both; }
+      @keyframes rise {
+        from { opacity: 0; transform: translateY(14px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+    }
+    :root {
+      --navy: #123a66;
+      --blue: #174f86;
+      --cyan: #66b6cb;
+      --ink: #1d2b3a;
+      --muted: #687789;
+      --line: #dde5ed;
+      --surface: #f4f7fa;
+      --green: #2c9773;
+      --orange: #df9a3b;
+    }
+    body { color: var(--ink); background: var(--surface); }
+    button, select { font: inherit; }
+    button { cursor: pointer; }
+    .container { width: min(1480px, calc(100% - 48px)); margin-inline: auto; }
+    .topbar {
+      height: 72px;
+      display: flex;
+      align-items: center;
+      background: #fff;
+      border-bottom: 1px solid var(--line);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .topbar-inner { display: flex; align-items: center; gap: 24px; }
+    .brand {
+      display: flex; align-items: center; gap: 12px; min-width: 250px;
+      color: var(--navy); font-weight: 800; line-height: 1.15;
+    }
+    .brand-mark {
+      width: 42px; height: 42px; display: grid; place-items: center;
+      border-radius: 10px; color: #fff;
+      background: linear-gradient(135deg, var(--navy), var(--cyan)); font-size: 17px;
+    }
+    nav { display: flex; align-self: stretch; gap: 4px; margin-right: auto; }
+    nav button {
+      border: 0; border-bottom: 3px solid transparent; padding: 3px 14px 0;
+      color: #4d5d6e; background: transparent; font-weight: 700;
+    }
+    nav button.active { color: var(--blue); border-bottom-color: #2469a8; }
+    .account { display: flex; align-items: center; gap: 10px; text-align: right; font-size: 13px; }
+    .avatar {
+      width: 38px; height: 38px; display: grid; place-items: center;
+      border-radius: 50%; color: #fff; background: #2469a8; font-weight: 800;
+    }
+    .hero {
+      color: #fff;
+      background:
+        radial-gradient(circle at 85% 20%, rgba(102, 182, 203, 0.28), transparent 24rem),
+        linear-gradient(120deg, #123a66 0%, #1b557e 100%);
+    }
+    .hero-inner {
+      display: grid; grid-template-columns: 1fr auto; align-items: end;
+      gap: 30px; padding: 28px 0 24px;
+    }
+    .breadcrumb { margin-bottom: 8px; color: #d8e7f3; font-size: 13px; }
+    .hero h1 { max-width: none; margin: 0; color: #fff; font-family: inherit; font-size: clamp(28px, 3vw, 40px); line-height: 1.1; letter-spacing: -0.035em; }
+    .subtitle { max-width: 720px; margin: 8px 0 0; color: #dbe8f3; line-height: 1.55; }
+    .scope { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+    .scope span {
+      padding: 7px 10px; border: 1px solid rgba(255,255,255,.18);
+      border-radius: 999px; background: rgba(255,255,255,.08); font-size: 12px;
+    }
+    .filters {
+      display: grid; grid-template-columns: repeat(3, minmax(150px, 190px)) auto;
+      gap: 10px; align-items: end;
+    }
+    .field label {
+      display: block; margin: 0 0 7px; color: #edf5fb;
+      font-size: 12px; font-weight: 800;
+    }
+    .field select {
+      width: 100%; height: 44px; border: 1px solid rgba(255,255,255,.24);
+      border-radius: 8px; padding: 0 38px 0 12px; color: var(--ink); background: #fff; outline: none;
+    }
+    .refresh {
+      height: 44px; border: 1px solid rgba(255,255,255,.35); border-radius: 8px;
+      padding: 0 16px; color: #fff; background: rgba(255,255,255,.10); font-weight: 800;
+    }
+    main.dashboard { min-height: auto; display: block; padding: 22px 0 48px; }
+    .section-title { display: flex; align-items: end; justify-content: space-between; margin: 8px 0 14px; }
+    .section-title h2 { margin: 0; font-size: 20px; }
+    .updated { color: var(--muted); font-size: 12px; }
+    .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
+    .card {
+      border: 1px solid var(--line); border-radius: 12px; background: #fff;
+      box-shadow: 0 4px 18px rgba(18,58,102,.04);
+    }
+    .metric {
+      min-height: 150px; padding: 18px; display: flex;
+      flex-direction: column; justify-content: space-between;
+    }
+    .metric-top { display: flex; align-items: center; justify-content: space-between; }
+    .metric-label { color: var(--muted); font-size: 13px; font-weight: 800; }
+    .metric-icon {
+      width: 34px; height: 34px; display: grid; place-items: center;
+      border-radius: 9px; color: var(--blue); background: #edf4f9; font-size: 18px;
+    }
+    .metric-value { margin: 14px 0 4px; font-size: 32px; font-weight: 800; letter-spacing: -0.04em; }
+    .metric-foot { color: var(--muted); font-size: 12px; }
+    .grid {
+      display: grid; grid-template-columns: minmax(0,1.5fr) minmax(280px,.7fr);
+      gap: 16px; margin-bottom: 16px;
+    }
+    .panel { padding: 18px; }
+    .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+    .panel h3 { margin: 0 0 4px; font-size: 16px; }
+    .panel-subtitle { color: var(--muted); font-size: 12px; }
+    .tabs { display: flex; padding: 3px; border-radius: 8px; background: #eef3f7; }
+    .tabs button {
+      border: 0; border-radius: 6px; padding: 7px 10px; color: var(--muted);
+      background: transparent; font-size: 12px; font-weight: 800;
+    }
+    .tabs button.active { color: var(--blue); background: #fff; box-shadow: 0 1px 4px rgba(18,58,102,.10); }
+    .chart {
+      height: 230px; display: flex; align-items: end; gap: 5%; padding: 18px 12px 0;
+      border-bottom: 1px solid var(--line);
+      background:
+        linear-gradient(var(--line) 1px, transparent 1px) 0 20%/100% 25% no-repeat,
+        linear-gradient(var(--line) 1px, transparent 1px) 0 46%/100% 25% no-repeat,
+        linear-gradient(var(--line) 1px, transparent 1px) 0 72%/100% 25% no-repeat;
+    }
+    .bar-group { height: 100%; flex: 1; display: flex; align-items: end; gap: 5px; position: relative; }
+    .bar { width: 50%; min-width: 10px; border-radius: 5px 5px 0 0; background: #2469a8; }
+    .bar.light { background: var(--cyan); }
+    .bar-label {
+      position: absolute; left: 50%; bottom: -24px; transform: translateX(-50%);
+      color: var(--muted); font-size: 11px;
+    }
+    .task-list { display: grid; gap: 8px; }
+    .task {
+      display: grid; grid-template-columns: 38px 1fr auto; align-items: center; gap: 10px;
+      min-height: 68px; padding: 10px; border: 1px solid var(--line); border-radius: 9px;
+    }
+    .task-icon {
+      width: 38px; height: 38px; display: grid; place-items: center;
+      border-radius: 8px; color: var(--orange); background: #fff5e7;
+    }
+    .task strong { display: block; font-size: 13px; }
+    .task small { color: var(--muted); }
+    .badge {
+      border-radius: 999px; padding: 5px 8px; color: #946019;
+      background: #fff1d6; font-size: 11px; font-weight: 800;
+    }
+    .table-card { overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 13px 14px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+    th {
+      color: #5d6c7c; background: #f7f9fb; font-size: 11px;
+      text-transform: uppercase; letter-spacing: .04em;
+    }
+    td strong { color: var(--blue); }
+    .status { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; }
+    .status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .status.ok { color: var(--green); }
+    .status.wait { color: var(--orange); }
+    footer {
+      min-height: 58px; display: flex; align-items: center;
+      color: var(--muted); background: #fff; border-top: 1px solid var(--line); font-size: 12px;
+    }
+    @media (max-width: 1100px) {
+      .hero-inner { grid-template-columns: 1fr; }
+      .filters { grid-template-columns: repeat(3, 1fr) auto; }
+      .metrics { grid-template-columns: repeat(2, 1fr); }
+      nav { display: none; }
+    }
+    @media (max-width: 760px) {
+      .container { width: calc(100% - 24px); }
+      .topbar { height: 64px; }
+      .brand { min-width: 0; }
+      .brand span:last-child { display: none; }
+      .account div { display: none; }
+      .hero-inner { padding: 22px 0; }
+      .filters { grid-template-columns: 1fr; }
+      .refresh { width: 100%; }
+      .metrics { grid-template-columns: 1fr 1fr; }
+      .metric { min-height: 132px; }
+      .metric-value { font-size: 26px; }
+      .grid { grid-template-columns: 1fr; }
+      .chart { height: 190px; }
+      .table-card { overflow-x: auto; }
+    }
+  </style>
 </head>
 <body>
   <h1>Xin chào! Trang GitHub Pages đã hoạt động.</h1>
   <p>Đây là trang web tĩnh đầu tiên trên github.io.</p>
+  <style>
+    body {
+      margin: 0;
+      color: #1d2b3a;
+      background: #f4f7fa;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    button, input { font: inherit; }
+    .link-topbar {
+      height: 72px;
+      display: flex;
+      align-items: center;
+      background: #fff;
+      border-bottom: 1px solid #dde5ed;
+    }
+    .link-container { width: min(1120px, calc(100% - 40px)); margin-inline: auto; }
+    .link-topbar-inner { display: flex; align-items: center; justify-content: space-between; }
+    .link-brand { display: flex; align-items: center; gap: 11px; color: #123a66; font-weight: 800; }
+    .link-brand-mark {
+      width: 42px; height: 42px; display: grid; place-items: center;
+      border-radius: 10px; color: #fff;
+      background: linear-gradient(135deg, #123a66, #66b6cb); font-size: 17px;
+    }
+    .link-status {
+      display: inline-flex; align-items: center; gap: 8px;
+      color: #687789; font-size: 13px;
+    }
+    .link-status::before {
+      content: ""; width: 8px; height: 8px; border-radius: 50%;
+      background: #2c9773; box-shadow: 0 0 0 4px rgba(44,151,115,.10);
+    }
+    .link-hero {
+      color: #fff;
+      background:
+        radial-gradient(circle at 85% 20%, rgba(102,182,203,.28), transparent 24rem),
+        linear-gradient(120deg, #123a66 0%, #1b557e 100%);
+    }
+    .link-hero-inner { padding: 48px 0 42px; }
+    .link-breadcrumb { margin-bottom: 12px; color: #d8e7f3; font-size: 13px; }
+    .link-hero h1 {
+      max-width: 800px; margin: 0; color: #fff; font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(38px, 7vw, 68px); line-height: 1; letter-spacing: -0.04em;
+    }
+    .link-hero p { max-width: 680px; margin: 18px 0 0; color: #dbe8f3; line-height: 1.6; }
+    .tester {
+      display: grid; grid-template-columns: 1fr auto auto; gap: 10px;
+      max-width: 820px; margin-top: 28px;
+    }
+    .tester input {
+      min-width: 0; height: 52px; border: 1px solid rgba(255,255,255,.35);
+      border-radius: 9px; padding: 0 16px; color: #1d2b3a;
+      background: #fff; outline: none;
+    }
+    .tester input:focus { box-shadow: 0 0 0 4px rgba(102,182,203,.22); }
+    .tester button {
+      height: 52px; border: 1px solid rgba(255,255,255,.35); border-radius: 9px;
+      padding: 0 18px; font-weight: 800;
+    }
+    .tester .open { color: #123a66; background: #fff; }
+    .tester .copy { color: #fff; background: rgba(255,255,255,.10); }
+    main.link-main { min-height: auto; display: block; padding: 28px 0 48px; }
+    .link-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+    }
+    .link-card {
+      min-height: 150px; padding: 18px; border: 1px solid #dde5ed;
+      border-radius: 12px; background: #fff;
+      box-shadow: 0 4px 18px rgba(18,58,102,.04);
+    }
+    .link-card-head { display: flex; align-items: center; justify-content: space-between; }
+    .link-card-title { color: #687789; font-size: 13px; font-weight: 800; }
+    .link-card-icon {
+      width: 34px; height: 34px; display: grid; place-items: center;
+      border-radius: 9px; color: #174f86; background: #edf4f9;
+    }
+    .link-card strong { display: block; margin-top: 28px; font-size: 22px; }
+    .link-card p { margin: 6px 0 0; color: #687789; font-size: 12px; }
+    .link-result {
+      display: none; margin-top: 14px; padding: 14px 16px;
+      border: 1px solid #dde5ed; border-radius: 10px;
+      background: #fff; color: #687789; font-size: 13px;
+    }
+    .link-result.show { display: block; }
+    footer.link-footer {
+      min-height: 58px; display: flex; align-items: center;
+      color: #687789; background: #fff; border-top: 1px solid #dde5ed; font-size: 12px;
+    }
+    @media (max-width: 760px) {
+      .link-container { width: calc(100% - 24px); }
+      .link-topbar { height: 64px; }
+      .link-brand span:last-child { display: none; }
+      .link-hero-inner { padding: 36px 0 32px; }
+      .tester { grid-template-columns: 1fr; }
+      .tester button { width: 100%; }
+      .link-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+  <header class="link-topbar">
+    <div class="link-container link-topbar-inner">
+      <div class="link-brand"><span class="link-brand-mark">LK</span><span>Trang thử nghiệm liên kết</span></div>
+      <span class="link-status">Sẵn sàng</span>
+    </div>
+  </header>
+  <section class="link-hero">
+    <div class="link-container link-hero-inner">
+      <div class="link-breadcrumb">Trang chủ &nbsp;›&nbsp; Công cụ thử link</div>
+      <h1>Kiểm tra website<br>chỉ với một liên kết.</h1>
+      <p>Dán đường dẫn vào ô dưới đây để mở, sao chép hoặc kiểm tra nhanh liên kết thử nghiệm.</p>
+      <form class="tester" id="link-tester">
+        <input id="link-input" type="url" value="https://quanlyduoc19.github.io" placeholder="https://example.com" autocomplete="url" required>
+        <button class="open" type="submit">Mở liên kết</button>
+        <button class="copy" id="copy-link" type="button">Sao chép</button>
+      </form>
+    </div>
+  </section>
+  <main class="link-main">
+    <div class="link-container">
+      <section class="link-grid" aria-label="Thông tin trang">
+        <article class="link-card"><div class="link-card-head"><span class="link-card-title">Tình trạng</span><span class="link-card-icon">✓</span></div><strong>Đang hoạt động</strong><p>Trang có thể truy cập công khai</p></article>
+        <article class="link-card"><div class="link-card-head"><span class="link-card-title">Địa chỉ trang</span><span class="link-card-icon">@</span></div><strong id="host-name">github.io</strong><p id="current-url">quanlyduoc19.github.io</p></article>
+        <article class="link-card"><div class="link-card-head"><span class="link-card-title">Kết nối</span><span class="link-card-icon">↗</span></div><strong>Bảo mật HTTPS</strong><p>Liên kết an toàn khi có chứng chỉ</p></article>
+      </section>
+      <div class="link-result" id="link-result" role="status"></div>
+    </div>
+  </main>
+  <footer class="link-footer"><div class="link-container">© 2026 · Công cụ thử nghiệm liên kết</div></footer>
+  <script>
+    const form = document.querySelector("#link-tester");
+    const input = document.querySelector("#link-input");
+    const copyButton = document.querySelector("#copy-link");
+    const result = document.querySelector("#link-result");
+    const hostName = document.querySelector("#host-name");
+    const currentUrl = document.querySelector("#current-url");
+    function updatePreview() {
+      try {
+        const url = new URL(input.value);
+        hostName.textContent = url.hostname;
+        currentUrl.textContent = url.hostname + url.pathname;
+      } catch {}
+    }
+    input.addEventListener("input", updatePreview);
+    updatePreview();
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      try {
+        const url = new URL(input.value);
+        result.textContent = "Đã chuẩn bị mở: " + url.href;
+        result.classList.add("show");
+        window.open(url.href, "_blank", "noopener,noreferrer");
+      } catch {
+        result.textContent = "Vui lòng nhập địa chỉ hợp lệ, ví dụ https://example.com";
+        result.classList.add("show");
+      }
+    });
+    copyButton.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(input.value);
+        copyButton.textContent = "Đã sao chép";
+        setTimeout(() => { copyButton.textContent = "Sao chép"; }, 1600);
+      } catch {
+        copyButton.textContent = "Không thể sao chép";
+      }
+    });
+  </script>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand"><span class="brand-mark">BĐH</span><span>Bảng điều hành<br>quản lý quốc gia</span></div>
+      <nav aria-label="Điều hướng chính">
+        <button class="active">Tổng quan</button><button>Quản trị</button><button>Nghiệp vụ</button><button>Báo cáo</button>
+      </nav>
+      <div class="account">
+        <div><strong>Sở Y tế tỉnh Thái Nguyên</strong><br><span>Tài khoản địa phương</span></div>
+        <span class="avatar">SY</span>
+      </div>
+    </div>
+  </header>
+  <section class="hero">
+    <div class="container hero-inner">
+      <div>
+        <div class="breadcrumb">Trang chủ &nbsp;›&nbsp; Trung tâm điều hành</div>
+        <h1>Tổng quan điều hành</h1>
+        <p class="subtitle">Theo dõi tiến độ, nguồn lực và hoạt động nghiệp vụ theo phạm vi tài khoản.</p>
+        <div class="scope"><span>Phạm vi: Toàn tỉnh</span><span id="scope-period">Kỳ báo cáo: Quý IV/2026</span></div>
+      </div>
+      <div class="filters" aria-label="Bộ lọc dữ liệu">
+        <div class="field"><label for="department">Đơn vị</label><select id="department"><option>Sở Y tế tỉnh Thái Nguyên</option><option>Bệnh viện Tỉnh</option><option>Trung tâm Y tế</option></select></div>
+        <div class="field"><label for="period">Kỳ báo cáo</label><select id="period"><option value="Quý IV/2026">Quý IV/2026</option><option value="Quý III/2026">Quý III/2026</option><option value="Quý II/2026">Quý II/2026</option></select></div>
+        <div class="field"><label for="status">Trạng thái</label><select id="status"><option>Tất cả</option><option>Đang xử lý</option><option>Hoàn thành</option></select></div>
+        <button class="refresh" id="refresh">Làm mới dữ liệu</button>
+      </div>
+    </div>
+  </section>
+  <main class="dashboard">
+    <div class="container">
+      <div class="section-title"><h2>Chỉ số vận hành</h2><span class="updated" id="updated">Cập nhật: 26/12/2026 15:57</span></div>
+      <section class="metrics" aria-label="Các chỉ số tổng quan">
+        <article class="card metric"><div class="metric-top"><span class="metric-label">Giá trị kế hoạch</span><span class="metric-icon">₫</span></div><div><div class="metric-value">128,4 tỷ</div><div class="metric-foot">Tổng giá trị trong kỳ</div></div></article>
+        <article class="card metric"><div class="metric-top"><span class="metric-label">Đơn vị đã báo cáo</span><span class="metric-icon">✓</span></div><div><div class="metric-value">86%</div><div class="metric-foot">43 trên 50 đơn vị</div></div></article>
+        <article class="card metric"><div class="metric-top"><span class="metric-label">Hồ sơ đang xử lý</span><span class="metric-icon">↗</span></div><div><div class="metric-value">12</div><div class="metric-foot">3 hồ sơ cần duyệt gấp</div></div></article>
+        <article class="card metric"><div class="metric-top"><span class="metric-label">Cảnh báo quá hạn</span><span class="metric-icon">!</span></div><div><div class="metric-value">5</div><div class="metric-foot">Giảm 2 so với kỳ trước</div></div></article>
+      </section>
+      <section class="grid">
+        <article class="card panel">
+          <div class="panel-head"><div><h3>Xu hướng thực hiện</h3><span class="panel-subtitle">Giá trị thực hiện theo tháng</span></div><div class="tabs"><button>6 tháng</button><button class="active">12 tháng</button><button>Toàn kỳ</button></div></div>
+          <div class="chart">
+            <div class="bar-group"><span class="bar" style="height:50%"></span><span class="bar light" style="height:38%"></span><span class="bar-label">T1</span></div>
+            <div class="bar-group"><span class="bar" style="height:58%"></span><span class="bar light" style="height:44%"></span><span class="bar-label">T3</span></div>
+            <div class="bar-group"><span class="bar" style="height:66%"></span><span class="bar light" style="height:52%"></span><span class="bar-label">T5</span></div>
+            <div class="bar-group"><span class="bar" style="height:72%"></span><span class="bar light" style="height:61%"></span><span class="bar-label">T7</span></div>
+            <div class="bar-group"><span class="bar" style="height:82%"></span><span class="bar light" style="height:68%"></span><span class="bar-label">T9</span></div>
+            <div class="bar-group"><span class="bar" style="height:88%"></span><span class="bar light" style="height:76%"></span><span class="bar-label">T11</span></div>
+          </div>
+        </article>
+        <article class="card panel">
+          <div class="panel-head"><div><h3>Việc cần xử lý</h3><span class="panel-subtitle">Theo hạn và mức ưu tiên</span></div></div>
+          <div class="task-list">
+            <div class="task"><span class="task-icon">◎</span><div><strong>Duyệt báo cáo tháng</strong><small>Hạn 28/12/2026</small></div><span class="badge">Khẩn</span></div>
+            <div class="task"><span class="task-icon">▥</span><div><strong>Rà soát hồ sơ trúng thầu</strong><small>Hạn 30/12/2026</small></div><span class="badge">Ưu tiên</span></div>
+            <div class="task"><span class="task-icon">✓</span><div><strong>Xác nhận kết quả cung ứng</strong><small>Hạn 02/01/2027</small></div><span class="badge">Mới</span></div>
+          </div>
+        </article>
+      </section>
+      <section class="card table-card">
+        <div class="panel-head" style="padding:18px 18px 0;margin-bottom:0"><div><h3>Tiến độ theo đơn vị</h3><span class="panel-subtitle">Danh sách đơn vị báo cáo trong kỳ</span></div></div>
+        <table>
+          <thead><tr><th>Đơn vị</th><th>Kế hoạch</th><th>Thực hiện</th><th>Tiến độ</th><th>Hạn nộp</th><th>Trạng thái</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Bệnh viện Tỉnh</strong></td><td>24,8 tỷ</td><td>21,1 tỷ</td><td>85%</td><td>28/12/2026</td><td><span class="status ok">Hoàn thành</span></td></tr>
+            <tr><td><strong>Trung tâm Y tế TP</strong></td><td>12,4 tỷ</td><td>9,6 tỷ</td><td>77%</td><td>28/12/2026</td><td><span class="status wait">Đang xử lý</span></td></tr>
+            <tr><td><strong>Bệnh viện Đa khoa</strong></td><td>18,2 tỷ</td><td>15,9 tỷ</td><td>87%</td><td>30/12/2026</td><td><span class="status wait">Đang xử lý</span></td></tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+  </main>
+  <footer><div class="container">© 2026 · Bảng điều hành quản lý</div></footer>
+  <script>
+    document.querySelectorAll("nav button").forEach((button) => {
+      button.addEventListener("click", () => {
+        document.querySelectorAll("nav button").forEach((item) => item.classList.remove("active"));
+        button.classList.add("active");
+      });
+    });
+    document.querySelectorAll(".tabs").forEach((tabs) => {
+      tabs.querySelectorAll("button").forEach((button) => {
+        button.addEventListener("click", () => {
+          tabs.querySelectorAll("button").forEach((item) => item.classList.remove("active"));
+          button.classList.add("active");
+        });
+      });
+    });
+    const period = document.querySelector("#period");
+    const scopePeriod = document.querySelector("#scope-period");
+    period.addEventListener("change", () => { scopePeriod.textContent = "Kỳ báo cáo: " + period.value; });
+    document.querySelector("#refresh").addEventListener("click", (event) => {
+      const button = event.currentTarget;
+      button.textContent = "Đang làm mới...";
+      setTimeout(() => {
+        button.textContent = "Làm mới dữ liệu";
+        document.querySelector("#updated").textContent = "Cập nhật: " + new Date().toLocaleString("vi-VN");
+      }, 700);
+    });
+  </script>
 </body>
 </html>
