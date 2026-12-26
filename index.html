@@ -41,45 +41,51 @@
     }
     .tabular-nums { font-variant-numeric: tabular-nums; }
 
-    /* Smooth view transitions */
     @keyframes slideFade {
-      from { opacity: 0; transform: translateY(8px); }
+      from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    .anim-in { animation: slideFade 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .anim-in { animation: slideFade 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 
-    /* Smooth inline accordion for directory items */
     .acc-body {
       display: grid;
       grid-template-rows: 0fr;
-      transition: grid-template-rows 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: grid-template-rows 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .acc-body.is-open {
-      grid-template-rows: 1fr;
-    }
-    .acc-inner {
-      overflow: hidden;
-    }
-
-    /* Subtle scrollbar */
-    .thin-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
-    .thin-scroll::-webkit-scrollbar-track { background: transparent; }
-    .thin-scroll::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 999px; }
-
-    /* NQ57 yellow editable cell */
-    .nq-yellow { background-color: #FFF9C4; }
+    .acc-body.is-open { grid-template-rows: 1fr; }
+    .acc-inner { overflow: hidden; }
   </style>
 </head>
 <body class="min-h-full flex flex-col font-sans bg-[#F6F8FB] text-slate-900">
 
+  <!-- ==================== ADMIN BAR (CHỈ HIỆN KHI ĐÃ ĐĂNG NHẬP) ==================== -->
+  <div id="admin-bar" class="hidden sticky top-0 z-50 bg-slate-900 text-white border-b border-slate-800">
+    <div class="mx-auto max-w-6xl px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-2">
+        <span class="inline-block size-2 rounded-full bg-emerald-400"></span>
+        <strong class="font-bold tracking-tight">Chế độ đăng bài</strong>
+        <span id="admin-source-badge" class="hidden sm:inline-block rounded-md bg-slate-800 px-2 py-0.5 text-[10.5px] text-slate-300"></span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button type="button" onclick="openPostModal()" class="inline-flex items-center gap-1 rounded-lg bg-brand-500 px-2.5 py-1.5 font-bold text-white hover:bg-brand-600 transition cursor-pointer">
+          <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+          <span>Đăng bài</span>
+        </button>
+        <button type="button" onclick="openSourceModal()" class="rounded-lg bg-slate-800 px-2.5 py-1.5 font-semibold text-slate-200 hover:bg-slate-700 transition cursor-pointer">
+          Nguồn dữ liệu
+        </button>
+        <button type="button" onclick="logoutAdmin()" class="rounded-lg border border-slate-700 px-2.5 py-1.5 font-semibold text-slate-300 hover:bg-red-600 hover:border-red-600 hover:text-white transition cursor-pointer">
+          Thoát
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== TOP STICKY BAR: 4 HORIZONTAL TABS ==================== -->
-  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200/90">
+  <header id="main-header" class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200/90">
     <div class="mx-auto max-w-6xl px-3 sm:px-5">
-      <!-- Row 1: 4 Horizontal Tabs (Always side-by-side on mobile & desktop) -->
       <nav aria-label="4 danh mục chính" class="grid grid-cols-4 gap-1 sm:flex sm:items-center sm:justify-between py-2">
-        <div class="col-span-4 grid grid-cols-4 gap-1 sm:flex sm:items-center sm:gap-1.5 flex-1" id="top-tabs-bar">
-          <!-- Rendered by JS -->
-        </div>
+        <div class="col-span-4 grid grid-cols-4 gap-1 sm:flex sm:items-center sm:gap-1.5 flex-1" id="top-tabs-bar"></div>
 
         <!-- Desktop Compact Search -->
         <div class="hidden sm:flex items-center relative w-64 ml-4 shrink-0">
@@ -94,30 +100,68 @@
         <div class="relative">
           <svg class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
           <input id="search-mobile" type="search" oninput="onSearchInput(this.value)" placeholder="Tìm nhanh đề mục, mã văn bản, báo cáo..." autocomplete="off"
-                 class="h-9.5 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-xs text-slate-800 outline-none focus:border-brand-600 focus:bg-white" />
+                 class="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-xs text-slate-800 outline-none focus:border-brand-600 focus:bg-white" />
         </div>
       </div>
     </div>
   </header>
 
-  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <!-- ==================== MAIN WORKSPACE (THUẦN NỘI DUNG) ==================== -->
   <main id="app-main" class="mx-auto w-full max-w-6xl flex-1 px-3 sm:px-5 py-4 sm:py-6">
     <!-- Rendered dynamically -->
   </main>
 
+  <!-- ==================== MINIMAL FOOTER (NÚT ĐĂNG NHẬP TINH GỌN) ==================== -->
+  <footer class="mt-auto border-t border-slate-200/70 bg-white/60">
+    <div class="mx-auto max-w-6xl px-3 sm:px-5 py-3 flex items-center justify-between text-[11px] text-slate-400">
+      <span id="footer-status">Cổng tra cứu thông tin · Dược · Mỹ phẩm · Báo cáo · Văn bản</span>
+      <button id="footer-login-btn" type="button" onclick="openLoginModal()"
+        class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition cursor-pointer"
+        title="Đăng nhập quản trị để đăng bài (Ctrl+Shift+L)">
+        <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <span>Quản trị</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- ==================== MODAL ROOT ==================== -->
+  <div id="modal-root" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5 overflow-y-auto"></div>
+
   <!-- ==================== TOAST NOTIFICATION ==================== -->
-  <div id="toast-box" class="fixed bottom-4 left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:right-5 z-50 flex flex-col gap-2 w-[min(340px,calc(100%-24px))] pointer-events-none"></div>
+  <div id="toast-box" class="fixed bottom-4 left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:right-5 z-[60] flex flex-col gap-2 w-[min(340px,calc(100%-24px))] pointer-events-none"></div>
 
   <!-- ==================== APPLICATION SCRIPT ==================== -->
   <script>
     // =========================================================================
-    // 1. TAB & SUB-TOPIC CONFIGURATION (4 HORIZONTAL TABS)
+    // 1. CẤU HÌNH NGUỒN DỮ LIỆU NGOÀI (GOOGLE DRIVE / GOOGLE SHEETS / WEBSITE KHÁC)
+    // =========================================================================
+    // HƯỚNG DẪN:
+    // - DATA_SOURCE_URL: Dán link nguồn đọc dữ liệu cho toàn bộ người xem:
+    //     + Link Google Apps Script Web App (.../exec)
+    //     + HOẶC link Google Sheets xuất CSV (.../export?format=csv hoặc .../pub?output=csv)
+    //     + HOẶC link file JSON trên GitHub Raw / website khác
+    // - API_URL: Dán link Google Apps Script Web App (.../exec) để người đăng nhập
+    //   có thể đăng bài / sửa / xóa trực tiếp lên Google Sheets/Drive.
+    //   (Nếu để trống, chế độ đăng nhập sẽ hoạt động ở chế độ xem trước cục bộ + Xuất data.json)
+    const CONFIG = {
+      DATA_SOURCE_URL: '',
+      API_URL: '',
+      LOCAL_ADMIN_PASS: 'admin123' // Chỉ dùng khi chưa gắn API_URL phía máy chủ
+    };
+
+    const LS_KEYS = {
+      ITEMS_OVERRIDE: 'dmp_v2_items_cache',
+      SOURCE_URL: 'dmp_v2_source_url',
+      API_URL: 'dmp_v2_api_url'
+    };
+
+    // =========================================================================
+    // 2. CẤU TRÚC 4 TAB NGANG & CÁC ĐỀ MỤC THUẦN THÔNG TIN
     // =========================================================================
     const TABS = [
       {
         id: 'duoc',
         label: 'Dược',
-        color: 'text-brand-600',
         activeBg: 'bg-brand-600 text-white shadow-sm',
         icon: `<svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>`,
         topics: [
@@ -131,7 +175,6 @@
       {
         id: 'mypham',
         label: 'Mỹ phẩm',
-        color: 'text-teal-700',
         activeBg: 'bg-teal-600 text-white shadow-sm',
         icon: `<svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 15.5a2 2 0 0 0-1.4-1.4l-6.1-1.6a.5.5 0 0 1 0-1l6.1-1.6a2 2 0 0 0 1.4-1.4l1.6-6.1a.5.5 0 0 1 1 0l1.6 6.1a2 2 0 0 0 1.4 1.4l6.1 1.6a.5.5 0 0 1 0 1l-6.1 1.6a2 2 0 0 0-1.4 1.4l-1.6 6.1a.5.5 0 0 1-1 0Z"/></svg>`,
         topics: [
@@ -144,20 +187,17 @@
       {
         id: 'baocao',
         label: 'Báo cáo',
-        color: 'text-amber-700',
         activeBg: 'bg-amber-600 text-white shadow-sm',
         icon: `<svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>`,
         topics: [
           { id: 'bc_dinh_ky', title: 'Chế độ báo cáo định kỳ', desc: 'Hạn nộp tháng, quý, 6 tháng và hằng năm theo từng biểu mẫu' },
           { id: 'bc_dot_xuat', title: 'Báo cáo đột xuất & Theo sự kiện', desc: 'Các mốc xử lý khẩn 24h, 48h, 01–07 ngày làm việc, 15 ngày' },
-          { id: 'bc_theo_doi', title: 'Theo dõi tiến độ & Tiếp nhận', desc: 'Cập nhật trạng thái nộp báo cáo, lọc nhanh & xuất Excel CSV', special: 'tracker' },
-          { id: 'bc_nq57', title: 'Biểu mẫu NQ57 (7 bước CSDL)', desc: 'Nhập liệu tiến độ chuẩn hóa CSDL, tự tính % & xuất CSV', special: 'nq57' }
+          { id: 'bc_bieu_mau', title: 'Biểu mẫu & Cổng nộp trực tuyến', desc: 'Liên kết tải biểu mẫu trên Google Drive và các cổng tiếp nhận báo cáo' }
         ]
       },
       {
         id: 'vanban',
         label: 'Văn bản',
-        color: 'text-violet-700',
         activeBg: 'bg-violet-600 text-white shadow-sm',
         icon: `<svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/></svg>`,
         topics: [
@@ -169,666 +209,74 @@
     ];
 
     // =========================================================================
-    // 2. DIRECTORY CONTENT ITEMS (CLEAN, ACCURATE, ZERO BUREAUCRATIC BOILERPLATE)
+    // 3. DỮ LIỆU DỰ PHÒNG (HIỂN THỊ KHI CHƯA GẮN NGUỒN NGOÀI HOẶC OFFLINE)
+    //    Tất cả tài liệu đều trỏ sang link ngoài (Google Drive / Website khác)
     // =========================================================================
-    const ITEMS = [
+    const FALLBACK_ITEMS = [
       // --- DƯỢC: Hành nghề & Kinh doanh dược ---
-      { id: 'dh1', topic: 'd_hanh_nghe', code: 'TT 31/2025', date: '01/07/2025', tag: 'Hạn 15 ngày', title: 'Thông báo, cập nhật danh sách người có Chứng chỉ hành nghề dược (Mẫu 02)', summary: 'Cơ sở kinh doanh dược gửi danh sách người đang hành nghề trong vòng 15 ngày kể từ khi cấp GCN hoặc khi có thay đổi nhân sự.', target: 'Cơ sở kinh doanh dược, Chuỗi nhà thuốc', detail: 'Áp dụng theo Điều 2 Thông tư 31/2025/TT-BYT. Cơ quan tiếp nhận công khai trên trang thông tin trong 05 ngày làm việc. Phạt 5–20 triệu đồng nếu không thông báo đúng hạn theo NĐ 90/2026.' },
-      { id: 'dh2', topic: 'd_hanh_nghe', code: 'TT 31/2025', date: '01/07/2025', tag: 'Trước 07 NLV', title: 'Bổ sung/loại bỏ nhà thuốc trong chuỗi & luân chuyển dược sĩ (Mẫu 03, 04)', summary: 'Cơ sở tổ chức chuỗi nhà thuốc phải thông báo trước tối thiểu 07 ngày làm việc trước khi thêm/bỏ nhà thuốc hoặc luân chuyển người phụ trách chuyên môn.', target: 'Cơ sở tổ chức chuỗi nhà thuốc', detail: 'Nếu thay đổi người phụ trách chuyên môn không thuộc diện luân chuyển trong chuỗi thì phải thực hiện thủ tục điều chỉnh GCNĐĐKKDD.' },
-      { id: 'dh3', topic: 'd_hanh_nghe', code: 'TT 31/2025', date: '01/07/2025', tag: 'PL II & III', title: 'Công bố tổ chức kệ thuốc (18 nhóm) & Thuốc hạn chế bán lẻ (23 nhóm)', summary: 'Kệ thuốc nộp Bản công bố Mẫu 05 trước khi hoạt động và chỉ được bán 18 nhóm thuốc không kê đơn. Kiểm soát chặt 23 nhóm thuốc Sốt rét, Lao, ARV.', target: 'Kệ thuốc, Nhà thuốc, Quầy thuốc', detail: 'Thời hạn giải quyết công bố kệ thuốc là 05 ngày làm việc. Bán thuốc ngoài danh mục 18 nhóm bị xử phạt 10–20 triệu đồng theo NĐ 90/2026.' },
-      { id: 'dh4', topic: 'd_hanh_nghe', code: 'TT 31/2025', date: '01/07/2025', tag: '02–03 NLV', title: 'Cấp/thu hồi Thẻ Người giới thiệu thuốc (Mẫu 07, 08) & Hội thảo thuốc', summary: 'Báo cáo danh sách cấp hoặc thu hồi thẻ NGT chậm nhất 03 ngày làm việc. Thông báo tổ chức hội thảo giới thiệu thuốc trước tối thiểu 02 ngày làm việc.', target: 'Cơ sở kinh doanh dược, VPĐD', detail: 'Cơ sở KBCB chỉ cho phép người có thẻ NGT trong danh sách đã công bố hoạt động. Người bị thu hồi thẻ do vi phạm không được cấp lại ít nhất 12 tháng.' },
-      { id: 'dh5', topic: 'd_hanh_nghe', code: 'NĐ 163/2025', date: '29/06/2025', tag: 'Hiệu lực', title: 'Điều kiện cấp GCNĐĐKKDD, GPP/GDP/GSP & bán thuốc thương mại điện tử', summary: 'Quy định chi tiết thi hành Luật Dược sửa đổi (thay thế NĐ 54/2017 & NĐ 155/2018), chuẩn hóa hồ sơ cấp phép và kinh doanh thuốc trực tuyến.', target: 'Toàn bộ cơ sở kinh doanh dược', detail: 'Bỏ yêu cầu Phiếu lý lịch tư pháp khi dữ liệu liên thông; quy định chặt điều kiện bảo quản, vận chuyển và tư vấn khi bán thuốc qua sàn TMĐT.' },
-      { id: 'dh6', topic: 'd_hanh_nghe', code: 'QĐ 696/QĐ-QLD', date: '01/12/2021', tag: 'Hướng dẫn', title: 'Sổ tay thực hành tại cơ sở bán lẻ thuốc (GPP)', summary: 'Hướng dẫn chuẩn hóa quy trình mua bán, bảo quản, kiểm soát chất lượng, tư vấn dùng thuốc hợp lý và kết nối dữ liệu dược.', target: 'Nhà thuốc, Quầy thuốc', detail: 'Tài liệu tham chiếu chuẩn khi xây dựng quy trình thao tác chuẩn (SOP) và tự đánh giá duy trì GPP định kỳ.' },
+      { id: 'dh1', topic: 'd_hanh_nghe', code: 'TT 31/2025', date: '01/07/2025', tag: 'Hạn 15 ngày', title: 'Thông báo, cập nhật danh sách người có Chứng chỉ hành nghề dược (Mẫu 02)', summary: 'Cơ sở kinh doanh dược gửi danh sách người đang hành nghề trong vòng 15 ngày kể từ khi cấp GCN hoặc khi có thay đổi nhân sự.', target: 'Cơ sở kinh doanh dược, Chuỗi nhà thuốc', detail: 'Áp dụng theo Điều 2 Thông tư 31/2025/TT-BYT. Cơ quan tiếp nhận công khai trên trang thông tin trong 05 ngày làm việc. Phạt 5–20 triệu đồng nếu không thông báo đúng hạn theo NĐ 90/2026.', links: [{ label: 'Cổng Cục Quản lý Dược', url: 'https://dav.gov.vn' }] },
+      { id: 'dh2', topic: 'd_hanh_nghe', code: 'TT 31/2025', date: '01/07/2025', tag: 'Trước 07 NLV', title: 'Bổ sung/loại bỏ nhà thuốc trong chuỗi & luân chuyển dược sĩ (Mẫu 03, 04)', summary: 'Cơ sở tổ chức chuỗi nhà thuốc phải thông báo trước tối thiểu 07 ngày làm việc trước khi thêm/bỏ nhà thuốc hoặc luân chuyển người phụ trách chuyên môn.', target: 'Cơ sở tổ chức chuỗi nhà thuốc', detail: 'Nếu thay đổi người phụ trách chuyên môn không thuộc diện luân chuyển trong chuỗi thì phải thực hiện thủ tục điều chỉnh GCNĐĐKKDD.', links: [] },
+      { id: 'dh3', topic: 'd_hanh_nghe', code: 'TT 31/2025', date: '01/07/2025', tag: 'PL II & III', title: 'Công bố tổ chức kệ thuốc (18 nhóm) & Thuốc hạn chế bán lẻ (23 nhóm)', summary: 'Kệ thuốc nộp Bản công bố Mẫu 05 trước khi hoạt động và chỉ được bán 18 nhóm thuốc không kê đơn. Kiểm soát chặt 23 nhóm thuốc Sốt rét, Lao, ARV.', target: 'Kệ thuốc, Nhà thuốc, Quầy thuốc', detail: 'Thời hạn giải quyết công bố kệ thuốc là 05 ngày làm việc. Bán thuốc ngoài danh mục 18 nhóm bị xử phạt 10–20 triệu đồng theo NĐ 90/2026.', links: [] },
+      { id: 'dh4', topic: 'd_hanh_nghe', code: 'TT 31/2025', date: '01/07/2025', tag: '02–03 NLV', title: 'Cấp/thu hồi Thẻ Người giới thiệu thuốc (Mẫu 07, 08) & Hội thảo thuốc', summary: 'Báo cáo danh sách cấp hoặc thu hồi thẻ NGT chậm nhất 03 ngày làm việc. Thông báo tổ chức hội thảo giới thiệu thuốc trước tối thiểu 02 ngày làm việc.', target: 'Cơ sở kinh doanh dược, VPĐD', detail: 'Cơ sở KBCB chỉ cho phép người có thẻ NGT trong danh sách đã công bố hoạt động. Người bị thu hồi thẻ do vi phạm không được cấp lại ít nhất 12 tháng.', links: [] },
+      { id: 'dh5', topic: 'd_hanh_nghe', code: 'NĐ 163/2025', date: '29/06/2025', tag: 'Hiệu lực', title: 'Điều kiện cấp GCNĐĐKKDD, GPP/GDP/GSP & bán thuốc thương mại điện tử', summary: 'Quy định chi tiết thi hành Luật Dược sửa đổi (thay thế NĐ 54/2017 & NĐ 155/2018), chuẩn hóa hồ sơ cấp phép và kinh doanh thuốc trực tuyến.', target: 'Toàn bộ cơ sở kinh doanh dược', detail: 'Bỏ yêu cầu Phiếu lý lịch tư pháp khi dữ liệu liên thông; quy định chặt điều kiện bảo quản, vận chuyển và tư vấn khi bán thuốc qua sàn TMĐT.', links: [] },
+      { id: 'dh6', topic: 'd_hanh_nghe', code: 'QĐ 696/QĐ-QLD', date: '01/12/2021', tag: 'Hướng dẫn', title: 'Sổ tay thực hành tại cơ sở bán lẻ thuốc (GPP)', summary: 'Hướng dẫn chuẩn hóa quy trình mua bán, bảo quản, kiểm soát chất lượng, tư vấn dùng thuốc hợp lý và kết nối dữ liệu dược.', target: 'Nhà thuốc, Quầy thuốc', detail: 'Tài liệu tham chiếu chuẩn khi xây dựng quy trình thao tác chuẩn (SOP) và tự đánh giá duy trì GPP định kỳ.', links: [] },
 
       // --- DƯỢC: Thuốc kiểm soát đặc biệt ---
-      { id: 'dk1', topic: 'd_ksdb', code: 'TT 18/2026', date: '01/06/2026', tag: 'Hiệu lực sớm', title: 'Bổ sung Etomidate & Carisoprodol vào Danh mục dược chất hướng thần', summary: 'Áp dụng chế độ kiểm soát đặc biệt đối với Etomidate và Carisoprodol sớm từ 01/06/2026 (quy định chung của TT 18/2026 có hiệu lực từ 16/07/2026).', target: 'CSKBCB, Cơ sở kinh doanh thuốc KSĐB', detail: 'Thay thế hoàn toàn TT 20/2017 và TT 27/2024. Yêu cầu phân loại lại kho, bảo quản tủ riêng có khóa chắc chắn và mở sổ theo dõi XNT.' },
-      { id: 'dk2', topic: 'd_ksdb', code: 'TT 18/2026', date: '16/07/2026', tag: 'PL VIII–XIX', title: 'Hệ thống biểu mẫu sổ sách theo dõi thuốc KSĐB theo loại hình cơ sở', summary: 'Gồm Sổ XNT (PL VIII, XVI), Phiếu xuất kho (PL XV), Phiếu lĩnh (PL XII), Biên bản nhận lại thuốc (PL XVIII) và Sổ thông tin khách hàng (PL XIX).', target: 'SX, XNK, Bán buôn, Bán lẻ, CSKBCB', detail: 'Cơ sở bán lẻ thuốc dạng phối hợp chứa GN/HT/TC bắt buộc lập Sổ theo dõi khách hàng (PL XIX) và Sổ XNT (PL XVI).' },
-      { id: 'dk3', topic: 'd_ksdb', code: 'TT 18/2026', date: '16/07/2026', tag: 'Điều 15', title: 'Tiêu chuẩn sử dụng hồ sơ, sổ sách điện tử theo dõi thuốc KSĐB', summary: 'Phần mềm phải đảm bảo mã hóa, toàn vẹn dữ liệu, lưu vết (audit log) mọi chỉnh sửa và sử dụng chữ ký số / xác nhận điện tử hợp lệ.', target: 'Cơ sở áp dụng phần mềm điện tử', detail: 'Trường hợp dùng phần mềm điện tử cho Sổ XNT PL VIII, cuối ngày phải trích xuất, in thông tin và ký xác nhận nếu chưa áp dụng chữ ký số toàn trình.' },
-      { id: 'dk4', topic: 'd_ksdb', code: 'QĐ 3235/QĐ-BYT', date: '01/11/2024', tag: 'Hiệu lực', title: 'Danh mục thuốc, dược chất bị cấm sử dụng trong một số ngành, lĩnh vực', summary: 'Tiếp tục có hiệu lực theo điều khoản chuyển tiếp của TT 18/2026. Kiểm soát chặt không để thất thoát sang chăn nuôi, thủy sản.', target: 'Bán buôn, Bán lẻ, SX/XNK', detail: 'Các dược chất như Chloramphenicol, Ciprofloxacin, Levofloxacin, Metronidazol, Clenbuterol... phải theo dõi xuất nhập tồn theo Phụ lục XVI.' },
-      { id: 'dk5', topic: 'd_ksdb', code: 'TT 06/2017', date: '03/05/2017', tag: 'Hiệu lực', title: 'Danh mục thuốc độc và nguyên liệu độc làm thuốc', summary: 'Thuốc độc phải được bảo quản tại khu vực riêng biệt, sắp xếp gọn gàng, có biển hiệu dễ nhận biết để tránh nhầm lẫn.', target: 'CSKBCB, Cơ sở kinh doanh dược', detail: 'Tuân thủ nguyên tắc bảo quản tách biệt và mở Sổ theo dõi xuất, nhập, tồn kho theo Phụ lục XVI Thông tư 18/2026.' },
+      { id: 'dk1', topic: 'd_ksdb', code: 'TT 18/2026', date: '01/06/2026', tag: 'Hiệu lực sớm', title: 'Bổ sung Etomidate & Carisoprodol vào Danh mục dược chất hướng thần', summary: 'Áp dụng chế độ kiểm soát đặc biệt đối với Etomidate và Carisoprodol sớm từ 01/06/2026 (quy định chung của TT 18/2026 có hiệu lực từ 16/07/2026).', target: 'CSKBCB, Cơ sở kinh doanh thuốc KSĐB', detail: 'Thay thế hoàn toàn TT 20/2017 và TT 27/2024. Yêu cầu phân loại lại kho, bảo quản tủ riêng có khóa chắc chắn và mở sổ theo dõi XNT.', links: [] },
+      { id: 'dk2', topic: 'd_ksdb', code: 'TT 18/2026', date: '16/07/2026', tag: 'PL VIII–XIX', title: 'Hệ thống biểu mẫu sổ sách theo dõi thuốc KSĐB theo loại hình cơ sở', summary: 'Gồm Sổ XNT (PL VIII, XVI), Phiếu xuất kho (PL XV), Phiếu lĩnh (PL XII), Biên bản nhận lại thuốc (PL XVIII) và Sổ thông tin khách hàng (PL XIX).', target: 'SX, XNK, Bán buôn, Bán lẻ, CSKBCB', detail: 'Cơ sở bán lẻ thuốc dạng phối hợp chứa GN/HT/TC bắt buộc lập Sổ theo dõi khách hàng (PL XIX) và Sổ XNT (PL XVI).', links: [] },
+      { id: 'dk3', topic: 'd_ksdb', code: 'TT 18/2026', date: '16/07/2026', tag: 'Điều 15', title: 'Tiêu chuẩn sử dụng hồ sơ, sổ sách điện tử theo dõi thuốc KSĐB', summary: 'Phần mềm phải đảm bảo mã hóa, toàn vẹn dữ liệu, lưu vết (audit log) mọi chỉnh sửa và sử dụng chữ ký số / xác nhận điện tử hợp lệ.', target: 'Cơ sở áp dụng phần mềm điện tử', detail: 'Trường hợp dùng phần mềm điện tử cho Sổ XNT PL VIII, cuối ngày phải trích xuất, in thông tin và ký xác nhận nếu chưa áp dụng chữ ký số toàn trình.', links: [] },
+      { id: 'dk4', topic: 'd_ksdb', code: 'QĐ 3235/QĐ-BYT', date: '01/11/2024', tag: 'Hiệu lực', title: 'Danh mục thuốc, dược chất bị cấm sử dụng trong một số ngành, lĩnh vực', summary: 'Tiếp tục có hiệu lực theo điều khoản chuyển tiếp của TT 18/2026. Kiểm soát chặt không để thất thoát sang chăn nuôi, thủy sản.', target: 'Bán buôn, Bán lẻ, SX/XNK', detail: 'Các dược chất như Chloramphenicol, Ciprofloxacin, Levofloxacin, Metronidazol, Clenbuterol... phải theo dõi xuất nhập tồn theo Phụ lục XVI.', links: [] },
+      { id: 'dk5', topic: 'd_ksdb', code: 'TT 06/2017', date: '03/05/2017', tag: 'Hiệu lực', title: 'Danh mục thuốc độc và nguyên liệu độc làm thuốc', summary: 'Thuốc độc phải được bảo quản tại khu vực riêng biệt, sắp xếp gọn gàng, có biển hiệu dễ nhận biết để tránh nhầm lẫn.', target: 'CSKBCB, Cơ sở kinh doanh dược', detail: 'Tuân thủ nguyên tắc bảo quản tách biệt và mở Sổ theo dõi xuất, nhập, tồn kho theo Phụ lục XVI Thông tư 18/2026.', links: [] },
 
       // --- DƯỢC: Chất lượng, Kiểm nghiệm & Thu hồi ---
-      { id: 'dc1', topic: 'd_chat_luong', code: 'TT 30/2025', date: '01/07/2025', tag: '24h – 48h', title: 'Quy trình xử lý mẫu không đạt chuẩn & Thu hồi thuốc bắt buộc', summary: 'Gửi phiếu KN không đạt trong 24h; niêm phong trong 24h; ra văn bản thu hồi trong 48h; lấy mẫu bổ sung và báo cáo trong 07–15 ngày.', target: 'Cơ sở SX/NK/PP/Bán lẻ, Kiểm nghiệm', detail: 'Thay thế TT 11/2018 & TT 03/2020. Báo cáo kết quả thu hồi Mẫu 05 trong 01 NLV (Mức 1) hoặc 03 NLV (Mức 2, 3) sau khi hoàn thành thu hồi.' },
-      { id: 'dc2', topic: 'd_chat_luong', code: 'TT 30/2025', date: '01/07/2025', tag: 'Phụ lục II', title: 'Tiêu chí xác định 3 mức độ vi phạm chất lượng thuốc', summary: 'Mức 1 (nguy hại nghiêm trọng/tính mạng: thuốc giả, không vô trùng); Mức 2 (giảm hiệu quả/an toàn); Mức 3 (cảm quan, bao bì, khối lượng).', target: 'Cơ sở kinh doanh, Kiểm nghiệm', detail: 'Thuốc vi phạm Mức 1, Mức 2 bắt buộc tiêu hủy. Thuốc Mức 3 chỉ được phép khắc phục hoặc tái xuất khi có văn bản đồng ý.' },
-      { id: 'dc3', topic: 'd_chat_luong', code: 'TT 30/2025', date: '01/07/2025', tag: 'Trước 07 NLV', title: 'Quy trình hủy thuốc vi phạm & kế hoạch hủy vắc xin (Mẫu 06)', summary: 'Thành lập Hội đồng hủy ≥ 03 người (có người phụ trách chuyên môn). Hủy vắc xin phải gửi thông báo kế hoạch trước ít nhất 07 ngày làm việc.', target: 'CSKBCB, Cơ sở kinh doanh dược', detail: 'Thời hạn xử lý thuốc bị thu hồi không quá 12 tháng kể từ ngày hoàn thành thu hồi. Cơ sở bán lẻ hủy theo hợp đồng xử lý rác thải công nghiệp.' },
-      { id: 'dc4', topic: 'd_chat_luong', code: 'TT 32/2025', date: '01/07/2025', tag: 'Dược liệu', title: 'Quản lý chất lượng thuốc cổ truyền, vị thuốc cổ truyền, dược liệu', summary: 'Áp dụng tiêu chuẩn Dược điển Việt Nam hoặc dược điển nước ngoài không thấp hơn; truy xuất nguồn gốc và thu hồi dược liệu vi phạm.', target: 'CSKBCB YHCT, Cơ sở dược liệu', detail: 'Cơ sở phải kiểm tra chất lượng lô dược liệu nhập vào và lưu hồ sơ truy xuất nguồn gốc, xuất xứ.' },
-      { id: 'dc5', topic: 'd_chat_luong', code: 'TT 32/2026', date: '29/07/2026', tag: 'Mới 2026', title: 'Đăng ký lưu hành thuốc, nguyên liệu làm thuốc & thuốc cổ truyền', summary: 'Quy định hồ sơ ACTD/ICH-CTD, gia hạn, thay đổi lớn/nhỏ và báo cáo an toàn hiệu quả sau lưu hành (TT 32/2026 & TT 29/2025).', target: 'Cơ sở đăng ký, sản xuất thuốc', detail: 'Nâng cao tiêu chuẩn tham chiếu EMA/SRA và đẩy mạnh cảnh giác dược định kỳ sau khi cấp giấy đăng ký lưu hành.' },
+      { id: 'dc1', topic: 'd_chat_luong', code: 'TT 30/2025', date: '01/07/2025', tag: '24h – 48h', title: 'Quy trình xử lý mẫu không đạt chuẩn & Thu hồi thuốc bắt buộc', summary: 'Gửi phiếu KN không đạt trong 24h; niêm phong trong 24h; ra văn bản thu hồi trong 48h; lấy mẫu bổ sung và báo cáo trong 07–15 ngày.', target: 'Cơ sở SX/NK/PP/Bán lẻ, Kiểm nghiệm', detail: 'Thay thế TT 11/2018 & TT 03/2020. Báo cáo kết quả thu hồi Mẫu 05 trong 01 NLV (Mức 1) hoặc 03 NLV (Mức 2, 3) sau khi hoàn thành thu hồi.', links: [] },
+      { id: 'dc2', topic: 'd_chat_luong', code: 'TT 30/2025', date: '01/07/2025', tag: 'Phụ lục II', title: 'Tiêu chí xác định 3 mức độ vi phạm chất lượng thuốc', summary: 'Mức 1 (nguy hại nghiêm trọng/tính mạng: thuốc giả, không vô trùng); Mức 2 (giảm hiệu quả/an toàn); Mức 3 (cảm quan, bao bì, khối lượng).', target: 'Cơ sở kinh doanh, Kiểm nghiệm', detail: 'Thuốc vi phạm Mức 1, Mức 2 bắt buộc tiêu hủy. Thuốc Mức 3 chỉ được phép khắc phục hoặc tái xuất khi có văn bản đồng ý.', links: [] },
+      { id: 'dc3', topic: 'd_chat_luong', code: 'TT 30/2025', date: '01/07/2025', tag: 'Trước 07 NLV', title: 'Quy trình hủy thuốc vi phạm & kế hoạch hủy vắc xin (Mẫu 06)', summary: 'Thành lập Hội đồng hủy ≥ 03 người (có người phụ trách chuyên môn). Hủy vắc xin phải gửi thông báo kế hoạch trước ít nhất 07 ngày làm việc.', target: 'CSKBCB, Cơ sở kinh doanh dược', detail: 'Thời hạn xử lý thuốc bị thu hồi không quá 12 tháng kể từ ngày hoàn thành thu hồi. Cơ sở bán lẻ hủy theo hợp đồng xử lý rác thải công nghiệp.', links: [] },
+      { id: 'dc4', topic: 'd_chat_luong', code: 'TT 32/2025', date: '01/07/2025', tag: 'Dược liệu', title: 'Quản lý chất lượng thuốc cổ truyền, vị thuốc cổ truyền, dược liệu', summary: 'Áp dụng tiêu chuẩn Dược điển Việt Nam hoặc dược điển nước ngoài không thấp hơn; truy xuất nguồn gốc và thu hồi dược liệu vi phạm.', target: 'CSKBCB YHCT, Cơ sở dược liệu', detail: 'Cơ sở phải kiểm tra chất lượng lô dược liệu nhập vào và lưu hồ sơ truy xuất nguồn gốc, xuất xứ.', links: [] },
+      { id: 'dc5', topic: 'd_chat_luong', code: 'TT 32/2026', date: '29/07/2026', tag: 'Mới 2026', title: 'Đăng ký lưu hành thuốc, nguyên liệu làm thuốc & thuốc cổ truyền', summary: 'Quy định hồ sơ ACTD/ICH-CTD, gia hạn, thay đổi lớn/nhỏ và báo cáo an toàn hiệu quả sau lưu hành (TT 32/2026 & TT 29/2025).', target: 'Cơ sở đăng ký, sản xuất thuốc', detail: 'Nâng cao tiêu chuẩn tham chiếu EMA/SRA và đẩy mạnh cảnh giác dược định kỳ sau khi cấp giấy đăng ký lưu hành.', links: [] },
 
       // --- DƯỢC: Đấu thầu & Dược liệu / YHCT ---
-      { id: 'dt1', topic: 'd_dau_thau', code: 'TT 56/2026', date: '30/11/2026', tag: 'HL 15/01/2027', title: 'Danh mục 279 thuốc sản xuất trong nước đạt tiêu chuẩn EU-GMP', summary: 'Thay thế TT 03/2024. Gói thầu tại cơ sở y tế công lập đối với 279 thuốc này áp dụng ưu đãi thuốc sản xuất trong nước đạt Nhóm 1/Nhóm 2.', target: 'Cơ sở y tế công lập', detail: 'Danh mục được rà soát cập nhật tối đa 02 năm/lần dựa trên tiêu chí có ≥ 03 SĐK của ≥ 03 hãng trong nước đạt EU-GMP hoặc tương đương.' },
-      { id: 'dt2', topic: 'd_dau_thau', code: 'TT 40/2025', date: '25/10/2025', tag: 'Đấu thầu', title: 'Quy định đấu thầu thuốc tại cơ sở y tế công lập & Luật 60/2026', summary: 'Phân chia gói thầu, nhóm kỹ thuật (Nhóm 1–5), thỏa thuận khung tối đa 36 tháng, điều tiết thuốc giữa các cơ sở y tế.', target: 'Cơ sở y tế công lập', detail: 'Kết hợp Luật Đấu thầu 60/2026/QH16 và VBHN 36/2026 giúp tháo gỡ vướng mắc mua sắm, đảm bảo đủ thuốc khám chữa bệnh.' },
-      { id: 'dt3', topic: 'd_dau_thau', code: 'TT 04 & 05/2024', date: '14/05/2024', tag: 'MSTT & ĐPG', title: 'Danh mục mua sắm tập trung cấp quốc gia & Đàm phán giá thuốc', summary: 'Quy định danh mục thuốc MSTT cấp quốc gia, danh mục đàm phán giá biệt dược gốc/sinh phẩm tham chiếu và tiến độ thông báo trước 15/03.', target: 'Cơ sở y tế công lập', detail: 'Nếu chưa có kết quả lựa chọn nhà thầu, các cơ sở được chủ động tổ chức mua sắm sau thông báo trong vòng 20 ngày.' },
-      { id: 'dt4', topic: 'd_dau_thau', code: 'TT 63/2026', date: '24/12/2026', tag: 'Lộ trình 2030', title: 'Thực hành tốt nuôi trồng, thu hái dược liệu (GACP Việt Nam & WHO)', summary: 'Ban hành tiêu chuẩn GACP Việt Nam và công bố GACP-WHO. Chậm nhất đến 01/01/2030, tổ chức/hộ kinh doanh nuôi trồng dược liệu phải đáp ứng.', target: 'Cơ sở nuôi trồng, khai thác dược liệu', detail: 'Không áp dụng bắt buộc với cá nhân trồng nhỏ lẻ; khuyến khích chuẩn hóa vùng trồng dược liệu chất lượng cao.' },
-      { id: 'dt5', topic: 'd_dau_thau', code: 'TT 65/2026', date: '25/12/2026', tag: 'Mới 12/2026', title: 'Tiêu chuẩn chế biến dược liệu, bào chế thuốc cổ truyền trong CSKBCB', summary: 'Quy định tiêu chuẩn Phụ lục I, II, III cho chế biến dược liệu và bào chế dạng truyền thống/hiện đại tại bệnh viện YHCT (kèm TT 14/2024 & TT 13/2024).', target: 'Bệnh viện/Khoa Y học cổ truyền', detail: 'Không áp dụng đối với thuốc thang, thuốc sắc đóng túi sẵn theo đơn để điều trị trực tiếp tại chính cơ sở.' },
+      { id: 'dt1', topic: 'd_dau_thau', code: 'TT 56/2026', date: '30/11/2026', tag: 'HL 15/01/2027', title: 'Danh mục 279 thuốc sản xuất trong nước đạt tiêu chuẩn EU-GMP', summary: 'Thay thế TT 03/2024. Gói thầu tại cơ sở y tế công lập đối với 279 thuốc này áp dụng ưu đãi thuốc sản xuất trong nước đạt Nhóm 1/Nhóm 2.', target: 'Cơ sở y tế công lập', detail: 'Danh mục được rà soát cập nhật tối đa 02 năm/lần dựa trên tiêu chí có ≥ 03 SĐK của ≥ 03 hãng trong nước đạt EU-GMP hoặc tương đương.', links: [] },
+      { id: 'dt2', topic: 'd_dau_thau', code: 'TT 40/2025', date: '25/10/2025', tag: 'Đấu thầu', title: 'Quy định đấu thầu thuốc tại cơ sở y tế công lập & Luật 60/2026', summary: 'Phân chia gói thầu, nhóm kỹ thuật (Nhóm 1–5), thỏa thuận khung tối đa 36 tháng, điều tiết thuốc giữa các cơ sở y tế.', target: 'Cơ sở y tế công lập', detail: 'Kết hợp Luật Đấu thầu 60/2026/QH16 và VBHN 36/2026 giúp tháo gỡ vướng mắc mua sắm, đảm bảo đủ thuốc khám chữa bệnh.', links: [] },
+      { id: 'dt3', topic: 'd_dau_thau', code: 'TT 04 & 05/2024', date: '14/05/2024', tag: 'MSTT & ĐPG', title: 'Danh mục mua sắm tập trung cấp quốc gia & Đàm phán giá thuốc', summary: 'Quy định danh mục thuốc MSTT cấp quốc gia, danh mục đàm phán giá biệt dược gốc/sinh phẩm tham chiếu và tiến độ thông báo trước 15/03.', target: 'Cơ sở y tế công lập', detail: 'Nếu chưa có kết quả lựa chọn nhà thầu, các cơ sở được chủ động tổ chức mua sắm sau thông báo trong vòng 20 ngày.', links: [] },
+      { id: 'dt4', topic: 'd_dau_thau', code: 'TT 63/2026', date: '24/12/2026', tag: 'Lộ trình 2030', title: 'Thực hành tốt nuôi trồng, thu hái dược liệu (GACP Việt Nam & WHO)', summary: 'Ban hành tiêu chuẩn GACP Việt Nam và công bố GACP-WHO. Chậm nhất đến 01/01/2030, tổ chức/hộ kinh doanh nuôi trồng dược liệu phải đáp ứng.', target: 'Cơ sở nuôi trồng, khai thác dược liệu', detail: 'Không áp dụng bắt buộc với cá nhân trồng nhỏ lẻ; khuyến khích chuẩn hóa vùng trồng dược liệu chất lượng cao.', links: [] },
+      { id: 'dt5', topic: 'd_dau_thau', code: 'TT 65/2026', date: '25/12/2026', tag: 'Mới 12/2026', title: 'Tiêu chuẩn chế biến dược liệu, bào chế thuốc cổ truyền trong CSKBCB', summary: 'Quy định tiêu chuẩn Phụ lục I, II, III cho chế biến dược liệu và bào chế dạng truyền thống/hiện đại tại bệnh viện YHCT (kèm TT 14/2024 & TT 13/2024).', target: 'Bệnh viện/Khoa Y học cổ truyền', detail: 'Không áp dụng đối với thuốc thang, thuốc sắc đóng túi sẵn theo đơn để điều trị trực tiếp tại chính cơ sở.', links: [] },
 
       // --- DƯỢC: Kê đơn, Dược lâm sàng & Hỗ trợ thuốc ---
-      { id: 'dl1', topic: 'd_ke_don', code: 'TT 16/2026', date: '25/05/2026', tag: 'HL 10/07/2026', title: 'Chương trình hỗ trợ thuốc miễn phí cho cơ sở KBCB (PL 01 & PL 02)', summary: 'Thay thế TT 31/2018. Ký thỏa thuận mẫu PL 01, người bệnh ký phiếu tự nguyện PL 02, dán nhãn "THUỐC HỖ TRỢ MIỄN PHÍ - KHÔNG ĐƯỢC BÁN".', target: 'CSKBCB, Doanh nghiệp tài trợ thuốc', detail: 'Quỹ BHYT không thanh toán phần thuốc miễn phí; không được lợi dụng để quảng cáo/khuyến mại; tổng hợp báo cáo trong báo cáo tổng kết năm.' },
-      { id: 'dl2', topic: 'd_ke_don', code: 'TT 26/2025', date: '30/06/2025', tag: 'Ngoại trú', title: 'Mẫu đơn thuốc & kê đơn thuốc hóa dược, sinh phẩm ngoại trú', summary: 'Ban hành Mẫu đơn thường (PL I), đơn thuốc gây nghiện "N" (PL II), đơn hướng thần/tiền chất "H" (PL III); ghi số định danh cá nhân/CCCD.', target: 'CSKBCB công lập & tư nhân, Nhà thuốc', detail: 'Khám nhiều chuyên khoa trong cùng một lần được kê chung 01 đơn thuốc; liên thông đơn thuốc điện tử quốc gia.' },
-      { id: 'dl3', topic: 'd_ke_don', code: 'TT 55/2025', date: '31/12/2025', tag: 'YHCT', title: 'Kê đơn thuốc cổ truyền, dược liệu & kê đơn kết hợp thuốc hóa dược', summary: 'Hướng dẫn nguyên tắc kê đơn thuốc thang, dạng bào chế truyền thống/hiện đại và kê đơn kết hợp an toàn với thuốc hóa dược.', target: 'CSKBCB có hoạt động YHCT', detail: 'Phải phù hợp Tờ hướng dẫn sử dụng, Hướng dẫn chẩn đoán điều trị hoặc Dược điển Việt Nam hiện hành.' },
-      { id: 'dl4', topic: 'd_ke_don', code: 'TT 08/2021', date: '25/06/2021', tag: 'Chuẩn mực', title: 'Nguyên tắc đạo đức hành nghề dược & Hội đồng đạo đức nghiên cứu (TT 43/2024)', summary: 'Chuẩn mực hành nghề dược vì sức khỏe người bệnh; quy định tổ chức Hội đồng đạo đức nghiên cứu y sinh học (nhiệm kỳ 05 năm).', target: 'Người hành nghề dược, CSKBCB nghiên cứu', detail: 'Đẩy mạnh hoạt động dược lâm sàng, cảnh giác dược và hướng dẫn sử dụng thuốc an toàn, hợp lý, tiết kiệm.' },
+      { id: 'dl1', topic: 'd_ke_don', code: 'TT 16/2026', date: '25/05/2026', tag: 'HL 10/07/2026', title: 'Chương trình hỗ trợ thuốc miễn phí cho cơ sở KBCB (PL 01 & PL 02)', summary: 'Thay thế TT 31/2018. Ký thỏa thuận mẫu PL 01, người bệnh ký phiếu tự nguyện PL 02, dán nhãn "THUỐC HỖ TRỢ MIỄN PHÍ - KHÔNG ĐƯỢC BÁN".', target: 'CSKBCB, Doanh nghiệp tài trợ thuốc', detail: 'Quỹ BHYT không thanh toán phần thuốc miễn phí; không được lợi dụng để quảng cáo/khuyến mại; tổng hợp báo cáo trong báo cáo tổng kết năm.', links: [] },
+      { id: 'dl2', topic: 'd_ke_don', code: 'TT 26/2025', date: '30/06/2025', tag: 'Ngoại trú', title: 'Mẫu đơn thuốc & kê đơn thuốc hóa dược, sinh phẩm ngoại trú', summary: 'Ban hành Mẫu đơn thường (PL I), đơn thuốc gây nghiện "N" (PL II), đơn hướng thần/tiền chất "H" (PL III); ghi số định danh cá nhân/CCCD.', target: 'CSKBCB công lập & tư nhân, Nhà thuốc', detail: 'Khám nhiều chuyên khoa trong cùng một lần được kê chung 01 đơn thuốc; liên thông đơn thuốc điện tử quốc gia.', links: [] },
+      { id: 'dl3', topic: 'd_ke_don', code: 'TT 55/2025', date: '31/12/2025', tag: 'YHCT', title: 'Kê đơn thuốc cổ truyền, dược liệu & kê đơn kết hợp thuốc hóa dược', summary: 'Hướng dẫn nguyên tắc kê đơn thuốc thang, dạng bào chế truyền thống/hiện đại và kê đơn kết hợp an toàn với thuốc hóa dược.', target: 'CSKBCB có hoạt động YHCT', detail: 'Phải phù hợp Tờ hướng dẫn sử dụng, Hướng dẫn chẩn đoán điều trị hoặc Dược điển Việt Nam hiện hành.', links: [] },
+      { id: 'dl4', topic: 'd_ke_don', code: 'TT 08/2021', date: '25/06/2021', tag: 'Chuẩn mực', title: 'Nguyên tắc đạo đức hành nghề dược & Hội đồng đạo đức nghiên cứu (TT 43/2024)', summary: 'Chuẩn mực hành nghề dược vì sức khỏe người bệnh; quy định tổ chức Hội đồng đạo đức nghiên cứu y sinh học (nhiệm kỳ 05 năm).', target: 'Người hành nghề dược, CSKBCB nghiên cứu', detail: 'Đẩy mạnh hoạt động dược lâm sàng, cảnh giác dược và hướng dẫn sử dụng thuốc an toàn, hợp lý, tiết kiệm.', links: [] },
 
       // --- MỸ PHẨM: Công bố & PIF ---
-      { id: 'mc1', topic: 'mp_cong_bo', code: 'VBHN 09', date: '2025', tag: 'Công bố', title: 'Quy trình tiếp nhận Phiếu công bố sản phẩm mỹ phẩm', summary: 'Tổ chức chịu trách nhiệm đưa sản phẩm ra thị trường phải được cấp số tiếp nhận Phiếu công bố trước khi lưu hành.', target: 'Cơ sở sản xuất, công bố mỹ phẩm', detail: 'Số tiếp nhận có giá trị 05 năm kể từ ngày cấp; nộp hồ sơ trực tuyến kèm bản mềm dữ liệu công bố và giấy ủy quyền hợp lệ.' },
-      { id: 'mc2', topic: 'mp_cong_bo', code: 'PL 03-MP', date: '2025', tag: 'Tính năng', title: 'Hướng dẫn ghi tính năng, công dụng mỹ phẩm (ASEAN Product Claim)', summary: 'Công dụng mỹ phẩm chỉ nhằm làm sạch, làm thơm, thay đổi diện mạo, bảo vệ hoặc giữ cơ thể trong điều kiện tốt; tuyệt đối không ghi tác dụng chữa bệnh.', target: 'Cơ sở công bố & Quảng cáo mỹ phẩm', detail: 'Không sử dụng các từ gây hiểu nhầm là thuốc như: trị nám tận gốc, kháng viêm, diệt khuẩn điều trị bệnh lý, tái tạo mô...' },
-      { id: 'mc3', topic: 'mp_cong_bo', code: 'Hồ sơ PIF', date: '2025', tag: 'Bắt buộc', title: 'Lập và lưu giữ Hồ sơ thông tin sản phẩm (PIF - 4 phần)', summary: 'Gồm Phần 1 (Tài liệu hành chính & tóm tắt SP), Phần 2 (Chất lượng nguyên liệu), Phần 3 (Chất lượng thành phẩm), Phần 4 (An toàn & hiệu quả).', target: 'Tổ chức công bố sản phẩm mỹ phẩm', detail: 'Phải lưu giữ tối thiểu 03 năm kể từ ngày lô sản xuất cuối cùng xuất xưởng; xuất trình ngay Phần 1 trong 24–72 giờ khi hậu kiểm.' },
-      { id: 'mc4', topic: 'mp_cong_bo', code: 'Ghi nhãn', date: '2025', tag: 'Nhãn mác', title: 'Nội dung bắt buộc trên nhãn sản phẩm mỹ phẩm lưu hành', summary: 'Tên sản phẩm, chức năng, hướng dẫn sử dụng, thành phần đầy đủ (INCI), nước sản xuất, tên/địa chỉ tổ chức chịu trách nhiệm, số lô, NSX/HSD.', target: 'Cơ sở sản xuất, nhập khẩu, phân phối', detail: 'Nhãn phụ tiếng Việt phải đầy đủ thông tin và khớp chính xác với Phiếu công bố đã được cấp số tiếp nhận.' },
+      { id: 'mc1', topic: 'mp_cong_bo', code: 'VBHN 09', date: '2025', tag: 'Công bố', title: 'Quy trình tiếp nhận Phiếu công bố sản phẩm mỹ phẩm', summary: 'Tổ chức chịu trách nhiệm đưa sản phẩm ra thị trường phải được cấp số tiếp nhận Phiếu công bố trước khi lưu hành.', target: 'Cơ sở sản xuất, công bố mỹ phẩm', detail: 'Số tiếp nhận có giá trị 05 năm kể từ ngày cấp; nộp hồ sơ trực tuyến kèm bản mềm dữ liệu công bố và giấy ủy quyền hợp lệ.', links: [{ label: 'Cổng DVC Cục QLD', url: 'https://dichvucong.dav.gov.vn' }] },
+      { id: 'mc2', topic: 'mp_cong_bo', code: 'PL 03-MP', date: '2025', tag: 'Tính năng', title: 'Hướng dẫn ghi tính năng, công dụng mỹ phẩm (ASEAN Product Claim)', summary: 'Công dụng mỹ phẩm chỉ nhằm làm sạch, làm thơm, thay đổi diện mạo, bảo vệ hoặc giữ cơ thể trong điều kiện tốt; tuyệt đối không ghi tác dụng chữa bệnh.', target: 'Cơ sở công bố & Quảng cáo mỹ phẩm', detail: 'Không sử dụng các từ gây hiểu nhầm là thuốc như: trị nám tận gốc, kháng viêm, diệt khuẩn điều trị bệnh lý, tái tạo mô...', links: [] },
+      { id: 'mc3', topic: 'mp_cong_bo', code: 'Hồ sơ PIF', date: '2025', tag: 'Bắt buộc', title: 'Lập và lưu giữ Hồ sơ thông tin sản phẩm (PIF - 4 phần)', summary: 'Gồm Phần 1 (Tài liệu hành chính & tóm tắt SP), Phần 2 (Chất lượng nguyên liệu), Phần 3 (Chất lượng thành phẩm), Phần 4 (An toàn & hiệu quả).', target: 'Tổ chức công bố sản phẩm mỹ phẩm', detail: 'Phải lưu giữ tối thiểu 03 năm kể từ ngày lô sản xuất cuối cùng xuất xưởng; xuất trình ngay Phần 1 trong 24–72 giờ khi hậu kiểm.', links: [] },
+      { id: 'mc4', topic: 'mp_cong_bo', code: 'Ghi nhãn', date: '2025', tag: 'Nhãn mác', title: 'Nội dung bắt buộc trên nhãn sản phẩm mỹ phẩm lưu hành', summary: 'Tên sản phẩm, chức năng, hướng dẫn sử dụng, thành phần đầy đủ (INCI), nước sản xuất, tên/địa chỉ tổ chức chịu trách nhiệm, số lô, NSX/HSD.', target: 'Cơ sở sản xuất, nhập khẩu, phân phối', detail: 'Nhãn phụ tiếng Việt phải đầy đủ thông tin và khớp chính xác với Phiếu công bố đã được cấp số tiếp nhận.', links: [] },
 
       // --- MỸ PHẨM: Sản xuất & CGMP-ASEAN ---
-      { id: 'ms1', topic: 'mp_san_xuat', code: 'NĐ 93/2016', date: '01/07/2016', tag: 'Điều kiện SX', title: 'Điều kiện cấp Giấy chứng nhận đủ điều kiện sản xuất mỹ phẩm', summary: 'Người phụ trách sản xuất có kiến thức chuyên môn Hóa học, Sinh học, Dược học hoặc ngành liên quan; nhà xưởng tách biệt, quy trình 1 chiều.', target: 'Cơ sở sản xuất mỹ phẩm', detail: 'Phải có khu vực riêng bảo quản nguyên liệu, vật liệu đóng gói, thành phẩm, khu biệt trữ và hệ thống xử lý nước/rác thải đạt chuẩn.' },
-      { id: 'ms2', topic: 'mp_san_xuat', code: 'CGMP-ASEAN', date: '2026', tag: 'Tiêu chuẩn', title: '12 hạng mục tự kiểm tra duy trì nguyên tắc CGMP-ASEAN', summary: 'Nhân sự, nhà xưởng, thiết bị, vệ sinh, sản xuất, kiểm tra chất lượng, hồ sơ tài liệu, tự thanh tra, bảo quản, sản xuất theo hợp đồng, khiếu nại & thu hồi.', target: 'Nhà máy sản xuất mỹ phẩm', detail: 'Thực hiện tự thanh tra định kỳ hằng năm và lưu đầy đủ hồ sơ lô sản xuất để truy xuất khi cần thiết.' },
-      { id: 'ms3', topic: 'mp_san_xuat', code: 'Thẩm định', date: '2026', tag: '30 ngày', title: 'Quy trình thẩm định thực tế cấp mới / cấp lại GCN sản xuất mỹ phẩm', summary: 'Đoàn đánh giá kiểm tra thực tế điều kiện cơ sở vật chất, trang thiết bị và hệ thống quản lý chất lượng trong thời hạn 30 ngày.', target: 'Cơ sở đề nghị cấp GCN', detail: 'Nếu có tồn tại cần khắc phục, cơ sở hoàn thiện và gửi báo cáo khắc phục để xem xét cấp giấy chứng nhận.' },
-      { id: 'ms4', topic: 'mp_san_xuat', code: 'Kiểm soát lô', date: '2026', tag: 'Chất lượng', title: 'Kiểm nghiệm nội bộ và lưu mẫu thành phẩm từng lô sản xuất', summary: 'Mỗi lô mỹ phẩm trước khi xuất xưởng phải có phiếu kiểm nghiệm đạt tiêu chuẩn chất lượng đã công bố và lưu mẫu đối chiếu.', target: 'Cơ sở sản xuất mỹ phẩm', detail: 'Trường hợp không có phòng kiểm nghiệm riêng, phải ký hợp đồng kiểm nghiệm với phòng thử nghiệm đạt ISO/IEC 17025 hoặc GLP.' },
+      { id: 'ms1', topic: 'mp_san_xuat', code: 'NĐ 93/2016', date: '01/07/2016', tag: 'Điều kiện SX', title: 'Điều kiện cấp Giấy chứng nhận đủ điều kiện sản xuất mỹ phẩm', summary: 'Người phụ trách sản xuất có kiến thức chuyên môn Hóa học, Sinh học, Dược học hoặc ngành liên quan; nhà xưởng tách biệt, quy trình 1 chiều.', target: 'Cơ sở sản xuất mỹ phẩm', detail: 'Phải có khu vực riêng bảo quản nguyên liệu, vật liệu đóng gói, thành phẩm, khu biệt trữ và hệ thống xử lý nước/rác thải đạt chuẩn.', links: [] },
+      { id: 'ms2', topic: 'mp_san_xuat', code: 'CGMP-ASEAN', date: '2026', tag: 'Tiêu chuẩn', title: '12 hạng mục tự kiểm tra duy trì nguyên tắc CGMP-ASEAN', summary: 'Nhân sự, nhà xưởng, thiết bị, vệ sinh, sản xuất, kiểm tra chất lượng, hồ sơ tài liệu, tự thanh tra, bảo quản, sản xuất theo hợp đồng, khiếu nại & thu hồi.', target: 'Nhà máy sản xuất mỹ phẩm', detail: 'Thực hiện tự thanh tra định kỳ hằng năm và lưu đầy đủ hồ sơ lô sản xuất để truy xuất khi cần thiết.', links: [] },
+      { id: 'ms3', topic: 'mp_san_xuat', code: 'Thẩm định', date: '2026', tag: '30 ngày', title: 'Quy trình thẩm định thực tế cấp mới / cấp lại GCN sản xuất mỹ phẩm', summary: 'Đoàn đánh giá kiểm tra thực tế điều kiện cơ sở vật chất, trang thiết bị và hệ thống quản lý chất lượng trong thời hạn 30 ngày.', target: 'Cơ sở đề nghị cấp GCN', detail: 'Nếu có tồn tại cần khắc phục, cơ sở hoàn thiện và gửi báo cáo khắc phục để xem xét cấp giấy chứng nhận.', links: [] },
+      { id: 'ms4', topic: 'mp_san_xuat', code: 'Kiểm soát lô', date: '2026', tag: 'Chất lượng', title: 'Kiểm nghiệm nội bộ và lưu mẫu thành phẩm từng lô sản xuất', summary: 'Mỗi lô mỹ phẩm trước khi xuất xưởng phải có phiếu kiểm nghiệm đạt tiêu chuẩn chất lượng đã công bố và lưu mẫu đối chiếu.', target: 'Cơ sở sản xuất mỹ phẩm', detail: 'Trường hợp không có phòng kiểm nghiệm riêng, phải ký hợp đồng kiểm nghiệm với phòng thử nghiệm đạt ISO/IEC 17025 hoặc GLP.', links: [] },
 
       // --- MỸ PHẨM: Thành phần & Phụ lục ASEAN ---
-      { id: 'ma1', topic: 'mp_thanh_phan', code: 'Annex II', date: '2026', tag: 'Chất cấm', title: 'Danh mục các chất cấm sử dụng trong mỹ phẩm (Cập nhật ACC 2026)', summary: 'Cấm tuyệt đối Corticoid (Dexamethason, Betamethason, Clobetasol...), Hydroquinone trong kem dưỡng da, Thủy ngân và các chất gây ung thư.', target: 'SX, Công bố, Kiểm nghiệm mỹ phẩm', detail: 'Phát hiện chất cấm trong mẫu kiểm nghiệm dẫn đến đình chỉ lưu hành, thu hồi tiêu hủy toàn quốc và thu hồi số tiếp nhận công bố.' },
-      { id: 'ma2', topic: 'mp_thanh_phan', code: 'Annex III', date: '2026', tag: 'Giới hạn', title: 'Danh mục các chất bị hạn chế nồng độ và điều kiện sử dụng', summary: 'Kiểm soát chặt ngưỡng nồng độ tối đa (VD: Acid Salicylic, AHA, Retinol...) kèm cảnh báo an toàn bắt buộc ghi trên nhãn.', target: 'Cơ sở SX & Công bố mỹ phẩm', detail: 'Công thức sản phẩm phải tuân thủ đúng tỷ lệ % tối đa và vùng cơ thể được phép tiếp xúc theo cập nhật mới nhất của Hiệp định Mỹ phẩm ASEAN.' },
-      { id: 'ma3', topic: 'mp_thanh_phan', code: 'Annex IV,VI,VII', date: '2026', tag: 'Phụ gia', title: 'Danh mục chất màu, chất bảo quản & chất chống nắng được phép dùng', summary: 'Kiểm soát chặt các chất bảo quản (Paraben chuỗi ngắn, Phenoxyethanol, MIT/MCT) và bộ lọc tia UV được phép sử dụng.', target: 'Cơ sở SX & Kiểm nghiệm', detail: 'Mọi chất bảo quản hoặc chống nắng dùng trong công thức phải nằm trong Phụ lục VI, VII và đúng giới hạn nồng độ cho phép.' },
-      { id: 'ma4', topic: 'mp_thanh_phan', code: 'Giới hạn CL', date: '2026', tag: 'An toàn', title: 'Giới hạn kim loại nặng (Pb, Hg, As) và giới hạn nhiễm vi sinh vật', summary: 'Thủy ngân ≤ 1 ppm, Chì ≤ 20 ppm, Asen ≤ 5 ppm; tổng số vi sinh vật đếm được ≤ 1000 CFU/g (≤ 500 CFU/g cho trẻ < 3 tuổi/vùng mắt).', target: 'Cơ sở SX, Kiểm nghiệm mỹ phẩm', detail: 'Không được phép có mặt các vi khuẩn gây bệnh: Pseudomonas aeruginosa, Staphylococcus aureus, Candida albicans.' },
+      { id: 'ma1', topic: 'mp_thanh_phan', code: 'Annex II', date: '2026', tag: 'Chất cấm', title: 'Danh mục các chất cấm sử dụng trong mỹ phẩm (Cập nhật ACC 2026)', summary: 'Cấm tuyệt đối Corticoid (Dexamethason, Betamethason, Clobetasol...), Hydroquinone trong kem dưỡng da, Thủy ngân và các chất gây ung thư.', target: 'SX, Công bố, Kiểm nghiệm mỹ phẩm', detail: 'Phát hiện chất cấm trong mẫu kiểm nghiệm dẫn đến đình chỉ lưu hành, thu hồi tiêu hủy toàn quốc và thu hồi số tiếp nhận công bố.', links: [] },
+      { id: 'ma2', topic: 'mp_thanh_phan', code: 'Annex III', date: '2026', tag: 'Giới hạn', title: 'Danh mục các chất bị hạn chế nồng độ và điều kiện sử dụng', summary: 'Kiểm soát chặt ngưỡng nồng độ tối đa (VD: Acid Salicylic, AHA, Retinol...) kèm cảnh báo an toàn bắt buộc ghi trên nhãn.', target: 'Cơ sở SX & Công bố mỹ phẩm', detail: 'Công thức sản phẩm phải tuân thủ đúng tỷ lệ % tối đa và vùng cơ thể được phép tiếp xúc theo cập nhật mới nhất của Hiệp định Mỹ phẩm ASEAN.', links: [] },
+      { id: 'ma3', topic: 'mp_thanh_phan', code: 'Annex IV,VI,VII', date: '2026', tag: 'Phụ gia', title: 'Danh mục chất màu, chất bảo quản & chất chống nắng được phép dùng', summary: 'Kiểm soát chặt các chất bảo quản (Paraben chuỗi ngắn, Phenoxyethanol, MIT/MCT) và bộ lọc tia UV được phép sử dụng.', target: 'Cơ sở SX & Kiểm nghiệm', detail: 'Mọi chất bảo quản hoặc chống nắng dùng trong công thức phải nằm trong Phụ lục VI, VII và đúng giới hạn nồng độ cho phép.', links: [] },
+      { id: 'ma4', topic: 'mp_thanh_phan', code: 'Giới hạn CL', date: '2026', tag: 'An toàn', title: 'Giới hạn kim loại nặng (Pb, Hg, As) và giới hạn nhiễm vi sinh vật', summary: 'Thủy ngân ≤ 1 ppm, Chì ≤ 20 ppm, Asen ≤ 5 ppm; tổng số vi sinh vật đếm được ≤ 1000 CFU/g (≤ 500 CFU/g cho trẻ < 3 tuổi/vùng mắt).', target: 'Cơ sở SX, Kiểm nghiệm mỹ phẩm', detail: 'Không được phép có mặt các vi khuẩn gây bệnh: Pseudomonas aeruginosa, Staphylococcus aureus, Candida albicans.', links: [] },
 
       // --- MỸ PHẨM: Hậu kiểm, Thu hồi & Xử phạt ---
-      { id: 'mh1', topic: 'mp_hau_kiem', code: 'NĐ 90/2026', date: '30/03/2026', tag: 'Xử phạt', title: 'Khung xử phạt vi phạm hành chính lĩnh vực mỹ phẩm', summary: 'Phạt 20–50 triệu đồng khi kinh doanh mỹ phẩm chưa công bố, sai công thức, không có hồ sơ PIF, chứa chất cấm hoặc không đạt chất lượng.', target: 'Tổ chức, cá nhân kinh doanh mỹ phẩm', detail: 'Áp dụng biện pháp khắc phục hậu quả: buộc thu hồi và tiêu hủy sản phẩm vi phạm, buộc nộp lại số tiếp nhận Phiếu công bố.' },
-      { id: 'mh2', topic: 'mp_hau_kiem', code: 'Hậu kiểm', date: '2026', tag: 'Giám sát', title: 'Hậu kiểm lấy mẫu mỹ phẩm & giám sát kinh doanh trên sàn TMĐT', summary: 'Tập trung kiểm tra nhóm kem làm trắng, trị mụn, chống nắng, sản phẩm tự pha chế và mỹ phẩm kinh doanh trực tuyến không rõ nguồn gốc.', target: 'Cơ sở kinh doanh, Spa, Kênh online', detail: 'Kết hợp kiểm tra hồ sơ PIF, đối chiếu công thức thực tế với Phiếu công bố và lấy mẫu kiểm nghiệm chỉ tiêu an toàn.' },
-      { id: 'mh3', topic: 'mp_hau_kiem', code: 'Thu hồi MP', date: '2026', tag: 'Khẩn', title: 'Quy trình đình chỉ lưu hành, thu hồi và tiêu hủy mỹ phẩm vi phạm', summary: 'Ngừng kinh doanh ngay khi có thông báo, biệt trữ hàng tồn, thu hồi từ các đại lý và gửi báo cáo kết quả thu hồi đúng thời hạn.', target: 'Cơ sở công bố, Phân phối, Bán lẻ', detail: 'Việc tiêu hủy mỹ phẩm vi phạm phải lập Hội đồng hủy, có biên bản xác nhận và đảm bảo quy định bảo vệ môi trường.' },
-      { id: 'mh4', topic: 'mp_hau_kiem', code: 'Quảng cáo', date: '2026', tag: 'Tuân thủ', title: 'Kiểm soát nội dung quảng cáo mỹ phẩm trên mạng xã hội & ấn phẩm', summary: 'Nội dung quảng cáo phải được xác nhận trước khi phát hành, không sử dụng hình ảnh bác sĩ/nhân viên y tế hoặc thư cảm ơn để gây hiểu nhầm.', target: 'Tổ chức quảng cáo, Kinh doanh mỹ phẩm', detail: 'Phạt 20–40 triệu đồng đối với hành vi quảng cáo mỹ phẩm có nội dung gây hiểu nhầm sản phẩm đó là thuốc.' },
+      { id: 'mh1', topic: 'mp_hau_kiem', code: 'NĐ 90/2026', date: '30/03/2026', tag: 'Xử phạt', title: 'Khung xử phạt vi phạm hành chính lĩnh vực mỹ phẩm', summary: 'Phạt 20–50 triệu đồng khi kinh doanh mỹ phẩm chưa công bố, sai công thức, không có hồ sơ PIF, chứa chất cấm hoặc không đạt chất lượng.', target: 'Tổ chức, cá nhân kinh doanh mỹ phẩm', detail: 'Áp dụng biện pháp khắc phục hậu quả: buộc thu hồi và tiêu hủy sản phẩm vi phạm, buộc nộp lại số tiếp nhận Phiếu công bố.', links: [] },
+      { id: 'mh2', topic: 'mp_hau_kiem', code: 'Hậu kiểm', date: '2026', tag: 'Giám sát', title: 'Hậu kiểm lấy mẫu mỹ phẩm & giám sát kinh doanh trên sàn TMĐT', summary: 'Tập trung kiểm tra nhóm kem làm trắng, trị mụn, chống nắng, sản phẩm tự pha chế và mỹ phẩm kinh doanh trực tuyến không rõ nguồn gốc.', target: 'Cơ sở kinh doanh, Spa, Kênh online', detail: 'Kết hợp kiểm tra hồ sơ PIF, đối chiếu công thức thực tế với Phiếu công bố và lấy mẫu kiểm nghiệm chỉ tiêu an toàn.', links: [] },
+      { id: 'mh3', topic: 'mp_hau_kiem', code: 'Thu hồi MP', date: '2026', tag: 'Khẩn', title: 'Quy trình đình chỉ lưu hành, thu hồi và tiêu hủy mỹ phẩm vi phạm', summary: 'Ngừng kinh doanh ngay khi có thông báo, biệt trữ hàng tồn, thu hồi từ các đại lý và gửi báo cáo kết quả thu hồi đúng thời hạn.', target: 'Cơ sở công bố, Phân phối, Bán lẻ', detail: 'Việc tiêu hủy mỹ phẩm vi phạm phải lập Hội đồng hủy, có biên bản xác nhận và đảm bảo quy định bảo vệ môi trường.', links: [] },
+      { id: 'mh4', topic: 'mp_hau_kiem', code: 'Quảng cáo', date: '2026', tag: 'Tuân thủ', title: 'Kiểm soát nội dung quảng cáo mỹ phẩm trên mạng xã hội & ấn phẩm', summary: 'Nội dung quảng cáo phải được xác nhận trước khi phát hành, không sử dụng hình ảnh bác sĩ/nhân viên y tế hoặc thư cảm ơn để gây hiểu nhầm.', target: 'Tổ chức quảng cáo, Kinh doanh mỹ phẩm', detail: 'Phạt 20–40 triệu đồng đối với hành vi quảng cáo mỹ phẩm có nội dung gây hiểu nhầm sản phẩm đó là thuốc.', links: [] },
 
       // --- BÁO CÁO: Định kỳ ---
-      { id: 'bd1', topic: 'bc_dinh_ky', code: 'PL IX - TT 18/2026', date: 'Trước 15/01', tag: 'Hằng năm', title: 'Báo cáo xuất, nhập, tồn kho, sử dụng thuốc KSĐB (cơ sở không thương mại)', summary: 'Cơ sở KBCB, cai nghiện, tiêm chủng tổng hợp số liệu XNT thuốc gây nghiện, hướng thần, tiền chất, phóng xạ, phối hợp tiền chất.', target: 'CSKBCB, Cơ sở dược không thương mại', detail: 'Thực hiện theo Điều 7 khoản 1 Thông tư 18/2026/TT-BYT; nộp trước ngày 15/01 hằng năm (trực tuyến khi triển khai phần mềm).' },
-      { id: 'bd2', topic: 'bc_dinh_ky', code: 'PL X - TT 18/2026', date: 'Trước 15/02', tag: 'Hằng năm', title: 'Báo cáo tổng hợp tình hình sử dụng thuốc KSĐB toàn địa bàn', summary: 'Tổng hợp số liệu báo cáo Phụ lục IX của các cơ sở trên địa bàn gửi tuyến trên trước ngày 15/02 hằng năm.', target: 'Đơn vị tổng hợp quản lý dược', detail: 'Áp dụng mẫu Phụ lục X Thông tư 18/2026/TT-BYT, nêu rõ số lượng tồn đầu kỳ, nhập, xuất, hao hụt (kèm lý do) và tồn cuối kỳ.' },
-      { id: 'bd3', topic: 'bc_dinh_ky', code: 'PL XIII - TT 18/2026', date: 'Trước 31/01', tag: 'Hằng năm', title: 'Báo cáo tình hình sản xuất và cung cấp thuốc phóng xạ', summary: 'Cơ sở KBCB được phép sản xuất/pha chế và cung cấp thuốc phóng xạ cho cơ sở khác báo cáo sản lượng năm trước.', target: 'CSKBCB sản xuất, pha chế thuốc phóng xạ', detail: 'Ghi rõ công suất máy, số lượng sản xuất, sử dụng nội bộ và số lượng cung cấp cho từng cơ sở tiếp nhận.' },
-      { id: 'bd4', topic: 'bc_dinh_ky', code: 'BM10a / BM10b', date: 'Ngày 10 quý sau', tag: 'Theo quý', title: 'Báo cáo tình hình sử dụng & thực hiện kết quả đấu thầu tập trung', summary: 'Tổng hợp số lượng phân bổ, đã mua, đã sử dụng lũy kế và đề xuất điều tiết thuốc đấu thầu tập trung (TT 40/2025).', target: 'Cơ sở y tế công lập', detail: 'Cơ sở y tế nộp BM10a định kỳ quý để theo dõi tiến độ sử dụng và kịp thời điều tiết tránh thiếu hoặc thừa thuốc.' },
-      { id: 'bd5', topic: 'bc_dinh_ky', code: 'Đ5 - TT 16/2026', date: 'Cuối năm', tag: 'Hằng năm', title: 'Báo cáo tổng kết Chương trình hỗ trợ thuốc miễn phí', summary: 'Tổng hợp số lượng bệnh nhân, lượng thuốc miễn phí tiếp nhận, cấp phát và tồn kho trong báo cáo tổng kết năm.', target: 'CSKBCB triển khai chương trình', detail: 'Lưu trữ hồ sơ điện tử hoặc giấy theo thời hạn quy định tại Thông tư 33/2025/TT-BYT.' },
-      { id: 'bd6', topic: 'bc_dinh_ky', code: 'Mẫu 07 - TT 30/2025', date: 'Hằng tháng', tag: 'Tháng', title: 'Báo cáo kết quả lấy mẫu kiểm tra chất lượng thuốc', summary: 'Cơ sở kiểm nghiệm báo cáo danh sách mẫu thuốc đã lấy, kết quả kiểm nghiệm đạt/không đạt định kỳ hằng tháng.', target: 'Cơ sở kiểm nghiệm thuốc', detail: 'Cập nhật đồng bộ lên hệ thống dữ liệu kiểm tra chất lượng thuốc.' },
-      { id: 'bd7', topic: 'bc_dinh_ky', code: 'Báo cáo MP', date: '15/06 & 15/12', tag: '6 tháng/Năm', title: 'Báo cáo tình hình sản xuất, công bố & hậu kiểm mỹ phẩm', summary: 'Tổng hợp số lượng sản phẩm công bố, sản lượng sản xuất, kết quả kiểm tra chất lượng và thu hồi mỹ phẩm.', target: 'Cơ sở SX mỹ phẩm, Đơn vị hậu kiểm', detail: 'Gửi định kỳ 6 tháng (trước 15/06) và cả năm (trước 15/12).' },
-
-      // --- BÁO CÁO: Đột xuất & Theo sự kiện ---
-      { id: 'bx1', topic: 'bc_dot_xuat', code: 'PL XI - TT 18/2026', date: 'Trong 48 giờ', tag: 'Khẩn 48h', title: 'Báo cáo đột xuất thất thoát, nhầm lẫn thuốc kiểm soát đặc biệt', summary: 'Lập văn bản báo cáo ngay trong vòng 48 giờ kể từ khi phát hiện nhầm lẫn, thất thoát thuốc GN, HT, TC, phóng xạ hoặc nguyên liệu.', target: 'Toàn bộ cơ sở có thuốc KSĐB', detail: 'Nêu rõ tên thuốc, số lượng thất thoát/nhầm lẫn, nguyên nhân và biện pháp xử lý khắc phục bước đầu.' },
-      { id: 'bx2', topic: 'bc_dot_xuat', code: 'Đ7.3g - TT 30/2025', date: 'Trong 24 giờ', tag: 'Khẩn 24h', title: 'Thông báo mẫu thuốc, nguyên liệu không đạt tiêu chuẩn chất lượng', summary: 'Trong 24 giờ từ khi ban hành phiếu kiểm nghiệm không đạt, cơ sở kiểm nghiệm phải gửi công văn kèm bản scan phiếu kiểm nghiệm.', target: 'Cơ sở kiểm nghiệm thuốc', detail: 'Làm căn cứ để tiến hành niêm phong trong 24 giờ và ra văn bản xử lý, thu hồi trong 48 giờ.' },
-      { id: 'bx3', topic: 'bc_dot_xuat', code: 'Mẫu 05 - TT 30/2025', date: '01 hoặc 03 NLV', tag: 'Thu hồi', title: 'Báo cáo kết quả thu hồi thuốc vi phạm chất lượng', summary: 'Nộp trong 01 ngày làm việc (Mức độ 1) hoặc 03 ngày làm việc (Mức độ 2, 3) kể từ ngày hoàn thành thu hồi.', target: 'Cơ sở SX, NK, Phân phối đầu mối', detail: 'Kèm danh sách cơ sở đã mua, biên bản thu hồi (Mẫu 04), báo cáo tự đánh giá hiệu quả và kết quả điều tra nguyên nhân.' },
-      { id: 'bx4', topic: 'bc_dot_xuat', code: 'Mẫu 06 - TT 30/2025', date: 'Trước ≥ 07 NLV', tag: 'Hủy vắc xin', title: 'Thông báo kế hoạch hủy vắc xin & Báo cáo biên bản hủy thuốc', summary: 'Gửi kế hoạch hủy vắc xin trước tối thiểu 07 ngày làm việc để giám sát; gửi báo cáo kèm biên bản hủy thuốc (Mẫu 06) sau khi hủy.', target: 'CSKBCB, Cơ sở kinh doanh dược', detail: 'Áp dụng cho thuốc thu hồi mức 1–3 không khắc phục được, thuốc giả, thuốc nhập lậu và toàn bộ trường hợp hủy vắc xin.' },
-      { id: 'bx5', topic: 'bc_dot_xuat', code: 'Mẫu 02, 03, 04', date: '15 ngày / 07 NLV', tag: 'Nhân sự', title: 'Thông báo thay đổi người hành nghề dược & nhà thuốc trong chuỗi', summary: 'Gửi Mẫu 02 trong 15 ngày khi đổi nhân sự có CCHND; gửi Mẫu 03, 04 trước tối thiểu 07 ngày làm việc khi thay đổi chuỗi nhà thuốc.', target: 'Cơ sở kinh doanh dược, Chuỗi', detail: 'Thực hiện trực tiếp, qua bưu chính hoặc nộp trực tuyến theo Thông tư 31/2025/TT-BYT.' },
-      { id: 'bx6', topic: 'bc_dot_xuat', code: 'Mẫu 07, 08 - TT 31', date: '02–03 NLV', tag: 'Giới thiệu', title: 'Báo cáo cấp/thu hồi Thẻ NGT & Thông báo hội thảo giới thiệu thuốc', summary: 'Báo cáo cấp/thu hồi thẻ NGT chậm nhất 03 NLV (Mẫu 07, 08); thông báo hội thảo giới thiệu thuốc trước tối thiểu 02 NLV.', target: 'Cơ sở kinh doanh dược, VPĐD', detail: 'Kèm chương trình hội thảo, nội dung bài báo cáo, thành phần tham dự, thời gian và địa điểm tổ chức.' },
-
-      // --- VĂN BẢN: Luật & Nghị định ---
-      { id: 'vl1', topic: 'vb_luat_nd', code: '208/2026/VBHN', date: '23/12/2026', tag: 'Luật', title: 'Luật Dược (Văn bản hợp nhất số 208/2026/VBHN-LQ-VPQH)', summary: 'Hợp nhất Luật Dược 2016 đến Luật 44/2024 và Luật 54/2026/QH16 (hiệu lực 01/03/2027).', target: 'Toàn ngành Dược', detail: 'Bao phủ hành nghề, kinh doanh dược, chuỗi nhà thuốc, thương mại điện tử, đăng ký lưu hành, thu hồi, dược liệu và quản lý giá thuốc.' },
-      { id: 'vl2', topic: 'vb_luat_nd', code: '60/2026/QH16', date: '21/11/2026', tag: 'Luật', title: 'Luật Đấu thầu năm 2026', summary: 'Quy định quyền tự chủ mua sắm, lựa chọn nhà thầu cung cấp thuốc, hóa chất, thiết bị y tế và mua sắm trực tuyến.', target: 'Cơ sở y tế công lập', detail: 'Cập nhật nhiều cơ chế linh hoạt nhằm giải quyết dứt điểm vướng mắc trong đấu thầu thuốc tại bệnh viện công.' },
-      { id: 'vl3', topic: 'vb_luat_nd', code: '36/2026/VBHN', date: '23/09/2026', tag: 'Nghị định', title: 'Văn bản hợp nhất Nghị định hướng dẫn thi hành Luật Đấu thầu', summary: 'Hợp nhất NĐ 214/2025 và các Nghị định sửa đổi đến NĐ 349/2026 về lựa chọn nhà thầu.', target: 'Cơ sở y tế công lập', detail: 'Quy định chi tiết chào giá trực tuyến, mua sắm tập trung và quản lý hợp đồng cung ứng.' },
-      { id: 'vl4', topic: 'vb_luat_nd', code: '90/2026/NĐ-CP', date: '30/03/2026', tag: 'Xử phạt', title: 'Nghị định quy định xử phạt vi phạm hành chính trong lĩnh vực y tế', summary: 'Thay thế NĐ 117/2020/NĐ-CP, cập nhật đầy đủ hành vi và mức phạt trong lĩnh vực dược, mỹ phẩm, thiết bị y tế và KBCB.', target: 'Tổ chức, cá nhân hoạt động y dược', detail: 'Bổ sung chế tài chặt chẽ đối với vi phạm quản lý thuốc KSĐB, chuỗi nhà thuốc, bán thuốc TMĐT, thu hồi và mỹ phẩm.' },
-      { id: 'vl5', topic: 'vb_luat_nd', code: '163/2025/NĐ-CP', date: '29/06/2025', tag: 'Nghị định', title: 'Nghị định quy định chi tiết và biện pháp thi hành Luật Dược', summary: 'Thay thế NĐ 54/2017 và NĐ 155/2018 về CCHND, kinh doanh dược, xuất nhập khẩu, thuốc KSĐB và quản lý giá thuốc.', target: 'Toàn bộ cơ sở dược', detail: 'Văn bản xương sống hướng dẫn chi tiết thi hành Luật sửa đổi, bổ sung Luật Dược 44/2024/QH15.' },
-      { id: 'vl6', topic: 'vb_luat_nd', code: '93/2016/NĐ-CP', date: '01/07/2016', tag: 'Mỹ phẩm', title: 'Nghị định quy định về điều kiện sản xuất mỹ phẩm', summary: 'Quy định hồ sơ, trình tự cấp GCN đủ điều kiện sản xuất mỹ phẩm và nguyên tắc CGMP-ASEAN.', target: 'Cơ sở sản xuất mỹ phẩm', detail: 'Căn cứ đánh giá điều kiện nhân sự, nhà xưởng, hệ thống quản lý chất lượng của các cơ sở sản xuất mỹ phẩm.' },
-
-      // --- VĂN BẢN: Thông tư chuyên ngành ---
-      { id: 'vt1', topic: 'vb_thong_tu', code: '65/2026/TT-BYT', date: '25/12/2026', tag: 'Mới nhất', title: 'Tiêu chuẩn chế biến dược liệu, bào chế thuốc cổ truyền trong CSKBCB', summary: 'Quy định tiêu chuẩn và công bố đáp ứng tiêu chuẩn chế biến dược liệu, bào chế thuốc cổ truyền dạng truyền thống/hiện đại.', target: 'CSKBCB Y học cổ truyền', detail: 'Ban hành 3 phụ lục tiêu chuẩn kỹ thuật áp dụng cho cơ sở khám bệnh, chữa bệnh bằng y học cổ truyền.' },
-      { id: 'vt2', topic: 'vb_thong_tu', code: '63/2026/TT-BYT', date: '24/12/2026', tag: 'Mới nhất', title: 'Thực hành tốt nuôi trồng, thu hái dược liệu & khai thác tự nhiên (GACP)', summary: 'Ban hành GACP Việt Nam và công bố GACP-WHO; lộ trình bắt buộc áp dụng chậm nhất đến 01/01/2030.', target: 'Cơ sở nuôi trồng, khai thác dược liệu', detail: 'Hướng dẫn quy trình đánh giá đáp ứng GACP và chuẩn hóa vùng trồng dược liệu.' },
-      { id: 'vt3', topic: 'vb_thong_tu', code: '56/2026/TT-BYT', date: '30/11/2026', tag: 'HL 15/01/2027', title: 'Danh mục 279 thuốc sản xuất trong nước đạt tiêu chuẩn EU-GMP', summary: 'Thay thế TT 03/2024; ban hành danh mục 279 thuốc có ít nhất 03 hãng trong nước sản xuất đạt EU-GMP hoặc tương đương.', target: 'Cơ sở y tế công lập', detail: 'Cơ sở pháp lý quan trọng khi xây dựng kế hoạch lựa chọn nhà thầu thuốc từ ngày 15/01/2027.' },
-      { id: 'vt4', topic: 'vb_thong_tu', code: '32/2026/TT-BYT', date: '29/07/2026', tag: 'Đăng ký', title: 'Quy định việc đăng ký lưu hành thuốc, nguyên liệu làm thuốc', summary: 'Quy định dữ liệu lâm sàng, hồ sơ ACTD/ICH-CTD, phân loại thuốc không kê đơn và cảnh giác dược sau cấp phép.', target: 'Cơ sở đăng ký, sản xuất thuốc', detail: 'Không điều chỉnh thuốc cổ truyền, dược liệu (áp dụng riêng theo TT 29/2025/TT-BYT).' },
-      { id: 'vt5', topic: 'vb_thong_tu', code: '18/2026/TT-BYT', date: '01/06/2026', tag: 'KSĐB', title: 'Quy định chi tiết về thuốc và nguyên liệu phải kiểm soát đặc biệt', summary: 'Thay thế TT 20/2017 & TT 27/2024; ban hành 19 Phụ lục danh mục, sổ sách và chế độ báo cáo thuốc KSĐB.', target: 'CSKBCB, Cơ sở kinh doanh dược', detail: 'Etomidate và Carisoprodol áp dụng sớm từ 01/06/2026; các nội dung khác có hiệu lực từ 16/07/2026.' },
-      { id: 'vt6', topic: 'vb_thong_tu', code: '16/2026/TT-BYT', date: '25/05/2026', tag: 'Hỗ trợ thuốc', title: 'Thực hiện chương trình hỗ trợ thuốc miễn phí cho cơ sở KBCB', summary: 'Thay thế TT 31/2018; có hiệu lực từ 10/07/2026 với mẫu Thỏa thuận PL 01 và Phiếu tự nguyện PL 02.', target: 'CSKBCB, Doanh nghiệp dược', detail: 'Tăng tính minh bạch, công khai thông tin chương trình và bảo vệ quyền lợi người bệnh.' },
-      { id: 'vt7', topic: 'vb_thong_tu', code: '55/2025/TT-BYT', date: '31/12/2025', tag: 'Kê đơn YHCT', title: 'Kê đơn thuốc cổ truyền, thuốc dược liệu & kê đơn kết hợp', summary: 'Quy định nguyên tắc kê đơn nội trú, ban ngày và ngoại trú thuốc cổ truyền kết hợp thuốc hóa dược.', target: 'CSKBCB', detail: 'Thay thế TT 44/2018/TT-BYT.' },
-      { id: 'vt8', topic: 'vb_thong_tu', code: '40/2025/TT-BYT', date: '25/10/2025', tag: 'Đấu thầu', title: 'Quy định về đấu thầu thuốc tại cơ sở y tế công lập', summary: 'Phân chia gói thầu, nhóm thuốc, mua sắm tập trung và điều tiết thuốc.', target: 'Cơ sở y tế công lập', detail: 'Hướng dẫn đầy đủ quy trình lựa chọn nhà thầu cung cấp thuốc hóa dược, sinh phẩm, vắc xin và dược liệu.' },
-      { id: 'vt9', topic: 'vb_thong_tu', code: '31/2025/TT-BYT', date: '01/07/2025', tag: 'Kinh doanh', title: 'Quy định chi tiết CCHND, Chuỗi nhà thuốc, Kệ thuốc & NGT', summary: 'Thay thế TT 07/2018; ban hành 08 biểu mẫu cùng danh mục kệ thuốc (PL II) và thuốc hạn chế bán lẻ (PL III).', target: 'Cơ sở kinh doanh dược', detail: 'Quy định rõ thời hạn 15 ngày (CCHND), 07 NLV (Chuỗi), 03 NLV (Thẻ NGT) và 02 NLV (Hội thảo).' },
-      { id: 'vt10', topic: 'vb_thong_tu', code: '30/2025/TT-BYT', date: '01/07/2025', tag: 'Chất lượng', title: 'Áp dụng tiêu chuẩn chất lượng, kiểm nghiệm & thu hồi thuốc', summary: 'Thay thế TT 11/2018; quy định chi tiết quy trình lấy mẫu, kiểm nghiệm xuất xưởng vắc xin, thu hồi và hủy thuốc.', target: 'Cơ sở dược, Kiểm nghiệm', detail: 'Rút ngắn thời gian phản ứng xử lý mẫu không đạt chuẩn trong 24h–48h.' },
-      { id: 'vt11', topic: 'vb_thong_tu', code: '26/2025/TT-BYT', date: '30/06/2025', tag: 'Kê đơn', title: 'Đơn thuốc và việc kê đơn thuốc hóa dược, sinh phẩm ngoại trú', summary: 'Ban hành 3 mẫu đơn thuốc (Thường, Gây nghiện N, Hướng thần H) và quy định kê đơn điện tử.', target: 'CSKBCB, Nhà thuốc', detail: 'Áp dụng thống nhất trên toàn quốc đối với điều trị ngoại trú.' },
-
-      // --- VĂN BẢN: Quyết định & Sổ tay ---
-      { id: 'vq1', topic: 'vb_quyet_dinh', code: '3235/QĐ-BYT', date: '01/11/2024', tag: 'Danh mục cấm', title: 'Công bố Danh mục thuốc, dược chất bị cấm sử dụng trong một số ngành', summary: 'Hiệu lực từ 30/01/2025 và tiếp tục áp dụng theo Thông tư 18/2026/TT-BYT.', target: 'Cơ sở kinh doanh dược', detail: 'Liệt kê chi tiết các hoạt chất bị cấm dùng sai mục đích ngoài y tế.' },
-      { id: 'vq2', topic: 'vb_quyet_dinh', code: '14/2024/TT-BYT', date: '06/09/2024', tag: 'Chế biến', title: 'Hướng dẫn phương pháp chế biến dược liệu và vị thuốc cổ truyền', summary: 'Thay thế TT 30/2017; ban hành phương pháp chung (PL I) và phương pháp chế biến cụ thể từng vị thuốc (PL II).', target: 'CSKBCB YHCT, Cơ sở dược liệu', detail: 'Căn cứ xây dựng quy trình sơ chế và phức chế dược liệu đạt chuẩn.' },
-      { id: 'vq3', topic: 'vb_quyet_dinh', code: '13/2024/TT-BYT', date: '26/08/2024', tag: 'Dược liệu độc', title: 'Ban hành Danh mục dược liệu độc làm thuốc', summary: 'Thay thế TT 42/2017; phân loại dược liệu độc nguồn gốc thực vật (PL I), động vật (PL II) và khoáng vật (PL III).', target: 'CSKBCB YHCT, Cơ sở dược liệu', detail: 'Các vị thuốc đánh dấu (*) bắt buộc chế biến đúng phương pháp trước khi sử dụng.' },
-      { id: 'vq4', topic: 'vb_quyet_dinh', code: '16/2022/TT-BYT', date: '30/12/2022', tag: 'Quý hiếm', title: 'Danh mục loài, chủng loại dược liệu quý, hiếm và đặc hữu phải kiểm soát', summary: 'Quy định quản lý và kiểm soát xuất khẩu đối với các loài dược liệu quý hiếm, đặc hữu kèm Mã HS.', target: 'Cơ sở dược liệu, Xuất khẩu', detail: 'Hài hòa với quy định bảo vệ thực vật/động vật rừng nguy cấp và Công ước CITES.' },
-      { id: 'vq5', topic: 'vb_quyet_dinh', code: '696/QĐ-QLD', date: '01/12/2021', tag: 'Sổ tay GPP', title: 'Sổ tay thực hành tại cơ sở bán lẻ thuốc', summary: 'Tài liệu hướng dẫn thực hành nghề nghiệp chuẩn mực cho dược sĩ tại nhà thuốc và quầy thuốc.', target: 'Cơ sở bán lẻ thuốc', detail: 'Gồm hướng dẫn quy trình thao tác chuẩn (SOP), quản lý đơn thuốc và tư vấn sử dụng thuốc.' }
-    ];
-
-    // =========================================================================
-    // 3. INTERACTIVE REPORT TRACKER & NQ57 DATA (LOCALSTORAGE)
-    // =========================================================================
-    const LS_TRACKER = 'ql_dmp_tracker_v3';
-    const LS_NQ57 = 'ql_dmp_nq57_v3';
-
-    const DEFAULT_TRACKER = [
-      { id: 't1', unit: 'Bệnh viện Đa khoa A', code: 'PL09-TT18', report: 'Báo cáo XNT thuốc KSĐB năm 2026', deadline: '15/01/2027', status: 'wait_receive', note: 'Đã gửi bản điện tử' },
-      { id: 't2', unit: 'Bệnh viện Chuyên khoa B', code: 'PL09-TT18', report: 'Báo cáo XNT thuốc KSĐB năm 2026', deadline: '15/01/2027', status: 'waiting', note: 'Chưa nộp' },
-      { id: 't3', unit: 'Trung tâm Y tế khu vực 1', code: 'BM10a-TT40', report: 'Sử dụng thuốc đấu thầu tập trung Q4', deadline: '10/01/2027', status: 'processing', note: 'Đang tổng hợp số liệu' },
-      { id: 't4', unit: 'Trung tâm Kiểm nghiệm', code: 'M07-TT30', report: 'Kết quả lấy mẫu kiểm nghiệm tháng 12', deadline: '31/12/2026', status: 'wait_receive', note: 'Chờ tiếp nhận' },
-      { id: 't5', unit: 'Chuỗi Nhà thuốc C', code: 'M02-TT31', report: 'Cập nhật danh sách CCHND quý IV', deadline: '30/12/2026', status: 'done', note: 'Đã tiếp nhận hợp lệ' },
-      { id: 't6', unit: 'Cơ sở SX Mỹ phẩm D', code: 'BC-QLMP', report: 'Báo cáo sản xuất & công bố mỹ phẩm 2026', deadline: '15/12/2026', status: 'waiting', note: 'Quá hạn, cần đôn đốc' },
-      { id: 't7', unit: 'Phòng khám Đa khoa E', code: 'PL09-TT18', report: 'Báo cáo XNT thuốc KSĐB năm 2026', deadline: '15/01/2027', status: 'done', note: 'Đã tiếp nhận hợp lệ' },
-      { id: 't8', unit: 'Công ty Dược phẩm F', code: 'M05-TT30', report: 'Báo cáo kết quả thu hồi lô thuốc vi phạm', deadline: '28/12/2026', status: 'rejected', note: 'Thiếu biên bản Mẫu 04' }
-    ];
-
-    const NQ57_STEPS = [
-      { id: 'n1', step: '1. Xây dựng kiến trúc', desc: 'Mô tả lớp dữ liệu gốc, danh mục dùng chung & thiết kế kỹ thuật CSDL' },
-      { id: 'n2', step: '2. Thể chế hóa kiến trúc', desc: 'Ban hành SOP, SLA, quy định tạo lập, thu thập & bảo đảm chất lượng dữ liệu' },
-      { id: 'n3', step: '3. Xây dựng phần mềm / tích hợp', desc: 'Phát triển, kiểm thử chức năng, ATTT, nghiệm thu & quy chế vận hành' },
-      { id: 'n4', step: '4. Bảo đảm hạ tầng & ATTT', desc: 'Hồ sơ cấp độ ATTT, cơ chế mã hóa, sao lưu, phục hồi & giám sát an ninh mạng' },
-      { id: 'n5', step: '5. Tạo lập & chuẩn hóa dữ liệu', desc: 'Kế hoạch làm sạch dữ liệu lịch sử & tổng số bản ghi đã tạo lập/chuẩn hóa' },
-      { id: 'n6', step: '6. Kết nối, chia sẻ dữ liệu', desc: 'Thiết lập API kết nối CSDL tổng hợp quốc gia & đối soát CSDL dân cư' },
-      { id: 'n7', step: '7. Khai thác sử dụng dữ liệu', desc: 'Phát triển báo cáo BI, phục vụ điều hành & tái sử dụng dữ liệu TTHC' }
-    ];
-
-    let trackerList = [];
-    let nq57Data = {};
-
-    function loadData() {
-      try { trackerList = JSON.parse(localStorage.getItem(LS_TRACKER)) || JSON.parse(JSON.stringify(DEFAULT_TRACKER)); }
-      catch { trackerList = JSON.parse(JSON.stringify(DEFAULT_TRACKER)); }
-      try { nq57Data = JSON.parse(localStorage.getItem(LS_NQ57)) || {}; }
-      catch { nq57Data = {}; }
-    }
-    function saveTracker() { try { localStorage.setItem(LS_TRACKER, JSON.stringify(trackerList)); } catch {} }
-    function saveNQ57Store() { try { localStorage.setItem(LS_NQ57, JSON.stringify(nq57Data)); } catch {} }
-
-    // =========================================================================
-    // 4. APPLICATION STATE
-    // =========================================================================
-    const state = {
-      activeTab: 'duoc',
-      activeTopic: 'd_hanh_nghe',
-      mobileStage: 'topics', // 'topics' | 'items' (on mobile: select tab -> see topics -> tap topic -> see items)
-      expandedItems: {},     // { itemId: true }
-      showAllTopic: {},      // { topicId: true } (default shows 5 latest items)
-      searchQuery: '',
-      trackerFilter: 'all',
-      nq57Db: 'CSDL Hành nghề & Kinh doanh dược'
-    };
-
-    // =========================================================================
-    // 5. CORE NAVIGATION HANDLERS
-    // =========================================================================
-    function selectTab(tabId) {
-      const tabObj = TABS.find(t => t.id === tabId) || TABS[0];
-      state.activeTab = tabObj.id;
-      state.activeTopic = tabObj.topics[0].id;
-      state.mobileStage = 'topics'; // On mobile, selecting a tab opens its specific topics list cleanly
-      state.searchQuery = '';
-      syncSearchInputs('');
-      render();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function selectTopic(topicId) {
-      state.activeTopic = topicId;
-      state.mobileStage = 'items';
-      render();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function backToTopicsMobile() {
-      state.mobileStage = 'topics';
-      render();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function toggleItemAccordion(itemId) {
-      state.expandedItems[itemId] = !state.expandedItems[itemId];
-      const body = document.getElementById(`acc-${itemId}`);
-      const chev = document.getElementById(`chev-${itemId}`);
-      if (body) body.classList.toggle('is-open', !!state.expandedItems[itemId]);
-      if (chev) chev.classList.toggle('rotate-180', !!state.expandedItems[itemId]);
-    }
-
-    function toggleShowAll(topicId) {
-      state.showAllTopic[topicId] = !state.showAllTopic[topicId];
-      render();
-    }
-
-    function syncSearchInputs(val) {
-      const d = document.getElementById('search-desktop');
-      const m = document.getElementById('search-mobile');
-      if (d && d.value !== val) d.value = val;
-      if (m && m.value !== val) m.value = val;
-    }
-
-    function onSearchInput(val) {
-      state.searchQuery = val;
-      syncSearchInputs(val);
-      renderWorkspace();
-    }
-
-    // =========================================================================
-    // 6. RENDERING ENGINE
-    // =========================================================================
-    function render() {
-      renderTopTabs();
-      renderWorkspace();
-    }
-
-    function renderTopTabs() {
-      const bar = document.getElementById('top-tabs-bar');
-      bar.innerHTML = TABS.map(t => {
-        const isActive = t.id === state.activeTab;
-        return `
-          <button type="button" onclick="selectTab('${t.id}')"
-            class="flex items-center justify-center gap-1.5 rounded-xl px-2 sm:px-4 h-10 sm:h-9.5 text-xs sm:text-[13.5px] font-bold transition-all cursor-pointer ${
-              isActive
-                ? t.activeBg
-                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-            }">
-            ${t.icon}
-            <span class="truncate">${t.label}</span>
-          </button>
-        `;
-      }).join('');
-    }
-
-    function renderWorkspace() {
-      const main = document.getElementById('app-main');
-      const q = state.searchQuery.trim().toLowerCase();
-
-      // If user is typing in global search -> show clean unified directory results
-      if (q) {
-        const matched = ITEMS.filter(i =>
-          i.title.toLowerCase().includes(q) ||
-          i.code.toLowerCase().includes(q) ||
-          i.summary.toLowerCase().includes(q) ||
-          i.detail.toLowerCase().includes(q)
-        );
-        main.innerHTML = `
-          <div class="anim-in space-y-3">
-            <div class="flex items-center justify-between">
-              <h2 class="text-sm font-extrabold text-slate-800">Kết quả tìm kiếm (${matched.length})</h2>
-              <button type="button" onclick="onSearchInput('')" class="text-xs font-bold text-brand-600 hover:underline cursor-pointer">Xóa tìm kiếm</button>
-            </div>
-            <div class="rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100 overflow-hidden shadow-xs">
-              ${matched.length ? matched.map(renderDirectoryRow).join('') : `<div class="py-12 text-center text-xs text-slate-400 font-medium">Không tìm thấy nội dung phù hợp với "${escapeHtml(state.searchQuery)}".</div>`}
-            </div>
-          </div>
-        `;
-        return;
-      }
-
-      const tabObj = TABS.find(t => t.id === state.activeTab) || TABS[0];
-      const activeTopicObj = tabObj.topics.find(tp => tp.id === state.activeTopic) || tabObj.topics[0];
-
-      // Responsive 2-column layout on md+ | Clean 2-step drill-down on mobile (< md)
-      main.innerHTML = `
-        <div class="anim-in grid grid-cols-1 md:grid-cols-[280px_minmax(0,1fr)] lg:grid-cols-[300px_minmax(0,1fr)] gap-4 sm:gap-5 items-start">
-
-          <!-- LEFT PANEL: ĐỀ MỤC RIÊNG CỦA TAB ĐANG CHỌN -->
-          <section class="${state.mobileStage === 'items' ? 'hidden md:block' : 'block'}">
-            <div class="mb-2.5 flex items-center justify-between px-1">
-              <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Đề mục · ${tabObj.label}</span>
-              <span class="text-[11px] font-semibold text-slate-400">${tabObj.topics.length} mục</span>
-            </div>
-            <div class="rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100 overflow-hidden shadow-xs">
-              ${tabObj.topics.map((tp, idx) => {
-                const isSelected = tp.id === activeTopicObj.id;
-                const count = tp.special === 'tracker'
-                  ? trackerList.length
-                  : tp.special === 'nq57'
-                    ? NQ57_STEPS.length
-                    : ITEMS.filter(x => x.topic === tp.id).length;
-
-                return `
-                  <button type="button" onclick="selectTopic('${tp.id}')"
-                    class="group flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors cursor-pointer ${
-                      isSelected
-                        ? 'md:bg-brand-50/80 md:border-l-[3px] md:border-l-brand-600'
-                        : 'hover:bg-slate-50'
-                    }">
-                    <div class="min-w-0 flex-1">
-                      <div class="flex items-center gap-2">
-                        <span class="text-[11px] font-extrabold tabular-nums ${isSelected ? 'text-brand-600' : 'text-slate-400'}">0${idx + 1}</span>
-                        <strong class="text-[13.5px] font-bold leading-snug ${isSelected ? 'text-brand-700' : 'text-slate-800 group-hover:text-brand-600'}">${tp.title}</strong>
-                      </div>
-                      <p class="mt-0.5 pl-6 text-[11.5px] text-slate-500 line-clamp-1">${tp.desc}</p>
-                    </div>
-                    <div class="flex items-center gap-1.5 shrink-0">
-                      <span class="rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${isSelected ? 'bg-brand-100 text-brand-700' : 'bg-slate-100 text-slate-500'}">${count}</span>
-                      <svg class="size-4 text-slate-300 md:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m9 18 6-6-6-6"/></svg>
-                    </div>
-                  </button>
-                `;
-              }).join('')}
-            </div>
-          </section>
-
-          <!-- RIGHT PANEL: DANH MỤC NỘI DUNG RIÊNG CỦA ĐỀ MỤC -->
-          <section class="${state.mobileStage === 'topics' ? 'hidden md:block' : 'block'} min-w-0">
-            <!-- Mobile Back & Quick Topic Switcher -->
-            <div class="md:hidden mb-3 flex items-center justify-between gap-2">
-              <button type="button" onclick="backToTopicsMobile()"
-                class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 shadow-xs active:scale-95 cursor-pointer">
-                <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m15 18-6-6 6-6"/></svg>
-                <span>Đề mục ${tabObj.label}</span>
-              </button>
-              <span class="text-[11px] font-bold text-slate-400 truncate">${activeTopicObj.title}</span>
-            </div>
-
-            ${renderTopicContent(activeTopicObj)}
-          </section>
-        </div>
-      `;
-    }
-
-    // =========================================================================
-    // 7. CONTENT RENDERERS (STANDARD DIRECTORY, TRACKER, NQ57)
-    // =========================================================================
-    function renderTopicContent(topicObj) {
-      if (topicObj.special === 'tracker') return renderTrackerDirectory(topicObj);
-      if (topicObj.special === 'nq57') return renderNQ57Directory(topicObj);
-
-      const all = ITEMS.filter(x => x.topic === topicObj.id);
-      const isExpanded = !!state.showAllTopic[topicObj.id];
-      const shown = isExpanded ? all : all.slice(0, 5);
-
-      return `
-        <div class="space-y-3">
-          <div class="flex flex-wrap items-end justify-between gap-2 px-1">
-            <div>
-              <h1 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">${topicObj.title}</h1>
-              <p class="text-xs text-slate-500 mt-0.5">${topicObj.desc}</p>
-            </div>
-            <span class="text-[11px] font-bold text-slate-400 tabular-nums">Hiển thị ${shown.length}/${all.length}</span>
-          </div>
-
-          <div class="rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100 overflow-hidden shadow-xs">
-            ${shown.map(renderDirectoryRow).join('')}
-          </div>
-
-          ${all.length > 5 ? `
-            <div class="text-center pt-1">
-              <button type="button" onclick="toggleShowAll('${topicObj.id}')"
-                class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-brand-600 hover:bg-brand-50 transition cursor-pointer">
-                ${isExpanded ? 'Thu gọn còn 5 nội dung mới nhất' : `Xem thêm ${all.length - 5} nội dung khác`}
-              </button>
-            </div>
-          ` : ''}
-        </div>
-      `;
-    }
-
-    function renderDirectoryRow(item) {
-      const open = !!state.expandedItems[item.id];
-      return `
-        <div class="transition-colors hover:bg-slate-50/70">
-          <button type="button" onclick="toggleItemAccordion('${item.id}')"
-            class="flex w-full items-start justify-between gap-3 px-4 py-3.5 text-left cursor-pointer">
-            <div class="min-w-0 flex-1">
-              <div class="flex flex-wrap items-center gap-1.5 mb-1">
-                <span class="rounded-md bg-brand-50 px-2 py-0.5 text-[10.5px] font-extrabold text-brand-600">${item.code}</span>
-                <span class="rounded-md bg-slate-100 px-2 py-0.5 text-[10.5px] font-semibold text-slate-600">${item.tag}</span>
-                <span class="text-[11px] text-slate-400 tabular-nums ml-auto sm:ml-0">${item.date}</span>
-              </div>
-              <h3 class="text-[13.5px] font-bold text-slate-900 leading-snug">${item.title}</h3>
-              <p class="mt-1 text-xs text-slate-500 leading-relaxed line-clamp-2">${item.summary}</p>
-            </div>
-            <span id="chev-${item.id}" class="mt-1 grid size-7 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-500 transition-transform duration-200 ${open ? 'rotate-180' : ''}">
-              <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
-            </span>
-          </button>
-
-          <!-- Smooth Expandable Detail -->
-          <div id="acc-${item.id}" class="acc-body ${open ? 'is-open' : ''}">
-            <div class="acc-inner">
-              <div class="mx-4 mb-4 rounded-xl border border-slate-200/80 bg-slate-50/90 p-3.5 text-xs space-y-2">
-                <div class="flex flex-wrap gap-x-5 gap-y-1 text-[11.5px]">
-                  <span><strong class="text-slate-600">Đối tượng:</strong> <span class="text-slate-800">${item.target}</span></span>
-                  <span><strong class="text-slate-600">Mốc / Hiệu lực:</strong> <span class="font-semibold text-brand-700">${item.date}</span></span>
-                </div>
-                <p class="text-slate-700 leading-relaxed">${item.detail}</p>
-                <div class="pt-1 flex justify-end">
-                  <button type="button" onclick="copyTextSummary('${item.id}')" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:border-brand-500 hover:text-brand-600 cursor-pointer">
-                    Sao chép tóm tắt
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    // --- SPECIAL DIRECTORY: TRACKER (BÁO CÁO -> THEO DÕI TIẾN ĐỘ) ---
-    function renderTrackerDirectory(topicObj) {
-      const c = {
-        all: trackerList.length,
-        waiting: trackerList.filter(x => x.status === 'waiting').length,
-        processing: trackerList.filter(x => x.status === 'processing').length,
-        wait_receive: trackerList.filter(x => x.status === 'wait_receive').length,
-        done: trackerList.filter(x => x.status === 'done').length,
-        rejected: trackerList.filter(x => x.status === 'rejected').length
-      };
-      const rows = state.trackerFilter === 'all'
-        ? trackerList
-        : trackerList.filter(x => x.status === state.trackerFilter);
-
-      const badgeMap = {
-        waiting: '<span class="rounded-full bg-amber-100 px-2 py-0.5 text-[10.5px] font-bold text-amber-700">Chờ nộp</span>',
-        processing: '<span class="rounded-full bg-blue-100 px-2 py-0.5 text-[10.5px] font-bold text-brand-700">Đang làm</span>',
-        wait_receive: '<span class="rounded-full bg-teal-100 px-2 py-0.5 text-[10.5px] font-bold text-teal-700">Chờ tiếp nhận</span>',
-        done: '<span class="rounded-full bg-emerald-100 px-2 py-0.5 text-[10.5px] font-bold text-emerald-700">Hoàn thành</span>',
-        rejected: '<span class="rounded-full bg-red-100 px-2 py-0.5 text-[10.5px] font-bold text-red-700">Trả lại</span>'
-      };
-
-      const pills = [
-        { k: 'all', l: 'Tất cả', n: c.all },
-        { k: 'waiting', l: 'Chờ nộp', n: c.waiting },
-        { k: 'wait_receive', l: 'Chờ tiếp nhận', n: c.wait_receive },
-        { k: 'processing', l: 'Đang làm', n: c.processing },
-        { k: 'done', l: 'Hoàn thành', n: c.done },
-        { k: 'rejected', l: 'Trả lại', n: c.rejected }
-      ];
-
-      return `
-        <div class="space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2 px-1">
-            <div>
-              <h1 class="text-base sm:text-lg font-extrabold text-slate-900">${topicObj.title}</h1>
-              <p class="text-xs text-slate-500">Chạm trạng thái để lọc nhanh · Dữ liệu tự lưu trên thiết bị</p>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <button type="button" onclick="exportTrackerCSV()" class="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer">Xuất CSV</button>
-              <button type="button" onclick="resetTracker()" class="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-500 hover:text-red-600 cursor-pointer">Đặt lại</button>
-            </div>
-          </div>
-
-          <!-- Filter Pills -->
-          <div class="flex flex-wrap gap-1.5">
-            ${pills.map(p => `
-              <button type="button" onclick="state.trackerFilter='${p.k}'; renderWorkspace()"
-                class="rounded-xl px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
-                  state.trackerFilter === p.k
-                    ? 'bg-brand-600 text-white shadow-xs'
-                    : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
-                }">
-                ${p.l} <span class="ml-1 opacity-80 tabular-nums">${p.n}</span>
-              </button>
-            `).join('')}
-          </div>
-
-          <!-- Clean Directory List (Optimized for Mobile & Desktop) -->
-          <div class="rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100 overflow-hidden shadow-xs">
-            ${rows.length ? rows.map(r => `
-              <div class="p-3.5 sm:px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/70">
-                <div class="min-w-0 flex-1">
-                  <div class="flex flex-wrap items-center gap-1.5 mb-1">
-                    <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10.5px] font-extrabold text-brand-700">${r.code}</span>
-                    ${badgeMap[r.status]}
-                    <span class="text-[11px] text-slate-400 tabular-nums">Hạn: ${r.deadline}</span>
-                  </div>
-                  <strong class="block text-[13.5px] font-bold text-slate-900">${r.unit}</strong>
-                  <p class="text-xs text-slate-500 mt-0.5">${r.report} · <span class="text-slate-400">${r.note}</span></p>
-                </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                  ${r.status !== 'done' ? `<button type="button" onclick="setTrackerStatus('${r.id}','done')" class="rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-700 cursor-pointer">Tiếp nhận</button>` : ''}
-                  ${r.status !== 'rejected' && r.status !== 'waiting' ? `<button type="button" onclick="setTrackerStatus('${r.id}','rejected')" class="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-[11px] font-bold text-red-600 hover:bg-red-600 hover:text-white cursor-pointer">Trả lại</button>` : ''}
-                </div>
-              </div>
-            `).join('') : `<div class="py-10 text-center text-xs text-slate-400">Không có bản ghi nào trong nhóm trạng thái này.</div>`}
-          </div>
-        </div>
-      `;
-    }
-
-    function setTrackerStatus(id, st) {
-      const item = trackerList.find(x => x.id === id);
-      if (!item) return;
-      item.status = st;
-      item.note = st === 'done' ? 'Đã tiếp nhận' : 'Đã trả lại yêu cầu bổ sung';
-      saveTracker();
-      renderWorkspace();
-      showToast(`Đã cập nhật: ${item.unit}`);
-    }
-
-    function resetTracker() {
-      trackerList = JSON.parse(JSON.stringify(DEFAULT_TRACKER));
-      saveTracker();
-      renderWorkspace();
-      showToast('Đã khôi phục dữ liệu mẫu');
-    }
-
-    function exportTrackerCSV() {
-      const headers = ['Đơn vị', 'Mã biểu', 'Tên báo cáo', 'Hạn nộp', 'Trạng thái', 'Ghi chú'];
-      const lines = trackerList.map(r => [r.unit, r.code, r.report, r.deadline, r.status, r.note].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
-      downloadCSV('Theo_doi_bao_cao.csv', '\uFEFF' + [headers.join(','), ...lines].join('\n'));
-      showToast('Đã xuất tệp CSV danh sách báo cáo');
-    }
-
-    // --- SPECIAL DIRECTORY: NQ57 (BÁO CÁO -> BIỂU MẪU NQ57) ---
-    function renderNQ57Directory(topicObj) {
-      const curDb = state.nq57Db;
-      const saved = nq57Data[curDb] || {};
-      const avg = Math.round(NQ57_STEPS.reduce((a, s) => a + (Number(saved[s.id]?.pct) || 0), 0) / NQ57_STEPS.length);
-
-      return `
-        <div class="space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2 px-1">
-            <div>
-              <h1 class="text-base sm:text-lg font-extrabold text-slate-900">${topicObj.title}</h1>
-              <p class="text-xs text-slate-500">Ô màu vàng để nhập trực tiếp · Tiến độ TB: <strong id="nq-avg-lbl" class="text-brand-600 tabular-nums">${avg}%</strong></p>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <button type="button" onclick="saveNQ57Inputs()" class="rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 cursor-pointer">Lưu lại</button>
-              <button type="button" onclick="exportNQ57CSV()" class="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer">Xuất CSV</button>
-            </div>
-          </div>
-
-          <div class="rounded-xl border border-slate-200 bg-white p-3">
-            <select onchange="state.nq57Db=this.value; renderWorkspace()" class="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-brand-700 outline-none focus:border-brand-600">
-              <option value="CSDL Hành nghề & Kinh doanh dược" ${curDb === 'CSDL Hành nghề & Kinh doanh dược' ? 'selected' : ''}>CSDL Hành nghề &amp; Kinh doanh dược</option>
-              <option value="CSDL Công bố sản phẩm mỹ phẩm" ${curDb === 'CSDL Công bố sản phẩm mỹ phẩm' ? 'selected' : ''}>CSDL Công bố sản phẩm mỹ phẩm</option>
-              <option value="CSDL Đấu thầu & Cung ứng thuốc" ${curDb === 'CSDL Đấu thầu & Cung ứng thuốc' ? 'selected' : ''}>CSDL Đấu thầu &amp; Cung ứng thuốc</option>
-            </select>
-          </div>
-
-          <!-- Responsive Card-List for 7 NQ57 Steps (Zero awkward horizontal scrolling on mobile!) -->
-          <div class="space-y-2.5">
-            ${NQ57_STEPS.map(st => {
-              const d = saved[st.id] || { res: '', pct: '', note: '' };
-              return `
-                <div class="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs space-y-2.5">
-                  <div>
-                    <strong class="text-[13px] font-extrabold text-brand-700">${st.step}</strong>
-                    <p class="text-xs text-slate-500 mt-0.5">${st.desc}</p>
-                  </div>
-                  <div class="grid grid-cols-1 sm:grid-cols-[120px_110px_1fr] gap-2">
-                    <select data-nq="${st.id}" data-f="res" class="nq-yellow h-9 rounded-lg border border-slate-300 px-2.5 text-xs font-bold outline-none">
-                      <option value="">Kết quả...</option>
-                      <option value="Có" ${d.res === 'Có' ? 'selected' : ''}>Có</option>
-                      <option value="Không" ${d.res === 'Không' ? 'selected' : ''}>Không</option>
-                    </select>
-                    <input type="number" min="0" max="100" data-nq="${st.id}" data-f="pct" oninput="updateNQAvg()" value="${d.pct || ''}" placeholder="% hoàn thành"
-                           class="nq-yellow h-9 rounded-lg border border-slate-300 px-2.5 text-right text-xs font-extrabold text-brand-700 outline-none" />
-                    <input type="text" data-nq="${st.id}" data-f="note" value="${escapeHtml(d.note || '')}" placeholder="Tồn tại / Giải pháp..."
-                           class="nq-yellow h-9 rounded-lg border border-slate-300 px-3 text-xs outline-none" />
-                  </div>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        </div>
-      `;
-    }
-
-    function updateNQAvg() {
-      const inputs = Array.from(document.querySelectorAll('[data-f="pct"]'));
-      const avg = Math.round(inputs.reduce((a, i) => a + (Number(i.value) || 0), 0) / NQ57_STEPS.length);
-      const lbl = document.getElementById('nq-avg-lbl');
-      if (lbl) lbl.textContent = `${avg}%`;
-    }
-
-    function saveNQ57Inputs() {
-      const obj = {};
-      NQ57_STEPS.forEach(st => {
-        obj[st.id] = {
-          res: document.querySelector(`[data-nq="${st.id}"][data-f="res"]`)?.value || '',
-          pct: document.querySelector(`[data-nq="${st.id}"][data-f="pct"]`)?.value || '',
-          note: document.querySelector(`[data-nq="${st.id}"][data-f="note"]`)?.value || ''
-        };
-      });
-      nq57Data[state.nq57Db] = obj;
-      saveNQ57Store();
-      showToast('Đã lưu tiến độ biểu mẫu NQ57');
-    }
-
-    function exportNQ57CSV() {
-      saveNQ57Inputs();
-      const saved = nq57Data[state.nq57Db] || {};
-      const headers = ['Bước', 'Mô tả', 'Kết quả', 'Tỷ lệ %', 'Tồn tại / Giải pháp'];
-      const rows = NQ57_STEPS.map(st => {
-        const d = saved[st.id] || {};
-        return [st.step, st.desc, d.res || '', d.pct || '0', d.note || ''].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',');
-      });
-      downloadCSV('Bieu_mau_NQ57.csv', '\uFEFF' + [headers.join(','), ...rows].join('\n'));
-      showToast('Đã xuất tệp CSV Biểu mẫu NQ57');
-    }
-
-    // =========================================================================
-    // 8. UTILITIES (COPY, CSV, ESCAPE, TOAST)
-    // =========================================================================
-    function copyTextSummary(itemId) {
-      const item = ITEMS.find(x => x.id === itemId);
-      if (!item) return;
-      const text = `[${item.code}] ${item.title}\n- Mốc/Hiệu lực: ${item.date}\n- Đối tượng: ${item.target}\n- Tóm tắt: ${item.summary}\n- Chi tiết: ${item.detail}`;
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand('copy'); showToast('Đã sao chép nội dung'); }
-      catch { showToast('Không thể sao chép tự động'); }
-      ta.remove();
-    }
-
-    function downloadCSV(filename, content) {
-      const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = filename;
-      a.click();
-    }
-
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
-    }
-
-    function showToast(msg) {
-      const box = document.getElementById('toast-box');
-      const el = document.createElement('div');
-      el.className = 'anim-in pointer-events-auto rounded-xl bg-slate-900 text-white px-4 py-2.5 text-xs font-semibold shadow-lg text-center sm:text-left';
-      el.textContent = msg;
-      box.appendChild(el);
-      setTimeout(() => {
-        el.style.opacity = '0';
-        el.style.transition = 'opacity 0.2s';
-        setTimeout(() => el.remove(), 220);
-      }, 2400);
-    }
-
-    // =========================================================================
-    // 9. INIT & KEYBOARD SHORTCUTS
-    // =========================================================================
-    document.addEventListener('DOMContentLoaded', () => {
-      loadData();
-      render();
-      document.addEventListener('keydown', e => {
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-          e.preventDefault();
-          const inp = window.innerWidth >= 640 ? document.getElementById('search-desktop') : document.getElementById('search-mobile');
-          if (inp) inp.focus();
-        }
-      });
-    });
-  </script>
-</body>
-</html>
+      { id: 'bd1', topic: 'bc_dinh_ky', code: 'PL IX - TT 18/2026', date: 'Trước 15/01', tag: 'Hằng năm', title: 'Báo cáo xuất, nhập, tồn kho, sử dụng thuốc KSĐB (cơ sở không thương mại)', summary: 'Cơ sở KBCB, cai nghiện, tiêm chủng tổng hợp số liệu XNT thuốc gây nghiện, hướng thần, tiền chất, phóng xạ, phối hợp tiền chất.', target: 'CSKBCB, Cơ sở dược không thương mại', detail: 'Thực hiện theo Điều 7 khoản 1 Thông tư 18/2026/TT-BYT; nộp trước ngày 15/01 hằng năm (trực tuyến khi triển khai phần mềm).', links: [] },
+      { id: 'bd2', topic: 'bc_dinh_ky', code: 'PL X - TT 18/2026', date: 'Trước 15/02', tag: 'Hằng năm', title: 'Báo cáo tổng hợp tình hình sử dụng thuốc KSĐB toàn địa bàn', summary: 'Tổng hợp số liệu báo cáo Phụ lục IX của các cơ sở trên địa bàn gửi tuyến trên trước ngày 15/02 hằng năm.', target: 'Đơn vị tổng hợp quản lý dược', detail: 'Áp dụng mẫu Phụ lục X Thông tư 18/2026/TT-BYT, nêu rõ số lượng tồn đầu kỳ, nhập, xuất, hao hụt (kèm lý do) và tồn cuối kỳ.', links: [] },
+      { id: 'bd3', topic: 'bc_dinh_ky', code: 'PL XIII - TT 18/2026', date: 'Trước 31/01', tag: 'Hằng năm', title: 'Báo cáo tình hình sản xuất và cung cấp thuốc phóng xạ', summary: 'Cơ sở KBCB được phép sản xuất/pha chế và cung cấp thuốc phóng xạ cho cơ sở khác báo cáo sản lượng năm trước.', target: 'CSKBCB sản xuất, pha chế thuốc phóng xạ', detail: 'Ghi rõ công suất máy, số lượng sản xuất, sử dụng nội bộ và số lượng cung cấp cho từng cơ sở tiếp nhận.', links: [] },
+      { id: 'bd4', topic: 'bc_dinh_ky', code: 'BM10a / BM10b', date: 'Ngày 10 quý sau', tag: 'Theo quý', title: 'Báo cáo tình hình sử dụng & thực hiện kết quả đấu thầu tập trung', summary: 'Tổng hợp số lượng phân bổ, đã mua, đã sử dụng lũy kế và đề xuất điều tiết thuốc đấu thầu tập trung (TT 40/2025).', target: 'Cơ sở y tế công lập', detail: 'Cơ sở y tế nộp BM10a định kỳ quý để theo dõi tiến độ sử dụng và kịp thời điều tiết tránh thiếu hoặc thừa thuốc.', links: [] },
+      { id: 'bd5', topic: 'bc_dinh_ky', code: 'Đ5 - TT 16/2026', date: 'Cuối năm', tag: 'Hằng năm', title: 'Báo cáo tổng kết Chương trình hỗ trợ thuốc miễn phí', summary: 'Tổng hợp số lượng bệnh nhân, lượng thuốc miễn phí tiếp nhận, cấp phát và tồn kho trong báo cáo tổng kết năm.', target: 'CSKBCB triển khai chương trình', detail: 'Lưu trữ hồ sơ điện tử hoặc giấy theo thời hạn quy định tại Thông tư 33/2025/TT-BYT.', links: [] },
+      { id: 'bd6', topic: 'bc_dinh_ky', code: 'Mẫu 07 - TT 30/2025', date: 'Hằng tháng', tag: 'Tháng', title: 'Báo cáo kết quả lấy mẫu kiểm tra chất lượng thuốc', summary: 'Cơ sở kiểm nghiệm báo cáo danh sách mẫu thuốc đã lấy, kết quả kiểm nghiệm đạt/không đạt định kỳ hằng tháng.', target: 'Cơ sở kiểm nghiệm thuốc', detail: 'Cập nhật đồng bộ lên hệ thống dữ liệu kiểm tra chất lượng thuốc.', links: [] },
+      { id: 'bd7', topic: 'bc_dinh_ky', code: 'Báo cáo MP', date: '15/06 & 15/12', tag: '
