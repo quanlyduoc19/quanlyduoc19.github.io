@@ -1,700 +1,2199 @@
+<!DOCTYPE html>
+<html lang="vi" class="h-full antialiased">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Trang web của tôi</title>
-  <meta name="theme-color" content="#f4f1ea">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23123a66'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='Arial' font-size='26' font-weight='700' fill='white'%3EBDH%3C/text%3E%3C/svg%3E">
-  <title>Bảng điều hành quản lý</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tổng quan điều hành thuốc | Hệ thống quản lý đấu thầu tập trung thuốc</title>
+  <meta name="description" content="Tổng hợp nhu cầu, tình hình sử dụng, báo cáo cung ứng của nhà thầu và điều tiết thuốc theo phạm vi tài khoản." />
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            canvas: '#f4f7fb',
+            surface: '#ffffff',
+            line: '#e2e8f0',
+            'line-soft': '#eef2f6',
+            ink: '#0f172a',
+            'ink-2': '#334155',
+            muted: '#64748b',
+            navy: {
+              800: '#123b6e',
+              900: '#0a2240',
+            },
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              300: '#93c5fd',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+            },
+            warning: {
+              100: '#fef3c7',
+              600: '#d97706',
+            },
+            success: {
+              100: '#dcfce7',
+              600: '#16a34a',
+            },
+            danger: {
+              100: '#fee2e2',
+              600: '#dc2626',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
   <style>
-    :root {
-      --ink: #171916;
-      --paper: #f4f1ea;
-      --card: #fffdf8;
-      --line: #d8d4c9;
-      --accent: #ed6a3a;
-    }
-    * { box-sizing: border-box; }
     body {
-      margin: 0;
-      min-height: 100vh;
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      color: var(--ink);
-      background:
-        radial-gradient(circle at 15% 15%, rgba(237, 106, 58, 0.10), transparent 24rem),
-        var(--paper);
+      background-color: #f4f7fb;
+      color: #0f172a;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     }
-    .shell {
-      width: min(1120px, calc(100% - 40px));
-      margin: 0 auto;
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
     }
-    header {
-      height: 84px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      border-bottom: 1px solid var(--line);
+    .hero-gradient {
+      background: linear-gradient(135deg, #0a2240 0%, #123b6e 52%, #1d4ed8 100%);
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 11px;
-      font-weight: 800;
-      letter-spacing: -0.02em;
+    .hero-pattern {
+      background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+      background-size: 22px 22px;
     }
-    .brand-mark {
-      width: 34px;
-      height: 34px;
-      display: grid;
-      place-items: center;
-      border-radius: 50%;
-      color: #fff;
-      background: var(--ink);
-      font-size: 17px;
-    }
-    .status {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      color: #62665e;
-      font-size: 14px;
-    }
-    .status-dot {
-      width: 8px;
+    /* Custom thin scrollbar for tables */
+    .custom-scroll::-webkit-scrollbar {
       height: 8px;
-      border-radius: 50%;
-      background: #55a66a;
-      box-shadow: 0 0 0 4px rgba(85, 166, 106, 0.12);
+      width: 8px;
     }
-    main {
-      min-height: calc(100vh - 84px);
-      display: grid;
-      grid-template-columns: 1.25fr 0.75fr;
-      align-items: center;
-      gap: clamp(40px, 8vw, 100px);
-      padding: 64px 0;
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
     }
-    .eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 9px;
-      margin: 0 0 22px;
-      color: #77776d;
-      font-size: 13px;
-      font-weight: 800;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
     }
-    .eyebrow::before {
-      content: "";
-      width: 28px;
-      height: 2px;
-      background: var(--accent);
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
     }
-    h1 {
-      max-width: 720px;
-      margin: 0;
-      font-family: Georgia, "Times New Roman", serif;
-      font-size: clamp(52px, 8vw, 96px);
-      line-height: 0.92;
-      letter-spacing: -0.06em;
-    }
-    h1 em {
-      color: var(--accent);
-      font-weight: inherit;
-    }
-    .intro {
-      max-width: 590px;
-      margin: 28px 0 34px;
-      color: #5d6057;
-      font-size: clamp(17px, 2vw, 20px);
-      line-height: 1.65;
-    }
-    .actions {
-      display: flex;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .button {
-      min-height: 52px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      padding: 0 20px;
-      border: 1px solid var(--ink);
-      border-radius: 999px;
-      color: var(--ink);
-      background: transparent;
-      font: inherit;
-      font-weight: 750;
-      text-decoration: none;
-      cursor: pointer;
-      transition: transform 160ms ease, background 160ms ease, color 160ms ease;
-    }
-    .button.primary {
-      color: #fff;
-      background: var(--ink);
-    }
-    .button:hover {
-      transform: translateY(-2px);
-    }
-    .button.primary:hover {
-      background: var(--accent);
-      border-color: var(--accent);
-    }
-    .preview {
-      position: relative;
-      aspect-ratio: 4 / 5;
-      max-height: 520px;
-      border: 1px solid var(--line);
-      border-radius: 28px;
-      background: var(--card);
-      box-shadow: 18px 18px 0 rgba(23, 25, 22, 0.06);
-      overflow: hidden;
-    }
-    .preview-top {
-      height: 18%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 28px;
-      border-bottom: 1px solid var(--line);
-    }
-    .mini-brand {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      background: var(--accent);
-    }
-    .menu-dots {
-      display: flex;
-      gap: 5px;
-    }
-    .menu-dots span {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--line);
-    }
-    .preview-body {
-      height: 82%;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: 34px;
-    }
-    .preview-orbit {
-      width: 76%;
-      aspect-ratio: 1;
-      align-self: center;
-      border: 1px solid var(--line);
-      border-radius: 50%;
-      display: grid;
-      place-items: center;
-      position: relative;
-    }
-    .preview-orbit::before,
-    .preview-orbit::after {
-      content: "";
-      position: absolute;
-      border-radius: 50%;
-    }
-    .preview-orbit::before {
-      width: 68%;
-      height: 68%;
-      background: #e8e3d7;
-    }
-    .preview-orbit::after {
-      width: 38%;
-      height: 38%;
-      background: var(--accent);
-      box-shadow: 0 12px 30px rgba(237, 106, 58, 0.28);
-    }
-    .preview-lines {
-      display: grid;
-      gap: 9px;
-    }
-    .preview-lines span {
-      height: 7px;
-      border-radius: 99px;
-      background: var(--line);
-    }
-    .preview-lines span:first-child { width: 70%; }
-    .preview-lines span:last-child { width: 46%; }
-    @media (max-width: 760px) {
-      .shell { width: min(100% - 28px, 1120px); }
-      header { height: 72px; }
-      main {
-        min-height: calc(100vh - 72px);
-        grid-template-columns: 1fr;
-        gap: 44px;
-        padding: 48px 0;
-      }
-      h1 { font-size: clamp(48px, 16vw, 72px); }
-      .preview {
-        width: min(100%, 420px);
-        max-height: none;
-        justify-self: center;
-      }
-    }
-    @media (prefers-reduced-motion: no-preference) {
-      .hero-copy { animation: rise 600ms ease-out both; }
-      .preview { animation: rise 600ms 120ms ease-out both; }
-      @keyframes rise {
-        from { opacity: 0; transform: translateY(14px); }
-        to { opacity: 1; transform: translateY(0); }
-      }
-    }
-    :root {
-      --navy: #123a66;
-      --blue: #174f86;
-      --cyan: #66b6cb;
-      --ink: #1d2b3a;
-      --muted: #687789;
-      --line: #dde5ed;
-      --surface: #f4f7fa;
-      --green: #2c9773;
-      --orange: #df9a3b;
-    }
-    body { color: var(--ink); background: var(--surface); }
-    button, select { font: inherit; }
-    button { cursor: pointer; }
-    .container { width: min(1480px, calc(100% - 48px)); margin-inline: auto; }
-    .topbar {
-      height: 72px;
-      display: flex;
-      align-items: center;
-      background: #fff;
-      border-bottom: 1px solid var(--line);
+    /* Sticky column shadow hints */
+    .sticky-left-col {
       position: sticky;
-      top: 0;
+      left: 0;
       z-index: 20;
+      box-shadow: 2px 0 6px -2px rgba(15, 23, 42, 0.06);
     }
-    .topbar-inner { display: flex; align-items: center; gap: 24px; }
-    .brand {
-      display: flex; align-items: center; gap: 12px; min-width: 250px;
-      color: var(--navy); font-weight: 800; line-height: 1.15;
+    .sticky-right-col {
+      position: sticky;
+      right: 0;
+      z-index: 20;
+      box-shadow: -2px 0 6px -2px rgba(15, 23, 42, 0.06);
     }
-    .brand-mark {
-      width: 42px; height: 42px; display: grid; place-items: center;
-      border-radius: 10px; color: #fff;
-      background: linear-gradient(135deg, var(--navy), var(--cyan)); font-size: 17px;
+    /* Smooth select arrow for hero dark selects */
+    select.hero-select {
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23cbd5e1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.75rem center;
+      background-size: 1rem;
     }
-    nav { display: flex; align-self: stretch; gap: 4px; margin-right: auto; }
-    nav button {
-      border: 0; border-bottom: 3px solid transparent; padding: 3px 14px 0;
-      color: #4d5d6e; background: transparent; font-weight: 700;
+    select.hero-select option {
+      background-color: #0f294a;
+      color: #ffffff;
     }
-    nav button.active { color: var(--blue); border-bottom-color: #2469a8; }
-    .account { display: flex; align-items: center; gap: 10px; text-align: right; font-size: 13px; }
-    .avatar {
-      width: 38px; height: 38px; display: grid; place-items: center;
-      border-radius: 50%; color: #fff; background: #2469a8; font-weight: 800;
+    select.light-select {
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.75rem center;
+      background-size: 1rem;
     }
-    .hero {
-      color: #fff;
-      background:
-        radial-gradient(circle at 85% 20%, rgba(102, 182, 203, 0.28), transparent 24rem),
-        linear-gradient(120deg, #123a66 0%, #1b557e 100%);
+    @keyframes spinOnce {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
     }
-    .hero-inner {
-      display: grid; grid-template-columns: 1fr auto; align-items: end;
-      gap: 30px; padding: 28px 0 24px;
+    .animate-spin-once {
+      animation: spinOnce 0.55s ease-in-out;
     }
-    .breadcrumb { margin-bottom: 8px; color: #d8e7f3; font-size: 13px; }
-    .hero h1 { max-width: none; margin: 0; color: #fff; font-family: inherit; font-size: clamp(28px, 3vw, 40px); line-height: 1.1; letter-spacing: -0.035em; }
-    .subtitle { max-width: 720px; margin: 8px 0 0; color: #dbe8f3; line-height: 1.55; }
-    .scope { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
-    .scope span {
-      padding: 7px 10px; border: 1px solid rgba(255,255,255,.18);
-      border-radius: 999px; background: rgba(255,255,255,.08); font-size: 12px;
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
     }
-    .filters {
-      display: grid; grid-template-columns: repeat(3, minmax(150px, 190px)) auto;
-      gap: 10px; align-items: end;
-    }
-    .field label {
-      display: block; margin: 0 0 7px; color: #edf5fb;
-      font-size: 12px; font-weight: 800;
-    }
-    .field select {
-      width: 100%; height: 44px; border: 1px solid rgba(255,255,255,.24);
-      border-radius: 8px; padding: 0 38px 0 12px; color: var(--ink); background: #fff; outline: none;
-    }
-    .refresh {
-      height: 44px; border: 1px solid rgba(255,255,255,.35); border-radius: 8px;
-      padding: 0 16px; color: #fff; background: rgba(255,255,255,.10); font-weight: 800;
-    }
-    main.dashboard { min-height: auto; display: block; padding: 22px 0 48px; }
-    .section-title { display: flex; align-items: end; justify-content: space-between; margin: 8px 0 14px; }
-    .section-title h2 { margin: 0; font-size: 20px; }
-    .updated { color: var(--muted); font-size: 12px; }
-    .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
-    .card {
-      border: 1px solid var(--line); border-radius: 12px; background: #fff;
-      box-shadow: 0 4px 18px rgba(18,58,102,.04);
-    }
-    .metric {
-      min-height: 150px; padding: 18px; display: flex;
-      flex-direction: column; justify-content: space-between;
-    }
-    .metric-top { display: flex; align-items: center; justify-content: space-between; }
-    .metric-label { color: var(--muted); font-size: 13px; font-weight: 800; }
-    .metric-icon {
-      width: 34px; height: 34px; display: grid; place-items: center;
-      border-radius: 9px; color: var(--blue); background: #edf4f9; font-size: 18px;
-    }
-    .metric-value { margin: 14px 0 4px; font-size: 32px; font-weight: 800; letter-spacing: -0.04em; }
-    .metric-foot { color: var(--muted); font-size: 12px; }
-    .grid {
-      display: grid; grid-template-columns: minmax(0,1.5fr) minmax(280px,.7fr);
-      gap: 16px; margin-bottom: 16px;
-    }
-    .panel { padding: 18px; }
-    .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
-    .panel h3 { margin: 0 0 4px; font-size: 16px; }
-    .panel-subtitle { color: var(--muted); font-size: 12px; }
-    .tabs { display: flex; padding: 3px; border-radius: 8px; background: #eef3f7; }
-    .tabs button {
-      border: 0; border-radius: 6px; padding: 7px 10px; color: var(--muted);
-      background: transparent; font-size: 12px; font-weight: 800;
-    }
-    .tabs button.active { color: var(--blue); background: #fff; box-shadow: 0 1px 4px rgba(18,58,102,.10); }
-    .chart {
-      height: 230px; display: flex; align-items: end; gap: 5%; padding: 18px 12px 0;
-      border-bottom: 1px solid var(--line);
-      background:
-        linear-gradient(var(--line) 1px, transparent 1px) 0 20%/100% 25% no-repeat,
-        linear-gradient(var(--line) 1px, transparent 1px) 0 46%/100% 25% no-repeat,
-        linear-gradient(var(--line) 1px, transparent 1px) 0 72%/100% 25% no-repeat;
-    }
-    .bar-group { height: 100%; flex: 1; display: flex; align-items: end; gap: 5px; position: relative; }
-    .bar { width: 50%; min-width: 10px; border-radius: 5px 5px 0 0; background: #2469a8; }
-    .bar.light { background: var(--cyan); }
-    .bar-label {
-      position: absolute; left: 50%; bottom: -24px; transform: translateX(-50%);
-      color: var(--muted); font-size: 11px;
-    }
-    .task-list { display: grid; gap: 8px; }
-    .task {
-      display: grid; grid-template-columns: 38px 1fr auto; align-items: center; gap: 10px;
-      min-height: 68px; padding: 10px; border: 1px solid var(--line); border-radius: 9px;
-    }
-    .task-icon {
-      width: 38px; height: 38px; display: grid; place-items: center;
-      border-radius: 8px; color: var(--orange); background: #fff5e7;
-    }
-    .task strong { display: block; font-size: 13px; }
-    .task small { color: var(--muted); }
-    .badge {
-      border-radius: 999px; padding: 5px 8px; color: #946019;
-      background: #fff1d6; font-size: 11px; font-weight: 800;
-    }
-    .table-card { overflow: hidden; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { padding: 13px 14px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
-    th {
-      color: #5d6c7c; background: #f7f9fb; font-size: 11px;
-      text-transform: uppercase; letter-spacing: .04em;
-    }
-    td strong { color: var(--blue); }
-    .status { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; }
-    .status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-    .status.ok { color: var(--green); }
-    .status.wait { color: var(--orange); }
-    footer {
-      min-height: 58px; display: flex; align-items: center;
-      color: var(--muted); background: #fff; border-top: 1px solid var(--line); font-size: 12px;
-    }
-    @media (max-width: 1100px) {
-      .hero-inner { grid-template-columns: 1fr; }
-      .filters { grid-template-columns: repeat(3, 1fr) auto; }
-      .metrics { grid-template-columns: repeat(2, 1fr); }
-      nav { display: none; }
-    }
-    @media (max-width: 760px) {
-      .container { width: calc(100% - 24px); }
-      .topbar { height: 64px; }
-      .brand { min-width: 0; }
-      .brand span:last-child { display: none; }
-      .account div { display: none; }
-      .hero-inner { padding: 22px 0; }
-      .filters { grid-template-columns: 1fr; }
-      .refresh { width: 100%; }
-      .metrics { grid-template-columns: 1fr 1fr; }
-      .metric { min-height: 132px; }
-      .metric-value { font-size: 26px; }
-      .grid { grid-template-columns: 1fr; }
-      .chart { height: 190px; }
-      .table-card { overflow-x: auto; }
+    .toast-enter {
+      animation: toastIn 0.22s ease-out forwards;
     }
   </style>
 </head>
-<body>
-  <h1>Xin chào! Trang GitHub Pages đã hoạt động.</h1>
-  <p>Đây là trang web tĩnh đầu tiên trên github.io.</p>
-  <style>
-    body {
-      margin: 0;
-      color: #1d2b3a;
-      background: #f4f7fa;
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-    }
-    * { box-sizing: border-box; }
-    button, input { font: inherit; }
-    .link-topbar {
-      height: 72px;
-      display: flex;
-      align-items: center;
-      background: #fff;
-      border-bottom: 1px solid #dde5ed;
-    }
-    .link-container { width: min(1120px, calc(100% - 40px)); margin-inline: auto; }
-    .link-topbar-inner { display: flex; align-items: center; justify-content: space-between; }
-    .link-brand { display: flex; align-items: center; gap: 11px; color: #123a66; font-weight: 800; }
-    .link-brand-mark {
-      width: 42px; height: 42px; display: grid; place-items: center;
-      border-radius: 10px; color: #fff;
-      background: linear-gradient(135deg, #123a66, #66b6cb); font-size: 17px;
-    }
-    .link-status {
-      display: inline-flex; align-items: center; gap: 8px;
-      color: #687789; font-size: 13px;
-    }
-    .link-status::before {
-      content: ""; width: 8px; height: 8px; border-radius: 50%;
-      background: #2c9773; box-shadow: 0 0 0 4px rgba(44,151,115,.10);
-    }
-    .link-hero {
-      color: #fff;
-      background:
-        radial-gradient(circle at 85% 20%, rgba(102,182,203,.28), transparent 24rem),
-        linear-gradient(120deg, #123a66 0%, #1b557e 100%);
-    }
-    .link-hero-inner { padding: 48px 0 42px; }
-    .link-breadcrumb { margin-bottom: 12px; color: #d8e7f3; font-size: 13px; }
-    .link-hero h1 {
-      max-width: 800px; margin: 0; color: #fff; font-family: Georgia, "Times New Roman", serif;
-      font-size: clamp(38px, 7vw, 68px); line-height: 1; letter-spacing: -0.04em;
-    }
-    .link-hero p { max-width: 680px; margin: 18px 0 0; color: #dbe8f3; line-height: 1.6; }
-    .tester {
-      display: grid; grid-template-columns: 1fr auto auto; gap: 10px;
-      max-width: 820px; margin-top: 28px;
-    }
-    .tester input {
-      min-width: 0; height: 52px; border: 1px solid rgba(255,255,255,.35);
-      border-radius: 9px; padding: 0 16px; color: #1d2b3a;
-      background: #fff; outline: none;
-    }
-    .tester input:focus { box-shadow: 0 0 0 4px rgba(102,182,203,.22); }
-    .tester button {
-      height: 52px; border: 1px solid rgba(255,255,255,.35); border-radius: 9px;
-      padding: 0 18px; font-weight: 800;
-    }
-    .tester .open { color: #123a66; background: #fff; }
-    .tester .copy { color: #fff; background: rgba(255,255,255,.10); }
-    main.link-main { min-height: auto; display: block; padding: 28px 0 48px; }
-    .link-grid {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
-    }
-    .link-card {
-      min-height: 150px; padding: 18px; border: 1px solid #dde5ed;
-      border-radius: 12px; background: #fff;
-      box-shadow: 0 4px 18px rgba(18,58,102,.04);
-    }
-    .link-card-head { display: flex; align-items: center; justify-content: space-between; }
-    .link-card-title { color: #687789; font-size: 13px; font-weight: 800; }
-    .link-card-icon {
-      width: 34px; height: 34px; display: grid; place-items: center;
-      border-radius: 9px; color: #174f86; background: #edf4f9;
-    }
-    .link-card strong { display: block; margin-top: 28px; font-size: 22px; }
-    .link-card p { margin: 6px 0 0; color: #687789; font-size: 12px; }
-    .link-result {
-      display: none; margin-top: 14px; padding: 14px 16px;
-      border: 1px solid #dde5ed; border-radius: 10px;
-      background: #fff; color: #687789; font-size: 13px;
-    }
-    .link-result.show { display: block; }
-    footer.link-footer {
-      min-height: 58px; display: flex; align-items: center;
-      color: #687789; background: #fff; border-top: 1px solid #dde5ed; font-size: 12px;
-    }
-    @media (max-width: 760px) {
-      .link-container { width: calc(100% - 24px); }
-      .link-topbar { height: 64px; }
-      .link-brand span:last-child { display: none; }
-      .link-hero-inner { padding: 36px 0 32px; }
-      .tester { grid-template-columns: 1fr; }
-      .tester button { width: 100%; }
-      .link-grid { grid-template-columns: 1fr; }
-    }
-  </style>
-  <header class="link-topbar">
-    <div class="link-container link-topbar-inner">
-      <div class="link-brand"><span class="link-brand-mark">LK</span><span>Trang thử nghiệm liên kết</span></div>
-      <span class="link-status">Sẵn sàng</span>
-    </div>
-  </header>
-  <section class="link-hero">
-    <div class="link-container link-hero-inner">
-      <div class="link-breadcrumb">Trang chủ &nbsp;›&nbsp; Công cụ thử link</div>
-      <h1>Kiểm tra website<br>chỉ với một liên kết.</h1>
-      <p>Dán đường dẫn vào ô dưới đây để mở, sao chép hoặc kiểm tra nhanh liên kết thử nghiệm.</p>
-      <form class="tester" id="link-tester">
-        <input id="link-input" type="url" value="https://quanlyduoc19.github.io" placeholder="https://example.com" autocomplete="url" required>
-        <button class="open" type="submit">Mở liên kết</button>
-        <button class="copy" id="copy-link" type="button">Sao chép</button>
-      </form>
-    </div>
-  </section>
-  <main class="link-main">
-    <div class="link-container">
-      <section class="link-grid" aria-label="Thông tin trang">
-        <article class="link-card"><div class="link-card-head"><span class="link-card-title">Tình trạng</span><span class="link-card-icon">✓</span></div><strong>Đang hoạt động</strong><p>Trang có thể truy cập công khai</p></article>
-        <article class="link-card"><div class="link-card-head"><span class="link-card-title">Địa chỉ trang</span><span class="link-card-icon">@</span></div><strong id="host-name">github.io</strong><p id="current-url">quanlyduoc19.github.io</p></article>
-        <article class="link-card"><div class="link-card-head"><span class="link-card-title">Kết nối</span><span class="link-card-icon">↗</span></div><strong>Bảo mật HTTPS</strong><p>Liên kết an toàn khi có chứng chỉ</p></article>
-      </section>
-      <div class="link-result" id="link-result" role="status"></div>
-    </div>
-  </main>
-  <footer class="link-footer"><div class="link-container">© 2026 · Công cụ thử nghiệm liên kết</div></footer>
-  <script>
-    const form = document.querySelector("#link-tester");
-    const input = document.querySelector("#link-input");
-    const copyButton = document.querySelector("#copy-link");
-    const result = document.querySelector("#link-result");
-    const hostName = document.querySelector("#host-name");
-    const currentUrl = document.querySelector("#current-url");
-    function updatePreview() {
-      try {
-        const url = new URL(input.value);
-        hostName.textContent = url.hostname;
-        currentUrl.textContent = url.hostname + url.pathname;
-      } catch {}
-    }
-    input.addEventListener("input", updatePreview);
-    updatePreview();
-    form.addEventListener("submit", (event) => {
-      event.preventDefault();
-      try {
-        const url = new URL(input.value);
-        result.textContent = "Đã chuẩn bị mở: " + url.href;
-        result.classList.add("show");
-        window.open(url.href, "_blank", "noopener,noreferrer");
-      } catch {
-        result.textContent = "Vui lòng nhập địa chỉ hợp lệ, ví dụ https://example.com";
-        result.classList.add("show");
-      }
-    });
-    copyButton.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(input.value);
-        copyButton.textContent = "Đã sao chép";
-        setTimeout(() => { copyButton.textContent = "Sao chép"; }, 1600);
-      } catch {
-        copyButton.textContent = "Không thể sao chép";
-      }
-    });
-  </script>
-  <header class="topbar">
-    <div class="container topbar-inner">
-      <div class="brand"><span class="brand-mark">BĐH</span><span>Bảng điều hành<br>quản lý quốc gia</span></div>
-      <nav aria-label="Điều hướng chính">
-        <button class="active">Tổng quan</button><button>Quản trị</button><button>Nghiệp vụ</button><button>Báo cáo</button>
+<body class="min-h-full flex flex-col font-sans bg-canvas text-ink">
+
+  <!-- ==================== STICKY HEADER ==================== -->
+  <header class="sticky top-0 z-50 border-b border-line bg-white/95 shadow-sm backdrop-blur-lg">
+    <div class="mx-auto flex h-[68px] w-[min(1480px,calc(100%-48px))] max-lg:w-[min(1480px,calc(100%-32px))] max-sm:w-[calc(100%-24px)] items-center gap-4">
+      <!-- Brand Logo -->
+      <a href="#top" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;" class="flex min-w-0 shrink-0 items-center gap-2.5 group">
+        <div class="grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-navy-900 via-navy-800 to-brand-600 text-white shadow-sm">
+          <!-- Custom Medical Cross + Pill SVG Emblem -->
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v18M3 12h18" opacity="0.35"/>
+            <path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/>
+            <path d="m8.5 8.5 7 7"/>
+          </svg>
+        </div>
+        <div class="min-w-0 leading-tight">
+          <strong class="block max-w-[230px] text-[15px] font-extrabold tracking-tight text-navy-900 group-hover:text-brand-700 transition-colors max-sm:max-w-[165px] max-sm:text-[13.5px]">
+            Hệ thống quản lý đấu thầu tập trung thuốc
+          </strong>
+        </div>
+      </a>
+
+      <!-- Desktop Navigation -->
+      <nav class="hidden xl:flex h-full flex-1 items-stretch gap-1 ml-2" aria-label="Điều hướng chính">
+        <!-- Trang chủ (Active) -->
+        <div class="relative flex h-full items-stretch nav-dropdown">
+          <button type="button" data-dropdown="nav-home" class="nav-btn relative flex h-full items-center gap-1.5 px-3 text-sm font-semibold text-brand-700 transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-[3px] after:rounded-t-md after:bg-brand-600">
+            <i data-lucide="home" class="size-4"></i>
+            <span>Trang chủ</span>
+            <i data-lucide="chevron-down" class="size-3.5 transition-transform duration-150"></i>
+          </button>
+          <div id="nav-home" class="dropdown-menu hidden absolute left-0 top-[calc(100%-2px)] w-60 rounded-xl border border-line bg-white p-1.5 shadow-lg">
+            <a href="#dashboard-thuoc" class="flex items-center gap-2.5 rounded-lg bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-700">
+              <i data-lucide="activity" class="size-4"></i> Tổng quan điều hành thuốc
+            </a>
+            <a href="#section-usage" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-ink-2 hover:bg-slate-50 hover:text-brand-700">
+              <i data-lucide="building-2" class="size-4"></i> Tình hình theo địa bàn
+            </a>
+            <a href="#section-transfer" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-ink-2 hover:bg-slate-50 hover:text-brand-700">
+              <i data-lucide="arrow-left-right" class="size-4"></i> Điều tiết thuốc
+            </a>
+          </div>
+        </div>
+
+        <!-- Quản trị -->
+        <div class="relative flex h-full items-stretch nav-dropdown">
+          <button type="button" data-dropdown="nav-admin" class="nav-btn relative flex h-full items-center gap-1.5 px-3 text-sm font-semibold text-ink-2 hover:text-brand-700 transition-colors">
+            <i data-lucide="layout-grid" class="size-4"></i>
+            <span>Quản trị</span>
+            <i data-lucide="chevron-down" class="size-3.5 transition-transform duration-150"></i>
+          </button>
+          <div id="nav-admin" class="dropdown-menu hidden absolute left-0 top-[calc(100%-2px)] w-60 rounded-xl border border-line bg-white p-1.5 shadow-lg">
+            <button type="button" onclick="openFeatureNotice('Quản lý Đơn vị / CSYT (M1.2)')" class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-ink-2 hover:bg-slate-50 hover:text-brand-700">
+              <i data-lucide="hospital" class="size-4"></i> Đơn vị / CSYT
+            </button>
+            <button type="button" onclick="openFeatureNotice('Quản lý Tài khoản & Phân quyền (M1.3)')" class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-ink-2 hover:bg-slate-50 hover:text-brand-700">
+              <i data-lucide="users" class="size-4"></i> Tài khoản
+            </button>
+            <button type="button" onclick="openFeatureNotice('Danh mục thuốc quốc gia (M1.12)')" class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-ink-2 hover:bg-slate-50 hover:text-brand-700">
+              <i data-lucide="pill" class="size-4"></i> Danh mục thuốc
+            </button>
+          </div>
+        </div>
+
+        <!-- Nghiệp vụ -->
+        <div class="relative flex h-full items-stretch nav-dropdown">
+          <button type="button" data-dropdown="nav-ops" class="nav-btn relative flex h-full items-center gap-1.5 px-3 text-sm font-semibold text-ink-2 hover:text-brand-700 transition-colors">
+            <i data-lucide="pill" class="size-4"></i>
+            <span>Nghiệp vụ</span>
+            <i data-lucide="chevron-down" class="size-3.5 transition-transform duration-150"></i>
+          </button>
+          <div id="nav-ops" class="dropdown-menu hidden absolute left-0 top-[calc(100%-2px)] w-68 rounded-xl border border-line bg-white p-1.5 shadow-lg">
+            <button type="button" onclick="openFeatureNotice('Tạo nhu cầu thuốc (M2.4)')" class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-ink-2 hover:bg-slate-50 hover:text-brand-700">
+              <i data-lucide="pen-line" class="size-4"></i> Tạo nhu cầu thuốc
+            </button>
+            <button type="button" onclick="openFeatureNotice('Duyệt báo cáo nhu cầu thuốc (M2.2/M2.3/M2.7)')" class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-ink-2 hover:bg-slate-50 hover:text-brand-700">
+              <i data-lucide="file-check" class="size-4"></i> Duyệt báo cáo nhu cầu
+            </button>
+            <button type="button" onclick="openFeatureNotice('Lập báo cáo tổng hợp BM10b (M2.6)')" class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-ink-2 hover:bg-slate-50 hover:text-brand-700">
+              <i data-lucide="layers" class="size-4"></i> Lập báo cáo tổng hợp BM10b
+            </button>
+            <button type="button" onclick="openFeatureNotice('Điều tiết thuốc TTK & TCMT')" class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-ink-2 hover:bg-slate-50 hover:text-brand-700">
+              <i data-lucide="arrow-left-right" class="size-4"></i> Điều tiết thuốc
+            </button>
+            <button type="button" onclick="openFeatureNotice('Phản ánh cung ứng & thanh toán (M13)')" class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-ink-2 hover:bg-slate-50 hover:text-brand-700">
+              <i data-lucide="megaphone" class="size-4"></i> Phản ánh cung ứng
+            </button>
+          </div>
+        </div>
+
+        <!-- Báo cáo -->
+        <div class="relative flex h-full items-stretch nav-dropdown">
+          <button type="button" data-dropdown="nav-report" class="nav-btn relative flex h-full items-center gap-1.5 px-3 text-sm font-semibold text-ink-2 hover:text-brand-700 transition-colors">
+            <i data-lucide="chart-no-axes-combined" class="size-4"></i>
+            <span>Báo cáo</span>
+            <i data-lucide="chevron-down" class="size-3.5 transition-transform duration-150"></i>
+          </button>
+          <div id="nav-report" class="dropdown-menu hidden absolute left-0 top-[calc(100%-2px)] w-64 rounded-xl border border-line bg-white p-1.5 shadow-lg">
+            <button type="button" onclick="openFeatureNotice('Báo cáo sử dụng thuốc theo CSYT')" class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-ink-2 hover:bg-slate-50 hover:text-brand-700">
+              <i data-lucide="bar-chart-3" class="size-4"></i> Báo cáo sử dụng theo CSYT
+            </button>
+            <button type="button" onclick="openFeatureNotice('Tiến độ cung ứng nhà thầu')" class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-ink-2 hover:bg-slate-50 hover:text-brand-700">
+              <i data-lucide="truck" class="size-4"></i> Tiến độ cung ứng nhà thầu
+            </button>
+            <button type="button" onclick="openFeatureNotice('Tổng hợp & báo cáo kết quả (M2.5)')" class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-ink-2 hover:bg-slate-50 hover:text-brand-700">
+              <i data-lucide="file-spreadsheet" class="size-4"></i> Tổng hợp kết quả
+            </button>
+          </div>
+        </div>
       </nav>
-      <div class="account">
-        <div><strong>Sở Y tế tỉnh Thái Nguyên</strong><br><span>Tài khoản địa phương</span></div>
-        <span class="avatar">SY</span>
+
+      <!-- Right Actions -->
+      <div class="ml-auto flex items-center gap-2">
+        <!-- Quick Search Button -->
+        <button type="button" id="btn-open-search" class="flex h-9.5 items-center gap-2 rounded-lg border border-line bg-slate-50/80 px-2.5 text-sm text-muted hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 transition-colors cursor-pointer" title="Tìm nhanh chức năng (Ctrl+K)">
+          <i data-lucide="search" class="size-4"></i>
+          <span class="hidden md:inline text-xs font-medium">Tìm nhanh...</span>
+          <kbd class="hidden md:inline-flex items-center rounded border border-line bg-white px-1.5 py-0.5 text-[10px] font-bold text-muted">Ctrl+K</kbd>
+        </button>
+
+        <!-- Notification Bell -->
+        <div class="relative">
+          <button type="button" id="btn-notif" class="relative grid size-9.5 place-items-center rounded-lg border border-line bg-white text-ink-2 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 transition-colors cursor-pointer" aria-label="Thông báo" title="Thông báo">
+            <i data-lucide="bell" class="size-[18px]"></i>
+            <span id="notif-dot" class="absolute top-1.5 right-1.5 size-2 rounded-full bg-danger-600 ring-2 ring-white"></span>
+          </button>
+          <!-- Notification Popover -->
+          <div id="notif-popover" class="hidden absolute right-0 top-[calc(100%+8px)] w-80 sm:w-96 rounded-xl border border-line bg-white shadow-xl z-50 overflow-hidden">
+            <div class="flex items-center justify-between border-b border-line-soft px-4 py-3">
+              <strong class="text-sm font-bold text-navy-900">Thông báo (3)</strong>
+              <button type="button" onclick="markAllRead()" class="text-xs font-semibold text-brand-600 hover:text-brand-700 cursor-pointer">Đánh dấu đã đọc</button>
+            </div>
+            <div class="divide-y divide-line-soft max-h-80 overflow-y-auto">
+              <div class="flex gap-3 px-4 py-3 bg-brand-50/40 hover:bg-slate-50 transition-colors">
+                <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-warning-100 text-warning-600"><i data-lucide="clock" class="size-4"></i></span>
+                <div class="min-w-0 text-xs">
+                  <p class="font-semibold text-ink">2 đơn vị quá hạn nộp báo cáo BM10a</p>
+                  <p class="mt-0.5 text-muted">TTYT Võ Nhai và TTYT Định Hóa trễ hạn Quý IV/2026.</p>
+                  <span class="mt-1 block text-[11px] text-muted">15 phút trước</span>
+                </div>
+              </div>
+              <div class="flex gap-3 px-4 py-3 hover:bg-slate-50 transition-colors">
+                <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-violet-100 text-violet-600"><i data-lucide="arrow-left-right" class="size-4"></i></span>
+                <div class="min-w-0 text-xs">
+                  <p class="font-semibold text-ink">Đề nghị điều tiết thuốc mới từ BV A Thái Nguyên</p>
+                  <p class="mt-0.5 text-muted">Yêu cầu điều tiết 12.000 viên Cefuroxim 500mg (Nhóm 1).</p>
+                  <span class="mt-1 block text-[11px] text-muted">2 giờ trước</span>
+                </div>
+              </div>
+              <div class="flex gap-3 px-4 py-3 hover:bg-slate-50 transition-colors">
+                <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-success-100 text-success-600"><i data-lucide="file-check" class="size-4"></i></span>
+                <div class="min-w-0 text-xs">
+                  <p class="font-semibold text-ink">Cập nhật báo cáo cung ứng nhà thầu</p>
+                  <p class="mt-0.5 text-muted">Công ty CP Dược phẩm Trung ương đã cập nhật tồn kho tháng 12.</p>
+                  <span class="mt-1 block text-[11px] text-muted">Hôm qua</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Account Pill -->
+        <button type="button" onclick="showToast('Đang đăng nhập với tài khoản: Sở Y tế tỉnh Thái Nguyên (Phạm vi cấp Tỉnh)', 'info')" class="flex h-10 items-center gap-2.5 rounded-xl border border-line bg-white py-1 pl-1.5 pr-2.5 hover:border-brand-300 transition-colors cursor-pointer">
+          <div class="grid size-7.5 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-navy-800 to-brand-600 text-xs font-extrabold text-white">SY</div>
+          <div class="hidden 2xl:block text-left leading-tight">
+            <strong class="block max-w-[150px] truncate text-xs font-bold text-ink">Sở Y tế tỉnh Thái Nguyên</strong>
+            <small class="block max-w-[150px] truncate text-[11px] text-muted">Phạm vi cấp Sở</small>
+          </div>
+          <i data-lucide="chevron-down" class="size-3.5 text-muted hidden sm:block"></i>
+        </button>
+
+        <!-- Mobile Menu Button -->
+        <button type="button" id="btn-mobile-menu" class="xl:hidden grid size-9.5 place-items-center rounded-lg border border-line bg-white text-ink-2 hover:bg-brand-50 hover:text-brand-700 cursor-pointer" aria-label="Mở menu">
+          <i data-lucide="menu" class="size-5"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Drawer -->
+    <div id="mobile-menu" class="hidden xl:hidden border-t border-line bg-white px-4 py-3 shadow-md">
+      <div class="flex flex-col gap-1 text-sm font-semibold">
+        <a href="#dashboard-thuoc" onclick="toggleMobileMenu(false)" class="flex items-center gap-2 rounded-lg bg-brand-50 px-3 py-2 text-brand-700"><i data-lucide="home" class="size-4"></i> Trang chủ · Tổng quan điều hành</a>
+        <button type="button" onclick="toggleMobileMenu(false); openFeatureNotice('Quản trị hệ thống (Đơn vị, Tài khoản, Danh mục thuốc)')" class="flex items-center gap-2 rounded-lg px-3 py-2 text-left text-ink-2 hover:bg-slate-50"><i data-lucide="layout-grid" class="size-4"></i> Quản trị</button>
+        <button type="button" onclick="toggleMobileMenu(false); openFeatureNotice('Nghiệp vụ đấu thầu & điều tiết thuốc')" class="flex items-center gap-2 rounded-lg px-3 py-2 text-left text-ink-2 hover:bg-slate-50"><i data-lucide="pill" class="size-4"></i> Nghiệp vụ</button>
+        <button type="button" onclick="toggleMobileMenu(false); openFeatureNotice('Báo cáo tổng hợp & thống kê')" class="flex items-center gap-2 rounded-lg px-3 py-2 text-left text-ink-2 hover:bg-slate-50"><i data-lucide="chart-no-axes-combined" class="size-4"></i> Báo cáo</button>
       </div>
     </div>
   </header>
-  <section class="hero">
-    <div class="container hero-inner">
-      <div>
-        <div class="breadcrumb">Trang chủ &nbsp;›&nbsp; Trung tâm điều hành</div>
-        <h1>Tổng quan điều hành</h1>
-        <p class="subtitle">Theo dõi tiến độ, nguồn lực và hoạt động nghiệp vụ theo phạm vi tài khoản.</p>
-        <div class="scope"><span>Phạm vi: Toàn tỉnh</span><span id="scope-period">Kỳ báo cáo: Quý IV/2026</span></div>
-      </div>
-      <div class="filters" aria-label="Bộ lọc dữ liệu">
-        <div class="field"><label for="department">Đơn vị</label><select id="department"><option>Sở Y tế tỉnh Thái Nguyên</option><option>Bệnh viện Tỉnh</option><option>Trung tâm Y tế</option></select></div>
-        <div class="field"><label for="period">Kỳ báo cáo</label><select id="period"><option value="Quý IV/2026">Quý IV/2026</option><option value="Quý III/2026">Quý III/2026</option><option value="Quý II/2026">Quý II/2026</option></select></div>
-        <div class="field"><label for="status">Trạng thái</label><select id="status"><option>Tất cả</option><option>Đang xử lý</option><option>Hoàn thành</option></select></div>
-        <button class="refresh" id="refresh">Làm mới dữ liệu</button>
-      </div>
-    </div>
-  </section>
-  <main class="dashboard">
-    <div class="container">
-      <div class="section-title"><h2>Chỉ số vận hành</h2><span class="updated" id="updated">Cập nhật: 26/12/2026 15:57</span></div>
-      <section class="metrics" aria-label="Các chỉ số tổng quan">
-        <article class="card metric"><div class="metric-top"><span class="metric-label">Giá trị kế hoạch</span><span class="metric-icon">₫</span></div><div><div class="metric-value">128,4 tỷ</div><div class="metric-foot">Tổng giá trị trong kỳ</div></div></article>
-        <article class="card metric"><div class="metric-top"><span class="metric-label">Đơn vị đã báo cáo</span><span class="metric-icon">✓</span></div><div><div class="metric-value">86%</div><div class="metric-foot">43 trên 50 đơn vị</div></div></article>
-        <article class="card metric"><div class="metric-top"><span class="metric-label">Hồ sơ đang xử lý</span><span class="metric-icon">↗</span></div><div><div class="metric-value">12</div><div class="metric-foot">3 hồ sơ cần duyệt gấp</div></div></article>
-        <article class="card metric"><div class="metric-top"><span class="metric-label">Cảnh báo quá hạn</span><span class="metric-icon">!</span></div><div><div class="metric-value">5</div><div class="metric-foot">Giảm 2 so với kỳ trước</div></div></article>
-      </section>
-      <section class="grid">
-        <article class="card panel">
-          <div class="panel-head"><div><h3>Xu hướng thực hiện</h3><span class="panel-subtitle">Giá trị thực hiện theo tháng</span></div><div class="tabs"><button>6 tháng</button><button class="active">12 tháng</button><button>Toàn kỳ</button></div></div>
-          <div class="chart">
-            <div class="bar-group"><span class="bar" style="height:50%"></span><span class="bar light" style="height:38%"></span><span class="bar-label">T1</span></div>
-            <div class="bar-group"><span class="bar" style="height:58%"></span><span class="bar light" style="height:44%"></span><span class="bar-label">T3</span></div>
-            <div class="bar-group"><span class="bar" style="height:66%"></span><span class="bar light" style="height:52%"></span><span class="bar-label">T5</span></div>
-            <div class="bar-group"><span class="bar" style="height:72%"></span><span class="bar light" style="height:61%"></span><span class="bar-label">T7</span></div>
-            <div class="bar-group"><span class="bar" style="height:82%"></span><span class="bar light" style="height:68%"></span><span class="bar-label">T9</span></div>
-            <div class="bar-group"><span class="bar" style="height:88%"></span><span class="bar light" style="height:76%"></span><span class="bar-label">T11</span></div>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main id="dashboard-thuoc" class="flex-1 pb-12">
+
+    <!-- HERO BANNER & GLASSMORPHISM FILTERS -->
+    <section class="relative overflow-hidden hero-gradient pb-24 pt-7 text-white">
+      <div class="pointer-events-none absolute inset-0 hero-pattern opacity-60"></div>
+      <div class="pointer-events-none absolute -right-24 -top-24 size-96 rounded-full bg-brand-500/20 blur-3xl"></div>
+
+      <div class="relative z-10 mx-auto grid w-[min(1480px,calc(100%-48px))] max-lg:w-[min(1480px,calc(100%-32px))] max-sm:w-[calc(100%-24px)] grid-cols-1 xl:grid-cols-[minmax(320px,1fr)_560px] items-end gap-7">
+        <!-- Left Hero Info -->
+        <div class="min-w-0">
+          <nav aria-label="Breadcrumb" class="mb-2.5">
+            <ol class="flex flex-wrap items-center gap-1.5 text-xs font-medium">
+              <li><a href="#top" class="text-brand-300 hover:text-white transition-colors">Trang chủ</a></li>
+              <li class="text-brand-300/70 select-none">›</li>
+              <li class="text-white font-semibold">Trung tâm điều hành · Thuốc</li>
+            </ol>
+          </nav>
+          <h1 class="text-2xl sm:text-[30px] font-extrabold tracking-tight text-white">Tổng quan điều hành thuốc</h1>
+          <p class="mt-2 max-w-2xl text-sm text-blue-100/90 leading-relaxed">
+            Tổng hợp nhu cầu, tình hình sử dụng, báo cáo cung ứng của nhà thầu và điều tiết thuốc theo phạm vi tài khoản.
+          </p>
+          <div class="mt-4 flex flex-wrap items-center gap-2 text-xs font-semibold text-blue-50">
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 backdrop-blur-sm">
+              <i data-lucide="shield-check" class="size-3.5 text-brand-300"></i>
+              Phạm vi: Theo quyền của tài khoản
+            </span>
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 backdrop-blur-sm">
+              <i data-lucide="building" class="size-3.5 text-brand-300"></i>
+              Tài khoản: Sở Y tế tỉnh Thái Nguyên
+            </span>
           </div>
-        </article>
-        <article class="card panel">
-          <div class="panel-head"><div><h3>Việc cần xử lý</h3><span class="panel-subtitle">Theo hạn và mức ưu tiên</span></div></div>
-          <div class="task-list">
-            <div class="task"><span class="task-icon">◎</span><div><strong>Duyệt báo cáo tháng</strong><small>Hạn 28/12/2026</small></div><span class="badge">Khẩn</span></div>
-            <div class="task"><span class="task-icon">▥</span><div><strong>Rà soát hồ sơ trúng thầu</strong><small>Hạn 30/12/2026</small></div><span class="badge">Ưu tiên</span></div>
-            <div class="task"><span class="task-icon">✓</span><div><strong>Xác nhận kết quả cung ứng</strong><small>Hạn 02/01/2027</small></div><span class="badge">Mới</span></div>
+        </div>
+
+        <!-- Right Glassmorphism Filter Panel -->
+        <div class="grid w-full grid-cols-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto_auto] items-end gap-2.5 rounded-xl border border-white/15 bg-white/10 p-3.5 shadow-xl backdrop-blur-lg">
+          <!-- Row 1: Gói thầu kế hoạch -->
+          <div class="col-span-full">
+            <label for="filter-package" class="mb-1 block text-[11px] font-extrabold uppercase tracking-wider text-blue-200">Gói thầu kế hoạch</label>
+            <select id="filter-package" class="hero-select h-10 w-full rounded-lg border border-white/20 bg-navy-900/55 pl-3 pr-9 text-sm font-semibold text-white outline-none focus:border-brand-300 focus:ring-2 focus:ring-brand-300/30 transition-all cursor-pointer">
+              <option value="pkg1" selected>Gói TTK Quốc gia 2025-2026 - Gói 1</option>
+              <option value="pkg2">Gói Đàm phán giá 2025-2026</option>
+              <option value="pkg3">Gói TTK Địa phương tỉnh Thái Nguyên 2026</option>
+              <option value="">-- Chưa chọn gói thầu --</option>
+            </select>
           </div>
-        </article>
+
+          <!-- Row 2: Kỳ báo cáo -->
+          <div>
+            <label for="filter-period" class="mb-1 block text-[11px] font-extrabold uppercase tracking-wider text-blue-200">Kỳ báo cáo</label>
+            <select id="filter-period" class="hero-select h-10 w-full rounded-lg border border-white/20 bg-navy-900/55 pl-3 pr-8 text-sm font-semibold text-white outline-none focus:border-brand-300 focus:ring-2 focus:ring-brand-300/30 transition-all cursor-pointer">
+              <option value="q4" selected>Quý IV/2026</option>
+              <option value="q3">Quý III/2026</option>
+              <option value="q2">Quý II/2026</option>
+              <option value="q1">Quý I/2026</option>
+            </select>
+          </div>
+
+          <!-- Row 2: Tỉnh (Disabled) -->
+          <div title="Áp dụng theo phạm vi tài khoản Sở Y tế tỉnh Thái Nguyên">
+            <label for="filter-province" class="mb-1 block text-[11px] font-extrabold uppercase tracking-wider text-blue-200">Tỉnh</label>
+            <select id="filter-province" disabled class="hero-select h-10 w-full cursor-not-allowed rounded-lg border border-white/15 bg-navy-900/35 pl-3 pr-8 text-sm font-semibold text-blue-100/90 opacity-90">
+              <option selected>Tỉnh Thái Nguyên</option>
+            </select>
+          </div>
+
+          <!-- Reset Button -->
+          <button type="button" id="btn-reset-filter" title="Đặt lại bộ lọc (về trạng thái trống)" aria-label="Đặt lại bộ lọc" class="grid size-10 shrink-0 place-items-center rounded-lg bg-white text-brand-700 shadow-sm hover:bg-brand-50 active:scale-95 transition-all cursor-pointer">
+            <i data-lucide="x" class="size-[18px]"></i>
+          </button>
+
+          <!-- Refresh Button -->
+          <button type="button" id="btn-refresh-data" title="Làm mới dữ liệu" aria-label="Làm mới dữ liệu" class="grid size-10 shrink-0 place-items-center rounded-lg bg-white text-brand-700 shadow-sm hover:bg-brand-50 active:scale-95 transition-all cursor-pointer">
+            <i data-lucide="refresh-cw" id="icon-refresh" class="size-[18px]"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== DASHBOARD BODY CONTAINER ==================== -->
+    <div class="relative z-20 mx-auto -mt-16 w-[min(1480px,calc(100%-48px))] max-lg:w-[min(1480px,calc(100%-32px))] max-sm:w-[calc(100%-24px)]">
+
+      <!-- KPI ROW 1 (5 Cards) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3.5">
+        <!-- KPI 1 -->
+        <div class="relative isolate overflow-hidden rounded-xl border border-line bg-white p-4 shadow-md min-h-[152px] flex flex-col justify-between">
+          <span class="absolute inset-x-0 top-0 h-[3px] bg-violet-600"></span>
+          <span class="pointer-events-none absolute -top-9 -right-9 size-22 rounded-full bg-violet-100 opacity-75"></span>
+          <div class="relative z-10">
+            <div class="flex items-center justify-between gap-2">
+              <span class="grid size-9 place-items-center rounded-lg bg-violet-100 text-violet-600"><i data-lucide="file-check" class="size-[18px]"></i></span>
+              <span id="kpi-bm10b-badge" class="hidden rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-bold text-violet-700">BM10b</span>
+            </div>
+            <div class="mt-2.5 text-xs font-bold text-muted line-clamp-2 min-h-[32px]">Báo cáo tổng hợp cấp Sở · BM10b</div>
+            <div id="kpi-bm10b" class="mt-1 text-xl font-extrabold tracking-tight text-navy-900 tabular-nums">—</div>
+            <div id="kpi-bm10b-sub" class="mt-1 text-[11px] text-muted"></div>
+          </div>
+        </div>
+
+        <!-- KPI 2 -->
+        <div class="relative isolate overflow-hidden rounded-xl border border-line bg-white p-4 shadow-md min-h-[152px] flex flex-col justify-between">
+          <span class="absolute inset-x-0 top-0 h-[3px] bg-indigo-600"></span>
+          <span class="pointer-events-none absolute -top-9 -right-9 size-22 rounded-full bg-indigo-100 opacity-75"></span>
+          <div class="relative z-10">
+            <div class="flex items-center justify-between gap-2">
+              <span class="grid size-9 place-items-center rounded-lg bg-indigo-100 text-indigo-600"><i data-lucide="hospital" class="size-[18px]"></i></span>
+            </div>
+            <div class="mt-2.5 text-xs font-bold text-muted line-clamp-2 min-h-[32px]">Đơn vị đã nộp báo cáo</div>
+            <div id="kpi-submitted" class="mt-1 text-2xl font-extrabold tracking-tight text-navy-900 tabular-nums">—</div>
+            <div id="kpi-submitted-sub" class="mt-1 text-[11px] font-medium text-indigo-600"></div>
+          </div>
+        </div>
+
+        <!-- KPI 3 -->
+        <div class="relative isolate overflow-hidden rounded-xl border border-line bg-white p-4 shadow-md min-h-[152px] flex flex-col justify-between">
+          <span class="absolute inset-x-0 top-0 h-[3px] bg-warning-600"></span>
+          <span class="pointer-events-none absolute -top-9 -right-9 size-22 rounded-full bg-warning-100 opacity-75"></span>
+          <div class="relative z-10">
+            <div class="flex items-center justify-between gap-2">
+              <span class="grid size-9 place-items-center rounded-lg bg-warning-100 text-warning-600"><i data-lucide="file-clock" class="size-[18px]"></i></span>
+            </div>
+            <div class="mt-2.5 text-xs font-bold text-muted line-clamp-2 min-h-[32px]">Báo cáo chờ duyệt</div>
+            <div class="mt-1 flex items-baseline gap-1.5">
+              <span id="kpi-pending" class="text-2xl font-extrabold tracking-tight text-navy-900 tabular-nums">—</span>
+              <small class="text-xs font-semibold text-muted">báo cáo</small>
+            </div>
+          </div>
+        </div>
+
+        <!-- KPI 4 -->
+        <div class="relative isolate overflow-hidden rounded-xl border border-line bg-white p-4 shadow-md min-h-[152px] flex flex-col justify-between">
+          <span class="absolute inset-x-0 top-0 h-[3px] bg-danger-600"></span>
+          <span class="pointer-events-none absolute -top-9 -right-9 size-22 rounded-full bg-danger-100 opacity-75"></span>
+          <div class="relative z-10">
+            <div class="flex items-center justify-between gap-2">
+              <span class="grid size-9 place-items-center rounded-lg bg-danger-100 text-danger-600"><i data-lucide="clock-3" class="size-[18px]"></i></span>
+            </div>
+            <div class="mt-2.5 text-xs font-bold text-muted line-clamp-2 min-h-[32px]">Đơn vị quá hạn</div>
+            <div class="mt-1 flex items-baseline gap-1.5">
+              <span id="kpi-overdue" class="text-2xl font-extrabold tracking-tight text-navy-900 tabular-nums">—</span>
+              <small class="text-xs font-semibold text-muted">đơn vị</small>
+            </div>
+          </div>
+        </div>
+
+        <!-- KPI 5 -->
+        <div class="relative isolate overflow-hidden rounded-xl border border-line bg-white p-4 shadow-md min-h-[152px] flex flex-col justify-between sm:col-span-2 lg:col-span-1">
+          <span class="absolute inset-x-0 top-0 h-[3px] bg-success-600"></span>
+          <span class="pointer-events-none absolute -top-9 -right-9 size-22 rounded-full bg-success-100 opacity-75"></span>
+          <div class="relative z-10">
+            <div class="flex items-center justify-between gap-2">
+              <span class="grid size-9 place-items-center rounded-lg bg-success-100 text-success-600"><i data-lucide="banknote" class="size-[18px]"></i></span>
+            </div>
+            <div class="mt-2.5 text-xs font-bold text-muted line-clamp-2 min-h-[32px]">Giá trị đã phân bổ (TTK)</div>
+            <div id="kpi-ttk-val" class="mt-1 text-2xl font-extrabold tracking-tight text-navy-900 tabular-nums">—</div>
+            <div class="mt-1 text-[11px] text-muted">Lũy kế đến kỳ đã chọn · Theo phạm vi tài khoản</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI ROW 2 (5 Cards - Brand Blue) -->
+      <div class="mt-3.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3.5">
+        <div class="relative isolate overflow-hidden rounded-xl border border-line bg-white p-4 shadow-sm min-h-[142px]">
+          <span class="absolute inset-x-0 top-0 h-[3px] bg-brand-600"></span>
+          <span class="pointer-events-none absolute -top-9 -right-9 size-22 rounded-full bg-brand-100 opacity-70"></span>
+          <div class="relative z-10">
+            <span class="grid size-9 place-items-center rounded-lg bg-brand-100 text-brand-600"><i data-lucide="wallet" class="size-[18px]"></i></span>
+            <div class="mt-2.5 text-xs font-bold text-muted line-clamp-2 min-h-[32px]">Tổng giá trị phân bổ</div>
+            <div id="kpi-total-alloc" class="mt-1 text-2xl font-extrabold tracking-tight text-navy-900 tabular-nums">—</div>
+          </div>
+        </div>
+
+        <div class="relative isolate overflow-hidden rounded-xl border border-line bg-white p-4 shadow-sm min-h-[142px]">
+          <span class="absolute inset-x-0 top-0 h-[3px] bg-brand-600"></span>
+          <span class="pointer-events-none absolute -top-9 -right-9 size-22 rounded-full bg-brand-100 opacity-70"></span>
+          <div class="relative z-10">
+            <span class="grid size-9 place-items-center rounded-lg bg-brand-100 text-brand-600"><i data-lucide="shopping-bag" class="size-[18px]"></i></span>
+            <div class="mt-2.5 text-xs font-bold text-muted line-clamp-2 min-h-[32px]">Giá trị đã mua</div>
+            <div id="kpi-purchased" class="mt-1 text-2xl font-extrabold tracking-tight text-navy-900 tabular-nums">—</div>
+          </div>
+        </div>
+
+        <div class="relative isolate overflow-hidden rounded-xl border border-line bg-white p-4 shadow-sm min-h-[142px]">
+          <span class="absolute inset-x-0 top-0 h-[3px] bg-brand-600"></span>
+          <span class="pointer-events-none absolute -top-9 -right-9 size-22 rounded-full bg-brand-100 opacity-70"></span>
+          <div class="relative z-10">
+            <span class="grid size-9 place-items-center rounded-lg bg-brand-100 text-brand-600"><i data-lucide="banknote" class="size-[18px]"></i></span>
+            <div class="mt-2.5 text-xs font-bold text-muted line-clamp-2 min-h-[32px]">Giá trị đã dùng lũy kế</div>
+            <div id="kpi-used" class="mt-1 text-2xl font-extrabold tracking-tight text-navy-900 tabular-nums">—</div>
+          </div>
+        </div>
+
+        <div class="relative isolate overflow-hidden rounded-xl border border-line bg-white p-4 shadow-sm min-h-[142px]">
+          <span class="absolute inset-x-0 top-0 h-[3px] bg-brand-600"></span>
+          <span class="pointer-events-none absolute -top-9 -right-9 size-22 rounded-full bg-brand-100 opacity-70"></span>
+          <div class="relative z-10">
+            <span class="grid size-9 place-items-center rounded-lg bg-brand-100 text-brand-600"><i data-lucide="chart-no-axes-combined" class="size-[18px]"></i></span>
+            <div class="mt-2.5 text-xs font-bold text-muted line-clamp-2 min-h-[32px]">Đã mua / phân bổ theo giá trị</div>
+            <div class="mt-1 flex items-baseline gap-1">
+              <span id="kpi-buy-pct" class="text-2xl font-extrabold tracking-tight text-navy-900 tabular-nums">—</span>
+              <small class="text-sm font-semibold text-muted">%</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="relative isolate overflow-hidden rounded-xl border border-line bg-white p-4 shadow-sm min-h-[142px] sm:col-span-2 lg:col-span-1">
+          <span class="absolute inset-x-0 top-0 h-[3px] bg-brand-600"></span>
+          <span class="pointer-events-none absolute -top-9 -right-9 size-22 rounded-full bg-brand-100 opacity-70"></span>
+          <div class="relative z-10">
+            <span class="grid size-9 place-items-center rounded-lg bg-brand-100 text-brand-600"><i data-lucide="trending-up" class="size-[18px]"></i></span>
+            <div class="mt-2.5 text-xs font-bold text-muted line-clamp-2 min-h-[32px]">Đã dùng / phân bổ theo giá trị</div>
+            <div class="mt-1 flex items-baseline gap-1">
+              <span id="kpi-use-pct" class="text-2xl font-extrabold tracking-tight text-navy-900 tabular-nums">—</span>
+              <small class="text-sm font-semibold text-muted">%</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION: ĐIỀU TIẾT · CUNG ỨNG · PHẢN ÁNH -->
+      <div class="mt-7 mb-3.5 flex items-center gap-3">
+        <h2 class="shrink-0 text-base font-extrabold tracking-tight text-navy-900">Điều tiết · Cung ứng · Phản ánh</h2>
+        <span class="hidden sm:inline text-xs font-medium text-muted">Chỉ số vận hành sau khi có kết quả lựa chọn nhà thầu</span>
+        <span class="h-px flex-1 bg-line"></span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+        <!-- Card 1 -->
+        <div class="relative isolate overflow-hidden rounded-xl border border-line bg-white p-4 shadow-sm min-h-[138px]">
+          <span class="absolute inset-x-0 top-0 h-[3px] bg-violet-600"></span>
+          <span class="pointer-events-none absolute -top-9 -right-9 size-22 rounded-full bg-violet-100 opacity-70"></span>
+          <div class="relative z-10">
+            <span class="grid size-9 place-items-center rounded-lg bg-violet-100 text-violet-600"><i data-lucide="arrow-left-right" class="size-[18px]"></i></span>
+            <div class="mt-2.5 text-xs font-bold text-muted">Giao dịch điều tiết</div>
+            <div class="mt-1 flex items-baseline gap-1.5">
+              <span id="kpi-transfers" class="text-2xl font-extrabold tracking-tight text-navy-900 tabular-nums">—</span>
+              <small class="text-xs font-semibold text-muted">giao dịch</small>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2 -->
+        <div class="relative isolate overflow-hidden rounded-xl border border-line bg-white p-4 shadow-sm min-h-[138px]">
+          <span class="absolute inset-x-0 top-0 h-[3px] bg-brand-600"></span>
+          <span class="pointer-events-none absolute -top-9 -right-9 size-22 rounded-full bg-brand-100 opacity-70"></span>
+          <div class="relative z-10">
+            <div class="flex items-center justify-between gap-2">
+              <span class="grid size-9 place-items-center rounded-lg bg-brand-100 text-brand-600"><i data-lucide="box" class="size-[18px]"></i></span>
+              <span class="rounded-full bg-warning-100 px-2.5 py-0.5 text-[11px] font-bold text-warning-600">Cảnh báo</span>
+            </div>
+            <div class="mt-2.5 text-xs font-bold text-muted">Tồn kho lệch tiến độ</div>
+            <div class="mt-1 flex items-baseline gap-1.5">
+              <span id="kpi-inventory-warn" class="text-2xl font-extrabold tracking-tight text-navy-900 tabular-nums">—</span>
+              <small class="text-xs font-semibold text-muted">mặt hàng</small>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 3 -->
+        <div class="relative isolate overflow-hidden rounded-xl border border-line bg-white p-4 shadow-sm min-h-[138px]">
+          <span class="absolute inset-x-0 top-0 h-[3px] bg-warning-600"></span>
+          <span class="pointer-events-none absolute -top-9 -right-9 size-22 rounded-full bg-warning-100 opacity-70"></span>
+          <div class="relative z-10">
+            <div class="flex items-center justify-between gap-2">
+              <span class="grid size-9 place-items-center rounded-lg bg-warning-100 text-warning-600"><i data-lucide="megaphone" class="size-[18px]"></i></span>
+              <span class="rounded-full bg-warning-100 px-2.5 py-0.5 text-[11px] font-bold text-warning-600">Từ M13</span>
+            </div>
+            <div class="mt-2.5 text-xs font-bold text-muted">Phản ánh chậm giao hàng</div>
+            <div class="mt-1 flex items-baseline gap-1.5">
+              <span id="kpi-delay-delivery" class="text-2xl font-extrabold tracking-tight text-navy-900 tabular-nums">—</span>
+              <small class="text-xs font-semibold text-muted">phản ánh</small>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 4 -->
+        <div class="relative isolate overflow-hidden rounded-xl border border-line bg-white p-4 shadow-sm min-h-[138px]">
+          <span class="absolute inset-x-0 top-0 h-[3px] bg-success-600"></span>
+          <span class="pointer-events-none absolute -top-9 -right-9 size-22 rounded-full bg-success-100 opacity-70"></span>
+          <div class="relative z-10">
+            <div class="flex items-center justify-between gap-2">
+              <span class="grid size-9 place-items-center rounded-lg bg-success-100 text-success-600"><i data-lucide="banknote" class="size-[18px]"></i></span>
+              <span class="rounded-full bg-brand-100 px-2.5 py-0.5 text-[11px] font-bold text-brand-700">Từ M13</span>
+            </div>
+            <div class="mt-2.5 text-xs font-bold text-muted">Phản ánh chậm thanh toán</div>
+            <div class="mt-1 flex items-baseline gap-1.5">
+              <span id="kpi-delay-payment" class="text-2xl font-extrabold tracking-tight text-navy-900 tabular-nums">—</span>
+              <small class="text-xs font-semibold text-muted">phản ánh</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2-COLUMN ROW: TREND CHART (1.78fr) & TO-DO LIST (0.92fr) -->
+      <section class="mt-4 grid grid-cols-1 xl:grid-cols-[minmax(0,1.78fr)_minmax(340px,0.92fr)] items-stretch gap-4">
+        <!-- Left: Trend Chart -->
+        <div class="flex flex-col overflow-hidden rounded-xl border border-line bg-white shadow-sm">
+          <div class="flex flex-wrap items-start justify-between gap-3 border-b border-line-soft px-4.5 py-3.5">
+            <div>
+              <h3 class="text-[15px] font-extrabold tracking-tight text-navy-900">Xu hướng cung ứng &amp; sử dụng thuốc</h3>
+              <p class="mt-0.5 text-xs text-muted">Lũy kế đến kỳ đã chọn · Theo phạm vi tài khoản (Đơn vị: tỷ đồng)</p>
+            </div>
+            <div class="inline-flex rounded-lg bg-line-soft p-0.5 text-xs font-bold" role="tablist" aria-label="Khoảng thời gian">
+              <button type="button" data-trend-tab="6" class="trend-tab rounded-md px-2.5 py-1.5 text-muted hover:text-brand-700 transition-all cursor-pointer">6 tháng</button>
+              <button type="button" data-trend-tab="12" class="trend-tab rounded-md bg-white px-2.5 py-1.5 text-brand-700 shadow-sm transition-all cursor-pointer">12 tháng</button>
+              <button type="button" data-trend-tab="all" class="trend-tab rounded-md px-2.5 py-1.5 text-muted hover:text-brand-700 transition-all cursor-pointer">Toàn kỳ</button>
+            </div>
+          </div>
+          <div class="flex-1 p-4">
+            <div id="trend-chart-wrap" class="relative h-[300px] w-full">
+              <canvas id="trendChart"></canvas>
+            </div>
+            <div id="trend-empty" class="hidden py-12"></div>
+          </div>
+        </div>
+
+        <!-- Right: To-do List -->
+        <div class="flex flex-col overflow-hidden rounded-xl border border-line bg-white shadow-sm">
+          <div class="border-b border-line-soft px-4.5 py-3.5">
+            <h3 class="text-[15px] font-extrabold tracking-tight text-navy-900">
+              Việc cần làm (<span id="todo-count" class="tabular-nums">0</span>)
+            </h3>
+            <p class="mt-0.5 text-xs text-muted">Theo trạng thái nghiệp vụ, quyền xử lý và hạn của tài khoản</p>
+          </div>
+          <div id="todo-list" class="flex-1 divide-y divide-line-soft overflow-y-auto max-h-[340px]"></div>
+        </div>
       </section>
-      <section class="card table-card">
-        <div class="panel-head" style="padding:18px 18px 0;margin-bottom:0"><div><h3>Tiến độ theo đơn vị</h3><span class="panel-subtitle">Danh sách đơn vị báo cáo trong kỳ</span></div></div>
-        <table>
-          <thead><tr><th>Đơn vị</th><th>Kế hoạch</th><th>Thực hiện</th><th>Tiến độ</th><th>Hạn nộp</th><th>Trạng thái</th></tr></thead>
-          <tbody>
-            <tr><td><strong>Bệnh viện Tỉnh</strong></td><td>24,8 tỷ</td><td>21,1 tỷ</td><td>85%</td><td>28/12/2026</td><td><span class="status ok">Hoàn thành</span></td></tr>
-            <tr><td><strong>Trung tâm Y tế TP</strong></td><td>12,4 tỷ</td><td>9,6 tỷ</td><td>77%</td><td>28/12/2026</td><td><span class="status wait">Đang xử lý</span></td></tr>
-            <tr><td><strong>Bệnh viện Đa khoa</strong></td><td>18,2 tỷ</td><td>15,9 tỷ</td><td>87%</td><td>30/12/2026</td><td><span class="status wait">Đang xử lý</span></td></tr>
-          </tbody>
-        </table>
+
+      <!-- SECTION: TÌNH HÌNH SỬ DỤNG THEO ĐỊA BÀN -->
+      <div id="section-usage" class="mt-7 mb-3.5 flex items-center gap-3">
+        <h2 class="shrink-0 text-base font-extrabold tracking-tight text-navy-900">Tình hình sử dụng theo địa bàn</h2>
+        <span class="hidden sm:inline text-xs font-medium text-muted">Tình hình sử dụng · so với giá trị phân bổ</span>
+        <span class="h-px flex-1 bg-line"></span>
+      </div>
+
+      <div class="space-y-4">
+        <!-- Full-width CSYT Bar Chart -->
+        <div class="overflow-hidden rounded-xl border border-line bg-white shadow-sm">
+          <div class="flex flex-wrap items-start justify-between gap-3 border-b border-line-soft px-4.5 py-3.5">
+            <div>
+              <h3 class="text-[15px] font-extrabold tracking-tight text-navy-900">Báo cáo sử dụng thuốc theo CSYT</h3>
+              <p class="mt-0.5 text-xs text-muted">Tổng giá trị tiền (tỷ đồng) &amp; tỷ lệ thực hiện · Lũy kế đến cuối kỳ đã chọn</p>
+            </div>
+            <div class="inline-flex rounded-lg bg-line-soft p-0.5 text-xs font-bold">
+              <button type="button" data-csyt-tab="percent" class="csyt-tab rounded-md bg-white px-2.5 py-1.5 text-brand-700 shadow-sm transition-all cursor-pointer">% thực hiện</button>
+              <button type="button" data-csyt-tab="value" class="csyt-tab rounded-md px-2.5 py-1.5 text-muted hover:text-brand-700 transition-all cursor-pointer">Giá trị sử dụng</button>
+            </div>
+          </div>
+          <div class="p-4">
+            <div id="csyt-chart-wrap" class="relative h-[300px] w-full">
+              <canvas id="csytChart"></canvas>
+            </div>
+            <div id="csyt-empty" class="hidden py-10"></div>
+          </div>
+        </div>
+
+        <!-- 2-Column: Slowest & Fastest CSYT -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="overflow-hidden rounded-xl border border-line bg-white shadow-sm">
+            <div class="border-b border-line-soft px-4.5 py-3.5">
+              <h3 class="text-[15px] font-extrabold tracking-tight text-navy-900">CSYT sử dụng chậm nhất</h3>
+              <p class="mt-0.5 text-xs text-muted">Lũy kế đến kỳ đã chọn · Theo phạm vi tài khoản</p>
+            </div>
+            <div id="slowest-csyt-list" class="p-4"></div>
+          </div>
+
+          <div class="overflow-hidden rounded-xl border border-line bg-white shadow-sm">
+            <div class="border-b border-line-soft px-4.5 py-3.5">
+              <h3 class="text-[15px] font-extrabold tracking-tight text-navy-900">CSYT sử dụng nhanh nhất</h3>
+              <p class="mt-0.5 text-xs text-muted">Lũy kế đến kỳ đã chọn · Theo phạm vi tài khoản</p>
+            </div>
+            <div id="fastest-csyt-list" class="p-4"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION: ĐIỀU TIẾT THUỐC -->
+      <div id="section-transfer" class="mt-7 mb-3.5 flex items-center gap-3">
+        <h2 class="shrink-0 text-base font-extrabold tracking-tight text-navy-900">Điều tiết thuốc</h2>
+        <span class="hidden sm:inline text-xs font-medium text-muted">Điều tiết · nguồn TTK và TCMT</span>
+        <span class="h-px flex-1 bg-line"></span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- Card 1: Tình hình điều tiết thuốc -->
+        <div class="flex flex-col overflow-hidden rounded-xl border border-line bg-white shadow-sm">
+          <div class="flex items-start justify-between gap-2 border-b border-line-soft px-4.5 py-3.5">
+            <div>
+              <h3 class="text-[15px] font-extrabold tracking-tight text-navy-900">Tình hình điều tiết thuốc</h3>
+              <p class="mt-0.5 text-xs text-muted">Theo phạm vi tài khoản</p>
+            </div>
+            <button type="button" onclick="openFeatureNotice('Thống kê chi tiết điều tiết thuốc (TTK & TCMT)')" class="inline-flex items-center gap-1 rounded-lg border border-line bg-white px-2.5 py-1.5 text-xs font-bold text-ink-2 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 transition-colors cursor-pointer">
+              <i data-lucide="arrow-right" class="size-3.5"></i> Thống kê
+            </button>
+          </div>
+          <div id="transfer-summary-body" class="flex-1 p-4"></div>
+        </div>
+
+        <!-- Card 2: Tỉnh đề nghị điều tiết nhiều nhất -->
+        <div class="flex flex-col overflow-hidden rounded-xl border border-line bg-white shadow-sm">
+          <div class="flex flex-wrap items-start justify-between gap-2 border-b border-line-soft px-4.5 py-3.5">
+            <div>
+              <h3 class="text-[15px] font-extrabold tracking-tight text-navy-900">Tỉnh đề nghị điều tiết nhiều nhất</h3>
+              <p id="transfer-dir-sub" class="mt-0.5 text-xs text-muted">Lần đề nghị theo tỉnh bên nhận</p>
+            </div>
+            <div class="inline-flex rounded-lg bg-line-soft p-0.5 text-xs font-bold">
+              <button type="button" data-dir-tab="incoming" class="dir-tab rounded-md bg-white px-2.5 py-1 text-brand-700 shadow-sm cursor-pointer">Nhận về</button>
+              <button type="button" data-dir-tab="outgoing" class="dir-tab rounded-md px-2.5 py-1 text-muted hover:text-brand-700 cursor-pointer">Điều tiết đi</button>
+            </div>
+          </div>
+          <div id="transfer-province-body" class="flex-1 p-4"></div>
+        </div>
+
+        <!-- Card 3: Cơ cấu giá trị thuốc -->
+        <div class="flex flex-col overflow-hidden rounded-xl border border-line bg-white shadow-sm">
+          <div class="border-b border-line-soft px-4.5 py-3.5">
+            <h3 class="text-[15px] font-extrabold tracking-tight text-navy-900">Cơ cấu giá trị thuốc</h3>
+            <p class="mt-0.5 text-xs text-muted">Theo giá trị điều tiết · Nhóm kỹ thuật thuốc</p>
+          </div>
+          <div class="flex-1 p-4 flex items-center justify-center">
+            <div id="structure-chart-wrap" class="relative h-[220px] w-full">
+              <canvas id="structureChart"></canvas>
+            </div>
+            <div id="structure-empty" class="hidden py-6"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FULL-WIDTH TABLE: RÀ SOÁT TIẾN ĐỘ SỬ DỤNG (14 COLUMNS) -->
+      <div class="mt-4 overflow-hidden rounded-xl border border-line bg-white shadow-sm">
+        <div class="border-b border-line-soft px-4.5 py-3.5">
+          <h3 class="text-[15px] font-extrabold tracking-tight text-navy-900">Rà soát tiến độ sử dụng</h3>
+          <p class="mt-0.5 text-xs text-muted">Lũy kế đến quý hiện tại · Sắp theo tiến độ sử dụng tăng dần</p>
+        </div>
+
+        <!-- 3-Column Table Filters -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 border-b border-line-soft bg-slate-50/50 p-4">
+          <div>
+            <label for="tbl-filter-hoso" class="mb-1 block text-[11px] font-extrabold uppercase tracking-wider text-muted">Hồ sơ thầu</label>
+            <select id="tbl-filter-hoso" class="light-select h-9.5 w-full rounded-lg border border-line bg-white pl-3 pr-8 text-sm font-medium text-ink outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 cursor-pointer">
+              <option value="">Tất cả hồ sơ thầu</option>
+            </select>
+          </div>
+          <div>
+            <label for="tbl-filter-drug" class="mb-1 block text-[11px] font-extrabold uppercase tracking-wider text-muted">Thuốc</label>
+            <select id="tbl-filter-drug" class="light-select h-9.5 w-full rounded-lg border border-line bg-white pl-3 pr-8 text-sm font-medium text-ink outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 cursor-pointer">
+              <option value="">Tất cả thuốc</option>
+            </select>
+          </div>
+          <div>
+            <label for="tbl-filter-unit" class="mb-1 block text-[11px] font-extrabold uppercase tracking-wider text-muted">Đơn vị</label>
+            <select id="tbl-filter-unit" class="light-select h-9.5 w-full rounded-lg border border-line bg-white pl-3 pr-8 text-sm font-medium text-ink outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 cursor-pointer">
+              <option value="">Tất cả đơn vị</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 14-Column Scrollable Table -->
+        <div class="overflow-x-auto custom-scroll">
+          <table class="w-full min-w-[2150px] border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 text-left text-[11px] font-extrabold uppercase tracking-wider text-ink-2">
+                <th class="sticky-left-col bg-slate-50 border-b border-r border-line px-3.5 py-3 w-[230px]">Đơn vị</th>
+                <th class="border-b border-line px-3.5 py-3 w-[125px]">Hồ sơ thầu</th>
+                <th class="border-b border-line px-3.5 py-3 w-[230px]">Thuốc</th>
+                <th class="border-b border-line px-3.5 py-3 w-[100px]">Đơn vị tính</th>
+                <th class="border-b border-line px-3.5 py-3 text-right w-[115px]">SL phân bổ</th>
+                <th class="border-b border-line px-3.5 py-3 text-right w-[115px]">SL đã mua</th>
+                <th class="border-b border-line px-3.5 py-3 text-right w-[115px]">SL đã dùng</th>
+                <th class="border-b border-line px-3.5 py-3 text-right w-[105px]">% đã dùng</th>
+                <th class="border-b border-line px-3.5 py-3 text-right w-[115px]">Ngày đã qua</th>
+                <th class="border-b border-line px-3.5 py-3 text-right w-[160px]">% tiến độ sử dụng</th>
+                <th class="border-b border-line px-3.5 py-3 w-[165px]">Quý chưa nộp BM10a</th>
+                <th class="border-b border-line px-3.5 py-3 text-right w-[185px]">Còn điều tiết được (TTK)</th>
+                <th class="border-b border-line px-3.5 py-3 text-right w-[190px]">Còn điều tiết được (TCMT)</th>
+                <th class="sticky-right-col bg-slate-50 border-b border-l border-line px-3.5 py-3 text-right w-[130px]">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="progress-table-body" class="divide-y divide-line-soft bg-white"></tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line-soft px-4 py-2.5 text-xs text-muted">
+          <span id="progress-page-info" class="tabular-nums">Hiển thị <strong class="text-ink-2">0–0</strong> trong <strong class="text-ink-2">0</strong> mặt hàng</span>
+          <div id="progress-pagination" class="flex items-center gap-1.5"></div>
+        </div>
+      </div>
+
+      <!-- SECTION: TIẾN ĐỘ BÁO CÁO & CUNG ỨNG CỦA NHÀ THẦU -->
+      <div class="mt-7 mb-3.5 flex items-center gap-3">
+        <h2 class="shrink-0 text-base font-extrabold tracking-tight text-navy-900">Tiến độ báo cáo &amp; cung ứng của nhà thầu</h2>
+        <span class="hidden sm:inline text-xs font-medium text-muted">Báo cáo của đơn vị · báo cáo cung ứng</span>
+        <span class="h-px flex-1 bg-line"></span>
+      </div>
+
+      <!-- Segmented Tabs above Late Report Table -->
+      <div class="mb-3 inline-flex rounded-lg bg-line-soft p-0.5 text-xs font-bold">
+        <button type="button" data-late-tab="usage" class="late-tab rounded-md bg-white px-3 py-1.5 text-brand-700 shadow-sm cursor-pointer">Báo cáo sử dụng</button>
+        <button type="button" data-late-tab="demand" class="late-tab rounded-md px-3 py-1.5 text-muted hover:text-brand-700 cursor-pointer">Nhu cầu</button>
+      </div>
+
+      <!-- Table: Đơn vị báo cáo chậm nhất theo hạn -->
+      <div class="overflow-hidden rounded-xl border border-line bg-white shadow-sm">
+        <div class="border-b border-line-soft px-4.5 py-3.5">
+          <h3 class="text-[15px] font-extrabold tracking-tight text-navy-900">Đơn vị báo cáo chậm nhất theo hạn</h3>
+          <p class="mt-0.5 text-xs text-muted">Theo phạm vi tài khoản</p>
+        </div>
+        <div class="overflow-x-auto custom-scroll">
+          <table class="w-full min-w-[760px] border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 text-left text-[11px] font-extrabold uppercase tracking-wider text-ink-2">
+                <th class="border-b border-line px-4 py-3">Đơn vị</th>
+                <th class="border-b border-line px-4 py-3">Loại báo cáo</th>
+                <th class="border-b border-line px-4 py-3">Kỳ báo cáo</th>
+                <th class="border-b border-line px-4 py-3">Hạn nộp</th>
+                <th class="border-b border-line px-4 py-3 text-right">Trễ (ngày)</th>
+                <th class="border-b border-line px-4 py-3 text-center">Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody id="late-table-body" class="divide-y divide-line-soft"></tbody>
+          </table>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line-soft px-4 py-2.5 text-xs text-muted">
+          <span id="late-page-info" class="tabular-nums">Hiển thị <strong class="text-ink-2">0–0</strong> trong <strong class="text-ink-2">0</strong> báo cáo</span>
+          <div id="late-pagination" class="flex items-center gap-1.5"></div>
+        </div>
+      </div>
+
+      <!-- Table: Tồn kho không đúng tiến độ của nhà thầu -->
+      <div class="mt-4 overflow-hidden rounded-xl border border-line bg-white shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line-soft px-4.5 py-3.5">
+          <h3 class="text-[15px] font-extrabold tracking-tight text-navy-900">Tồn kho không đúng tiến độ của nhà thầu</h3>
+          <div class="inline-flex rounded-lg bg-line-soft p-0.5 text-xs font-bold">
+            <button type="button" data-inv-tab="SLOW" class="inv-tab rounded-md bg-white px-3 py-1.5 text-brand-700 shadow-sm cursor-pointer">Giao chậm</button>
+            <button type="button" data-inv-tab="OVER" class="inv-tab rounded-md px-3 py-1.5 text-muted hover:text-brand-700 cursor-pointer">Tồn vượt</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto custom-scroll">
+          <table class="w-full min-w-[1060px] border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 text-left text-[11px] font-extrabold uppercase tracking-wider text-ink-2">
+                <th class="border-b border-line px-4 py-3">Nhà thầu</th>
+                <th class="border-b border-line px-4 py-3">Thuốc (hoạt chất · dạng bào chế)</th>
+                <th class="border-b border-line px-4 py-3 text-center">Gói thầu</th>
+                <th class="border-b border-line px-4 py-3 text-right">Đã giao %</th>
+                <th class="border-b border-line px-4 py-3 text-right">Tiến độ chuẩn %</th>
+                <th class="border-b border-line px-4 py-3 text-right">Đã dùng %</th>
+                <th class="border-b border-line px-4 py-3 text-right">Lệch tiến độ</th>
+                <th class="border-b border-line px-4 py-3 text-right">Tồn khả dụng</th>
+                <th class="border-b border-line px-4 py-3 text-center">Mức cảnh báo</th>
+              </tr>
+            </thead>
+            <tbody id="inventory-table-body" class="divide-y divide-line-soft"></tbody>
+          </table>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-2.5 text-xs text-muted">
+          <span id="inventory-footer-summary">—</span>
+          <button type="button" onclick="openFeatureNotice('Bảng kê nhập hàng & sử dụng thuốc của nhà thầu')" class="inline-flex items-center gap-1.5 font-bold text-brand-700 hover:text-navy-900 cursor-pointer">
+            <i data-lucide="arrow-right" class="size-3.5"></i> Mở bảng kê nhập hàng &amp; sử dụng
+          </button>
+        </div>
+      </div>
+
+      <!-- SECTION: PHẢN ÁNH -->
+      <div class="mt-7 mb-3.5 flex items-center gap-3">
+        <h2 class="shrink-0 text-base font-extrabold tracking-tight text-navy-900">Phản ánh</h2>
+        <span class="hidden sm:inline text-xs font-medium text-muted">Phản ánh chậm giao hàng và chậm thanh toán</span>
+        <span class="h-px flex-1 bg-line"></span>
+      </div>
+
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Phản ánh chậm giao hàng -->
+        <div class="flex flex-col overflow-hidden rounded-xl border border-line bg-white shadow-sm">
+          <div class="flex items-start justify-between gap-3 border-b border-line-soft px-4.5 py-3.5">
+            <div>
+              <h3 class="text-[15px] font-extrabold tracking-tight text-navy-900">Phản ánh chậm giao hàng</h3>
+              <p class="mt-0.5 text-xs text-muted">Phản ánh gần nhất · Theo phạm vi tài khoản</p>
+            </div>
+            <button type="button" onclick="openFeedbackModal('delivery')" class="text-xs font-bold text-brand-700 hover:text-navy-900 cursor-pointer">Xem tất cả</button>
+          </div>
+          <div class="p-4">
+            <div class="grid grid-cols-3 gap-2.5">
+              <div class="flex items-center gap-2.5 rounded-lg border border-line p-3">
+                <span class="grid size-8.5 shrink-0 place-items-center rounded-lg bg-brand-100 text-brand-600"><i data-lucide="megaphone" class="size-4"></i></span>
+                <div class="min-w-0">
+                  <strong id="fb-del-total" class="block text-lg font-extrabold text-navy-900 tabular-nums">—</strong>
+                  <span class="text-[11px] font-semibold text-muted">Tổng phản ánh</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-2.5 rounded-lg border border-line p-3">
+                <span class="grid size-8.5 shrink-0 place-items-center rounded-lg bg-warning-100 text-warning-600"><i data-lucide="clock-3" class="size-4"></i></span>
+                <div class="min-w-0">
+                  <strong id="fb-del-open" class="block text-lg font-extrabold text-navy-900 tabular-nums">—</strong>
+                  <span class="text-[11px] font-semibold text-muted">Đang xử lý</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-2.5 rounded-lg border border-line p-3">
+                <span class="grid size-8.5 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-600"><i data-lucide="check-circle-2" class="size-4"></i></span>
+                <div class="min-w-0">
+                  <strong id="fb-del-closed" class="block text-lg font-extrabold text-navy-900 tabular-nums">—</strong>
+                  <span class="text-[11px] font-semibold text-muted">Đã đóng</span>
+                </div>
+              </div>
+            </div>
+            <div id="fb-del-list" class="mt-3.5 space-y-2"></div>
+          </div>
+          <div class="mt-auto flex items-center justify-between border-t border-line-soft px-4.5 py-2.5 text-xs text-muted">
+            <span id="fb-del-footer">— phản ánh gần nhất</span>
+            <button type="button" onclick="openFeedbackModal('delivery')" class="inline-flex items-center gap-1 font-bold text-brand-700 hover:text-navy-900 cursor-pointer">
+              <i data-lucide="arrow-right" class="size-3.5"></i> Xem phản ánh
+            </button>
+          </div>
+        </div>
+
+        <!-- Phản ánh chậm thanh toán -->
+        <div class="flex flex-col overflow-hidden rounded-xl border border-line bg-white shadow-sm">
+          <div class="flex items-start justify-between gap-3 border-b border-line-soft px-4.5 py-3.5">
+            <div>
+              <h3 class="text-[15px] font-extrabold tracking-tight text-navy-900">Phản ánh chậm thanh toán</h3>
+              <p class="mt-0.5 text-xs text-muted">Phản ánh gần nhất · Theo phạm vi tài khoản</p>
+            </div>
+            <button type="button" onclick="openFeedbackModal('payment')" class="text-xs font-bold text-brand-700 hover:text-navy-900 cursor-pointer">Xem tất cả</button>
+          </div>
+          <div class="p-4">
+            <div class="grid grid-cols-3 gap-2.5">
+              <div class="flex items-center gap-2.5 rounded-lg border border-line p-3">
+                <span class="grid size-8.5 shrink-0 place-items-center rounded-lg bg-brand-100 text-brand-600"><i data-lucide="banknote" class="size-4"></i></span>
+                <div class="min-w-0">
+                  <strong id="fb-pay-total" class="block text-lg font-extrabold text-navy-900 tabular-nums">—</strong>
+                  <span class="text-[11px] font-semibold text-muted">Tổng phản ánh</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-2.5 rounded-lg border border-line p-3">
+                <span class="grid size-8.5 shrink-0 place-items-center rounded-lg bg-warning-100 text-warning-600"><i data-lucide="clock-3" class="size-4"></i></span>
+                <div class="min-w-0">
+                  <strong id="fb-pay-open" class="block text-lg font-extrabold text-navy-900 tabular-nums">—</strong>
+                  <span class="text-[11px] font-semibold text-muted">Đang xử lý</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-2.5 rounded-lg border border-line p-3">
+                <span class="grid size-8.5 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-600"><i data-lucide="check-circle-2" class="size-4"></i></span>
+                <div class="min-w-0">
+                  <strong id="fb-pay-closed" class="block text-lg font-extrabold text-navy-900 tabular-nums">—</strong>
+                  <span class="text-[11px] font-semibold text-muted">Đã đóng</span>
+                </div>
+              </div>
+            </div>
+            <div id="fb-pay-list" class="mt-3.5 space-y-2"></div>
+          </div>
+          <div class="mt-auto flex items-center justify-between border-t border-line-soft px-4.5 py-2.5 text-xs text-muted">
+            <span id="fb-pay-footer">— phản ánh gần nhất</span>
+            <button type="button" onclick="openFeedbackModal('payment')" class="inline-flex items-center gap-1 font-bold text-brand-700 hover:text-navy-900 cursor-pointer">
+              <i data-lucide="arrow-right" class="size-3.5"></i> Xem phản ánh
+            </button>
+          </div>
+        </div>
       </section>
+
     </div>
   </main>
-  <footer><div class="container">© 2026 · Bảng điều hành quản lý</div></footer>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="border-t border-line bg-white">
+    <div class="mx-auto flex min-h-14 w-[min(1480px,calc(100%-48px))] max-lg:w-[min(1480px,calc(100%-32px))] max-sm:w-[calc(100%-24px)] flex-wrap items-center justify-between gap-3 py-3 text-xs text-muted">
+      <span>© 2026 · Hệ thống quản lý đấu thầu tập trung thuốc</span>
+      <span>Bản giao diện mô phỏng · Dữ liệu hiển thị là dữ liệu mẫu</span>
+    </div>
+  </footer>
+
+  <!-- ==================== QUICK SEARCH MODAL (CTRL+K) ==================== -->
+  <div id="search-modal" role="dialog" aria-modal="true" aria-label="Tìm nhanh chức năng" class="hidden fixed inset-0 z-[100] bg-navy-900/45 pt-[11vh] backdrop-blur-xs px-4">
+    <div id="search-modal-box" class="mx-auto w-full max-w-[600px] overflow-hidden rounded-2xl border border-line bg-white shadow-2xl">
+      <div class="flex items-center gap-3 border-b border-line px-4 py-3.5">
+        <i data-lucide="search" class="size-5 text-brand-600 shrink-0"></i>
+        <input id="quick-search-input" type="search" placeholder="Tìm chức năng, mã nghiệp vụ (VD: M2.4, BM10b, Danh mục)..." autocomplete="off" class="w-full border-0 bg-transparent text-base text-ink outline-none placeholder:text-muted/70" />
+        <button type="button" onclick="closeSearchModal()" class="rounded-md border border-line bg-slate-50 px-2 py-0.5 text-xs font-bold text-muted hover:text-ink cursor-pointer">ESC</button>
+      </div>
+      <div id="quick-search-results" class="max-h-[360px] overflow-y-auto p-2 space-y-0.5"></div>
+    </div>
+  </div>
+
+  <!-- ==================== GENERIC DETAIL MODAL ==================== -->
+  <div id="detail-modal" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-[110] flex items-center justify-center bg-navy-900/45 p-4 backdrop-blur-xs">
+    <div id="detail-modal-box" class="w-full max-w-lg overflow-hidden rounded-2xl border border-line bg-white shadow-2xl">
+      <div class="flex items-center justify-between border-b border-line-soft px-5 py-3.5">
+        <h3 id="detail-modal-title" class="text-base font-extrabold text-navy-900">Chi tiết</h3>
+        <button type="button" onclick="closeDetailModal()" class="grid size-8 place-items-center rounded-lg text-muted hover:bg-slate-100 hover:text-ink cursor-pointer" aria-label="Đóng">
+          <i data-lucide="x" class="size-4"></i>
+        </button>
+      </div>
+      <div id="detail-modal-body" class="p-5 text-sm text-ink-2 max-h-[70vh] overflow-y-auto"></div>
+      <div class="flex justify-end gap-2 border-t border-line-soft bg-slate-50 px-5 py-3">
+        <button type="button" onclick="closeDetailModal()" class="rounded-lg border border-line bg-white px-4 py-2 text-xs font-bold text-ink-2 hover:bg-slate-100 cursor-pointer">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST CONTAINER ==================== -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[120] flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
   <script>
-    document.querySelectorAll("nav button").forEach((button) => {
-      button.addEventListener("click", () => {
-        document.querySelectorAll("nav button").forEach((item) => item.classList.remove("active"));
-        button.classList.add("active");
+    // ------------------------------------------------------------------
+    // 1. MOCK DATASETS (Hoàn toàn giả lập, sạch, không chứa dữ liệu thật)
+    // ------------------------------------------------------------------
+    const QUICK_FEATURES = [
+      { code: 'M2.4', name: 'Tạo nhu cầu thuốc', icon: 'pen-line' },
+      { code: 'M2.2/M2.3/M2.7', name: 'Duyệt báo cáo nhu cầu thuốc', icon: 'file-check' },
+      { code: 'M2.6', name: 'Lập báo cáo tổng hợp thuốc (SYT - BM10b)', icon: 'layers' },
+      { code: 'M2.5', name: 'Tổng hợp & báo cáo kết quả thuốc', icon: 'file-spreadsheet' },
+      { code: 'M1.12', name: 'Danh mục thuốc quốc gia', icon: 'pill' },
+      { code: 'M13', name: 'Phản ánh chậm giao hàng / chậm thanh toán', icon: 'megaphone' },
+      { code: 'M3.1', name: 'Điều tiết thuốc giữa các cơ sở y tế', icon: 'arrow-left-right' },
+      { code: 'M1.2', name: 'Quản lý đơn vị / CSYT trực thuộc', icon: 'hospital' }
+    ];
+
+    const DATASETS = {
+      pkg1: {
+        name: 'Gói TTK Quốc gia 2025-2026 - Gói 1',
+        kpis: {
+          bm10b: 'Đã nộp', bm10bSub: 'Cập nhật 20/12/2026 · Chờ TTMS duyệt',
+          submitted: '24/26', submittedSub: 'Đạt 92,3% đơn vị trực thuộc',
+          pending: 4, overdue: 2,
+          ttkVal: '148,6 tỷ', totalAlloc: '186,4 tỷ', purchased: '139,2 tỷ', used: '124,8 tỷ',
+          buyPct: '74,7', usePct: '67,0',
+          transfers: 18, invWarn: 7, delayDel: 5, delayPay: 3
+        },
+        trend: {
+          '6': { labels: ['T7/26', 'T8/26', 'T9/26', 'T10/26', 'T11/26', 'T12/26'], alloc: [186.4, 186.4, 186.4, 186.4, 186.4, 186.4], buy: [86.2, 98.5, 110.4, 121.0, 130.6, 139.2], use: [74.1, 84.8, 95.3, 105.7, 115.2, 124.8] },
+          '12': { labels: ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12'], alloc: [186.4,186.4,186.4,186.4,186.4,186.4,186.4,186.4,186.4,186.4,186.4,186.4], buy: [16.5, 29.4, 41.2, 53.8, 65.1, 75.9, 86.2, 98.5, 110.4, 121.0, 130.6, 139.2], use: [12.1, 22.8, 33.4, 44.0, 54.6, 64.9, 74.1, 84.8, 95.3, 105.7, 115.2, 124.8] },
+          'all': { labels: ['Q1/25', 'Q2/25', 'Q3/25', 'Q4/25', 'Q1/26', 'Q2/26', 'Q3/26', 'Q4/26'], alloc: [186.4,186.4,186.4,186.4,186.4,186.4,186.4,186.4], buy: [22.0, 44.5, 68.1, 88.4, 101.2, 114.6, 127.8, 139.2], use: [16.4, 35.8, 56.2, 74.9, 88.5, 100.3, 112.9, 124.8] }
+        },
+        todos: [
+          { id: 't1', title: 'Duyệt báo cáo sử dụng BM10a · Bệnh viện A Thái Nguyên', tag: 'Chờ duyệt', tone: 'warning', due: 'Hạn: 28/12/2026', done: false },
+          { id: 't2', title: 'Đôn đốc TTYT Võ Nhai & TTYT Định Hóa nộp báo cáo quá hạn', tag: 'Quá hạn', tone: 'danger', due: 'Trễ 5 ngày', done: false },
+          { id: 't3', title: 'Xem xét đề nghị điều tiết Cefuroxim 500mg (Nhóm 1)', tag: 'Điều tiết', tone: 'violet', due: 'Hạn: 30/12/2026', done: false },
+          { id: 't4', title: 'Xác nhận phản ánh M13-2026-042 về chậm giao hàng', tag: 'Phản ánh M13', tone: 'brand', due: 'Đang xử lý', done: false }
+        ],
+        csyt: [
+          { name: 'Bệnh viện A Thái Nguyên', pct: 84.2, val: 28.6 },
+          { name: 'Bệnh viện C Thái Nguyên', pct: 79.5, val: 22.4 },
+          { name: 'Bệnh viện Gang Thép', pct: 76.1, val: 16.8 },
+          { name: 'BV Y học cổ truyền', pct: 71.4, val: 9.2 },
+          { name: 'Bệnh viện Phổi', pct: 68.8, val: 8.5 },
+          { name: 'TTYT TP Sông Công', pct: 64.5, val: 11.3 },
+          { name: 'TTYT TP Phổ Yên', pct: 61.2, val: 12.1 },
+          { name: 'TTYT Đại Từ', pct: 54.0, val: 6.9 },
+          { name: 'TTYT Phú Bình', pct: 48.6, val: 5.4 },
+          { name: 'TTYT Định Hóa', pct: 42.3, val: 3.6 }
+        ],
+        transferSummary: { ttkCount: 12, ttkVal: '14,2 tỷ', tcmtCount: 6, tcmtVal: '5,8 tỷ', ttkPct: 71, tcmtPct: 29 },
+        transferProvinces: {
+          incoming: [
+            { name: 'Tỉnh Thái Nguyên', count: 11 },
+            { name: 'Tỉnh Bắc Kạn', count: 6 },
+            { name: 'Tỉnh Tuyên Quang', count: 5 },
+            { name: 'Tỉnh Lạng Sơn', count: 4 },
+            { name: 'Tỉnh Vĩnh Phúc', count: 3 }
+          ],
+          outgoing: [
+            { name: 'TP Hà Nội', count: 9 },
+            { name: 'Tỉnh Thái Nguyên', count: 7 },
+            { name: 'Tỉnh Bắc Ninh', count: 5 },
+            { name: 'Tỉnh Hải Dương', count: 4 },
+            { name: 'Tỉnh Phú Thọ', count: 2 }
+          ]
+        },
+        structure: [38.4, 24.6, 16.2, 8.8, 12.0],
+        progressRows: [
+          { unit: 'TTYT Định Hóa', hoso: 'HST-2026-01', drug: 'Cefuroxim 500mg (Viên nén)', dvt: 'Viên', alloc: 45000, buy: 24000, use: 18500, days: 295, progress: 41.1, missingQ: 'Q3/2026', remTTK: 14500, remTCMT: 4200 },
+          { unit: 'TTYT Phú Bình', hoso: 'HST-2026-01', drug: 'Amoxicillin + Acid clavulanic 1g', dvt: 'Viên', alloc: 62000, buy: 34000, use: 29800, days: 295, progress: 48.1, missingQ: 'Không', remTTK: 18000, remTCMT: 6100 },
+          { unit: 'TTYT Đại Từ', hoso: 'HST-2026-02', drug: 'Atorvastatin 20mg (Viên bao phim)', dvt: 'Viên', alloc: 88000, buy: 52000, use: 46200, days: 295, progress: 52.5, missingQ: 'Không', remTTK: 22000, remTCMT: 8500 },
+          { unit: 'TTYT TP Phổ Yên', hoso: 'HST-2026-02', drug: 'Metformin 850mg (Viên nén)', dvt: 'Viên', alloc: 120000, buy: 82000, use: 73400, days: 295, progress: 61.2, missingQ: 'Không', remTTK: 26000, remTCMT: 9000 },
+          { unit: 'TTYT TP Sông Công', hoso: 'HST-2026-03', drug: 'Omeprazol 20mg (Viên nang)', dvt: 'Viên', alloc: 75000, buy: 54000, use: 48400, days: 295, progress: 64.5, missingQ: 'Không', remTTK: 15000, remTCMT: 5200 },
+          { unit: 'Bệnh viện Phổi', hoso: 'HST-2026-03', drug: 'Levofloxacin 500mg/100ml (Tiêm truyền)', dvt: 'Chai', alloc: 18000, buy: 13500, use: 12380, days: 295, progress: 68.8, missingQ: 'Không', remTTK: 3200, remTCMT: 1100 },
+          { unit: 'BV Y học cổ truyền', hoso: 'HST-2026-01', drug: 'Paracetamol 500mg (Viên nén)', dvt: 'Viên', alloc: 95000, buy: 74000, use: 67800, days: 295, progress: 71.4, missingQ: 'Không', remTTK: 14000, remTCMT: 4800 },
+          { unit: 'Bệnh viện Gang Thép', hoso: 'HST-2026-02', drug: 'Ceftriaxon 1g (Bột pha tiêm)', dvt: 'Lọ', alloc: 32000, buy: 26800, use: 24350, days: 295, progress: 76.1, missingQ: 'Không', remTTK: 4100, remTCMT: 1900 },
+          { unit: 'Bệnh viện C Thái Nguyên', hoso: 'HST-2026-03', drug: 'Amlodipin 5mg (Viên nén)', dvt: 'Viên', alloc: 150000, buy: 128000, use: 119250, days: 295, progress: 79.5, missingQ: 'Không', remTTK: 16500, remTCMT: 5400 },
+          { unit: 'Bệnh viện A Thái Nguyên', hoso: 'HST-2026-01', drug: 'Meropenem 1g (Bột pha tiêm)', dvt: 'Lọ', alloc: 24000, buy: 21500, use: 20200, days: 295, progress: 84.2, missingQ: 'Không', remTTK: 1800, remTCMT: 600 }
+        ],
+        lateReports: {
+          usage: [
+            { unit: 'TTYT Võ Nhai', type: 'Báo cáo sử dụng (BM10a)', period: 'Quý IV/2026', deadline: '20/12/2026', lateDays: 6, status: 'Quá hạn' },
+            { unit: 'TTYT Định Hóa', type: 'Báo cáo sử dụng (BM10a)', period: 'Quý IV/2026', deadline: '20/12/2026', lateDays: 5, status: 'Quá hạn' },
+            { unit: 'TTYT Phú Lương', type: 'Báo cáo sử dụng (BM10a)', period: 'Quý IV/2026', deadline: '20/12/2026', lateDays: 3, status: 'Chờ duyệt' },
+            { unit: 'TTYT Đồng Hỷ', type: 'Báo cáo sử dụng (BM10a)', period: 'Quý IV/2026', deadline: '20/12/2026', lateDays: 2, status: 'Chờ duyệt' },
+            { unit: 'Bệnh viện Phổi', type: 'Báo cáo sử dụng (BM10a)', period: 'Quý IV/2026', deadline: '20/12/2026', lateDays: 1, status: 'Đã nộp muộn' }
+          ],
+          demand: [
+            { unit: 'TTYT Võ Nhai', type: 'Báo cáo nhu cầu thuốc (M2.4)', period: 'Năm 2026', deadline: '15/11/2026', lateDays: 4, status: 'Đã nộp muộn' },
+            { unit: 'BV Điều dưỡng PHCN', type: 'Báo cáo nhu cầu thuốc (M2.4)', period: 'Năm 2026', deadline: '15/11/2026', lateDays: 2, status: 'Chờ duyệt' },
+            { unit: 'TTYT Phú Bình', type: 'Báo cáo nhu cầu thuốc (M2.4)', period: 'Năm 2026', deadline: '15/11/2026', lateDays: 1, status: 'Đã duyệt' }
+          ]
+        },
+        inventory: {
+          SLOW: [
+            { contractor: 'Công ty CP Dược phẩm Minh Khang', drug: 'Cefuroxim 500mg · Viên nén bao phim', pkg: 'Gói 1', delivered: 42.5, target: 75.0, used: 41.0, diff: -32.5, stock: '18.500 viên', level: 'Cao' },
+            { contractor: 'Công ty TNHH Dược phẩm An Phát', drug: 'Meropenem 1g · Bột pha tiêm', pkg: 'Gói 1', delivered: 54.0, target: 75.0, used: 51.2, diff: -21.0, stock: '2.400 lọ', level: 'Cao' },
+            { contractor: 'Công ty CP Xuất nhập khẩu Y tế Bắc Bộ', drug: 'Levofloxacin 500mg · Dung dịch tiêm truyền', pkg: 'Gói 1', delivered: 61.8, target: 75.0, used: 58.5, diff: -13.2, stock: '4.100 chai', level: 'Trung bình' },
+            { contractor: 'Công ty CP Dược phẩm Trung ương 5', drug: 'Atorvastatin 20mg · Viên bao phim', pkg: 'Gói 1', delivered: 64.2, target: 75.0, used: 60.0, diff: -10.8, stock: '25.000 viên', level: 'Trung bình' }
+          ],
+          OVER: [
+            { contractor: 'Công ty CP Dược phẩm Đại Nam', drug: 'Paracetamol 500mg · Viên nén', pkg: 'Gói 1', delivered: 96.0, target: 75.0, used: 62.4, diff: +21.0, stock: '142.000 viên', level: 'Tồn cao' },
+            { contractor: 'Công ty TNHH Dược phẩm Hòa Bình', drug: 'Omeprazol 20mg · Viên nang cứng', pkg: 'Gói 1', delivered: 91.5, target: 75.0, used: 64.0, diff: +16.5, stock: '88.000 viên', level: 'Cảnh báo' }
+          ]
+        },
+        feedback: {
+          delivery: {
+            total: 5, open: 2, closed: 3,
+            items: [
+              { code: 'M13-2026-042', unit: 'Bệnh viện A Thái Nguyên', date: '22/12/2026', desc: 'Chậm giao 3.000 lọ Meropenem 1g quá 7 ngày theo đơn hàng.', status: 'Đang xử lý' },
+              { code: 'M13-2026-039', unit: 'TTYT TP Phổ Yên', date: '18/12/2026', desc: 'Thiếu hàng Cefuroxim 500mg đợt giao tháng 12.', status: 'Đang xử lý' },
+              { code: 'M13-2026-031', unit: 'Bệnh viện C Thái Nguyên', date: '05/12/2026', desc: 'Giao chậm đợt bổ sung kháng sinh nhóm 1.', status: 'Đã đóng' }
+            ]
+          },
+          payment: {
+            total: 3, open: 1, closed: 2,
+            items: [
+              { code: 'M13-2026-040', unit: 'Công ty CP Dược phẩm Minh Khang', date: '19/12/2026', desc: 'Đề nghị thanh toán hóa đơn đợt 3 quá hạn 15 ngày.', status: 'Đang xử lý' },
+              { code: 'M13-2026-028', unit: 'Công ty TNHH Dược phẩm An Phát', date: '02/12/2026', desc: 'Chậm đối chiếu công nợ quý III/2026.', status: 'Đã đóng' }
+            ]
+          }
+        }
+      },
+
+      pkg2: {
+        name: 'Gói Đàm phán giá 2025-2026',
+        kpis: {
+          bm10b: 'Đã duyệt', bm10bSub: 'Duyệt ngày 18/12/2026 · Hợp lệ',
+          submitted: '26/26', submittedSub: 'Đạt 100% đơn vị trực thuộc',
+          pending: 1, overdue: 0,
+          ttkVal: '92,4 tỷ', totalAlloc: '112,0 tỷ', purchased: '94,1 tỷ', used: '86,5 tỷ',
+          buyPct: '84,0', usePct: '77,2',
+          transfers: 9, invWarn: 3, delayDel: 2, delayPay: 1
+        },
+        trend: {
+          '6': { labels: ['T7/26', 'T8/26', 'T9/26', 'T10/26', 'T11/26', 'T12/26'], alloc: [112,112,112,112,112,112], buy: [58.2, 65.4, 72.8, 80.1, 87.5, 94.1], use: [51.0, 58.6, 66.2, 73.5, 80.2, 86.5] },
+          '12': { labels: ['T1','T2','T3','T4','T5','T6','T7','T8','T9','T10','T11','T12'], alloc: [112,112,112,112,112,112,112,112,112,112,112,112], buy: [11,20,28,36,44,51,58.2,65.4,72.8,80.1,87.5,94.1], use: [8,15,22,29,36,43,51.0,58.6,66.2,73.5,80.2,86.5] },
+          'all': { labels: ['Q1/25','Q2/25','Q3/25','Q4/25','Q1/26','Q2/26','Q3/26','Q4/26'], alloc: [112,112,112,112,112,112,112,112], buy: [15,31,48,60,70,79,87,94.1], use: [12,26,41,53,63,71,79,86.5] }
+        },
+        todos: [
+          { id: 't21', title: 'Duyệt điều chỉnh kế hoạch sử dụng Q4 · BV Gang Thép', tag: 'Chờ duyệt', tone: 'warning', due: 'Hạn: 29/12/2026', done: false },
+          { id: 't22', title: 'Theo dõi cung ứng Insulin Glargine tại BV C Thái Nguyên', tag: 'Cảnh báo', tone: 'brand', due: 'Đang theo dõi', done: false }
+        ],
+        csyt: [
+          { name: 'Bệnh viện A Thái Nguyên', pct: 89.4, val: 24.1 },
+          { name: 'Bệnh viện C Thái Nguyên', pct: 85.0, val: 18.2 },
+          { name: 'Bệnh viện Gang Thép', pct: 81.2, val: 12.5 },
+          { name: 'TTYT TP Phổ Yên', pct: 76.8, val: 9.4 },
+          { name: 'TTYT TP Sông Công', pct: 74.0, val: 7.6 },
+          { name: 'Bệnh viện Phổi', pct: 70.5, val: 5.1 },
+          { name: 'TTYT Đại Từ', pct: 66.2, val: 3.8 },
+          { name: 'BV Y học cổ truyền', pct: 62.0, val: 2.6 },
+          { name: 'TTYT Phú Bình', pct: 59.4, val: 1.9 },
+          { name: 'TTYT Định Hóa', pct: 55.1, val: 1.3 }
+        ],
+        transferSummary: { ttkCount: 7, ttkVal: '8,4 tỷ', tcmtCount: 2, tcmtVal: '2,1 tỷ', ttkPct: 80, tcmtPct: 20 },
+        transferProvinces: {
+          incoming: [
+            { name: 'Tỉnh Thái Nguyên', count: 6 },
+            { name: 'Tỉnh Bắc Giang', count: 4 },
+            { name: 'Tỉnh Phú Thọ', count: 3 }
+          ],
+          outgoing: [
+            { name: 'TP Hà Nội', count: 5 },
+            { name: 'Tỉnh Thái Nguyên', count: 3 }
+          ]
+        },
+        structure: [15.0, 10.5, 5.5, 3.0, 66.0],
+        progressRows: [
+          { unit: 'TTYT Định Hóa', hoso: 'DPG-2026-01', drug: 'Insulin Glargine 100UI/ml (Bút tiêm)', dvt: 'Bút', alloc: 2400, buy: 1500, use: 1320, days: 295, progress: 55.0, missingQ: 'Không', remTTK: 600, remTCMT: 150 },
+          { unit: 'TTYT Phú Bình', hoso: 'DPG-2026-01', drug: 'Clopidogrel 75mg (Biệt dược gốc)', dvt: 'Viên', alloc: 36000, buy: 24000, use: 21400, days: 295, progress: 59.4, missingQ: 'Không', remTTK: 7500, remTCMT: 2100 },
+          { unit: 'Bệnh viện A Thái Nguyên', hoso: 'DPG-2026-02', drug: 'Imipenem + Cilastatin 500mg', dvt: 'Lọ', alloc: 14000, buy: 12900, use: 12500, days: 295, progress: 89.3, missingQ: 'Không', remTTK: 800, remTCMT: 200 }
+        ],
+        lateReports: {
+          usage: [
+            { unit: 'TTYT Phú Bình', type: 'Báo cáo sử dụng (BM10a)', period: 'Quý IV/2026', deadline: '20/12/2026', lateDays: 1, status: 'Đã nộp muộn' }
+          ],
+          demand: []
+        },
+        inventory: {
+          SLOW: [
+            { contractor: 'Công ty TNHH Dược phẩm Quốc tế Việt', drug: 'Insulin Glargine 100UI/ml · Bút tiêm', pkg: 'ĐPG', delivered: 58.0, target: 75.0, used: 56.5, diff: -17.0, stock: '420 bút', level: 'Trung bình' }
+          ],
+          OVER: [
+            { contractor: 'Công ty CP Dược phẩm Đông Đô', drug: 'Clopidogrel 75mg · Viên bao phim', pkg: 'ĐPG', delivered: 94.0, target: 75.0, used: 68.0, diff: +19.0, stock: '34.000 viên', level: 'Cảnh báo' }
+          ]
+        },
+        feedback: {
+          delivery: {
+            total: 2, open: 1, closed: 1,
+            items: [
+              { code: 'M13-2026-044', unit: 'Bệnh viện C Thái Nguyên', date: '21/12/2026', desc: 'Chậm giao 200 bút tiêm Insulin Glargine.', status: 'Đang xử lý' }
+            ]
+          },
+          payment: {
+            total: 1, open: 0, closed: 1,
+            items: [
+              { code: 'M13-2026-019', unit: 'Công ty TNHH Dược phẩm Quốc tế Việt', date: '10/11/2026', desc: 'Đã hoàn tất thanh toán đợt 2.', status: 'Đã đóng' }
+            ]
+          }
+        }
+      },
+
+      pkg3: {
+        name: 'Gói TTK Địa phương tỉnh Thái Nguyên 2026',
+        kpis: {
+          bm10b: 'Đang lập', bm10bSub: 'Dự kiến hoàn thành 30/12/2026',
+          submitted: '22/26', submittedSub: 'Đạt 84,6% đơn vị trực thuộc',
+          pending: 6, overdue: 4,
+          ttkVal: '64,2 tỷ', totalAlloc: '78,5 tỷ', purchased: '54,9 tỷ', used: '48,7 tỷ',
+          buyPct: '69,9', usePct: '62,0',
+          transfers: 11, invWarn: 5, delayDel: 4, delayPay: 2
+        },
+        trend: {
+          '6': { labels: ['T7/26', 'T8/26', 'T9/26', 'T10/26', 'T11/26', 'T12/26'], alloc: [78.5,78.5,78.5,78.5,78.5,78.5], buy: [31.0, 36.2, 41.5, 46.0, 50.8, 54.9], use: [26.4, 31.1, 35.8, 40.2, 44.5, 48.7] },
+          '12': { labels: ['T1','T2','T3','T4','T5','T6','T7','T8','T9','T10','T11','T12'], alloc: [78.5,78.5,78.5,78.5,78.5,78.5,78.5,78.5,78.5,78.5,78.5,78.5], buy: [5,9,13,18,22,27,31.0,36.2,41.5,46.0,50.8,54.9], use: [4,7,11,15,19,23,26.4,31.1,35.8,40.2,44.5,48.7] },
+          'all': { labels: ['Q1/26','Q2/26','Q3/26','Q4/26'], alloc: [78.5,78.5,78.5,78.5], buy: [13,27,41.5,54.9], use: [11,23,35.8,48.7] }
+        },
+        todos: [
+          { id: 't31', title: 'Hoàn thiện tổng hợp BM10b gói địa phương 2026', tag: 'Quan trọng', tone: 'violet', due: 'Hạn: 30/12/2026', done: false },
+          { id: 't32', title: 'Nhắc 4 TTYT tuyến huyện nộp báo cáo sử dụng Q4', tag: 'Quá hạn', tone: 'danger', due: 'Trễ 4 ngày', done: false },
+          { id: 't33', title: 'Duyệt 6 báo cáo BM10a đang chờ tại Sở Y tế', tag: 'Chờ duyệt', tone: 'warning', due: 'Hạn: 29/12/2026', done: false }
+        ],
+        csyt: [
+          { name: 'Bệnh viện A Thái Nguyên', pct: 78.4, val: 11.2 },
+          { name: 'Bệnh viện C Thái Nguyên', pct: 73.1, val: 8.8 },
+          { name: 'Bệnh viện Gang Thép', pct: 68.5, val: 6.4 },
+          { name: 'TTYT TP Sông Công', pct: 64.0, val: 5.2 },
+          { name: 'TTYT TP Phổ Yên', pct: 60.2, val: 5.0 },
+          { name: 'BV Y học cổ truyền', pct: 58.6, val: 3.9 },
+          { name: 'Bệnh viện Phổi', pct: 55.4, val: 3.1 },
+          { name: 'TTYT Đại Từ', pct: 49.0, val: 2.3 },
+          { name: 'TTYT Phú Bình', pct: 44.2, val: 1.6 },
+          { name: 'TTYT Định Hóa', pct: 38.8, val: 1.2 }
+        ],
+        transferSummary: { ttkCount: 8, ttkVal: '6,1 tỷ', tcmtCount: 3, tcmtVal: '1,9 tỷ', ttkPct: 76, tcmtPct: 24 },
+        transferProvinces: {
+          incoming: [
+            { name: 'Tỉnh Thái Nguyên (Nội tỉnh)', count: 11 }
+          ],
+          outgoing: [
+            { name: 'Tỉnh Thái Nguyên (Nội tỉnh)', count: 11 }
+          ]
+        },
+        structure: [28.0, 32.5, 22.0, 12.5, 5.0],
+        progressRows: [
+          { unit: 'TTYT Định Hóa', hoso: 'TN-2026-01', drug: 'Amoxicillin 500mg (Viên nang)', dvt: 'Viên', alloc: 60000, buy: 28000, use: 23300, days: 295, progress: 38.8, missingQ: 'Q4/2026', remTTK: 21000, remTCMT: 6000 },
+          { unit: 'TTYT Phú Bình', hoso: 'TN-2026-02', drug: 'Losartan 50mg (Viên bao phim)', dvt: 'Viên', alloc: 55000, buy: 29500, use: 24300, days: 295, progress: 44.2, missingQ: 'Q4/2026', remTTK: 16000, remTCMT: 4500 },
+          { unit: 'Bệnh viện A Thái Nguyên', hoso: 'TN-2026-01', drug: 'Cefotaxim 1g (Bột pha tiêm)', dvt: 'Lọ', alloc: 28000, buy: 23200, use: 21950, days: 295, progress: 78.4, missingQ: 'Không', remTTK: 3100, remTCMT: 900 }
+        ],
+        lateReports: {
+          usage: [
+            { unit: 'TTYT Võ Nhai', type: 'Báo cáo sử dụng (BM10a)', period: 'Quý IV/2026', deadline: '20/12/2026', lateDays: 6, status: 'Quá hạn' },
+            { unit: 'TTYT Định Hóa', type: 'Báo cáo sử dụng (BM10a)', period: 'Quý IV/2026', deadline: '20/12/2026', lateDays: 5, status: 'Quá hạn' },
+            { unit: 'TTYT Phú Bình', type: 'Báo cáo sử dụng (BM10a)', period: 'Quý IV/2026', deadline: '20/12/2026', lateDays: 4, status: 'Quá hạn' },
+            { unit: 'TTYT Đại Từ', type: 'Báo cáo sử dụng (BM10a)', period: 'Quý IV/2026', deadline: '20/12/2026', lateDays: 3, status: 'Quá hạn' }
+          ],
+          demand: [
+            { unit: 'TTYT Định Hóa', type: 'Báo cáo nhu cầu thuốc (M2.4)', period: 'Năm 2026', deadline: '10/11/2026', lateDays: 3, status: 'Đã nộp muộn' }
+          ]
+        },
+        inventory: {
+          SLOW: [
+            { contractor: 'Công ty CP Dược phẩm Thái Bình', drug: 'Amoxicillin 500mg · Viên nang cứng', pkg: 'TTK ĐP', delivered: 46.0, target: 75.0, used: 42.1, diff: -29.0, stock: '32.000 viên', level: 'Cao' },
+            { contractor: 'Công ty TNHH Dược phẩm Bắc Sơn', drug: 'Losartan 50mg · Viên bao phim', pkg: 'TTK ĐP', delivered: 55.5, target: 75.0, used: 50.0, diff: -19.5, stock: '14.500 viên', level: 'Trung bình' }
+          ],
+          OVER: [
+            { contractor: 'Công ty CP Dược phẩm Việt Bắc', drug: 'Cefotaxim 1g · Bột pha tiêm', pkg: 'TTK ĐP', delivered: 92.0, target: 75.0, used: 65.0, diff: +17.0, stock: '9.800 lọ', level: 'Cảnh báo' }
+          ]
+        },
+        feedback: {
+          delivery: {
+            total: 4, open: 2, closed: 2,
+            items: [
+              { code: 'M13-2026-045', unit: 'TTYT Đại Từ', date: '23/12/2026', desc: 'Chậm giao thuốc huyết áp Losartan 50mg.', status: 'Đang xử lý' }
+            ]
+          },
+          payment: {
+            total: 2, open: 1, closed: 1,
+            items: [
+              { code: 'M13-2026-041', unit: 'Công ty CP Dược phẩm Thái Bình', date: '20/12/2026', desc: 'Đề nghị đẩy nhanh thanh toán quý III.', status: 'Đang xử lý' }
+            ]
+          }
+        }
+      }
+    };
+
+    const PERIOD_MULTIPLIERS = { q4: 1.0, q3: 0.82, q2: 0.61, q1: 0.38 };
+
+    // ------------------------------------------------------------------
+    // 2. APPLICATION STATE
+    // ------------------------------------------------------------------
+    const state = {
+      pkg: 'pkg1',
+      period: 'q4',
+      trendTab: '12',
+      csytTab: 'percent',
+      dirTab: 'incoming',
+      lateTab: 'usage',
+      invTab: 'SLOW',
+      progressPage: 1,
+      progressPerPage: 5,
+      latePage: 1,
+      latePerPage: 4,
+      filterHoso: '',
+      filterDrug: '',
+      filterUnit: '',
+      charts: { trend: null, csyt: null, structure: null }
+    };
+
+    // ------------------------------------------------------------------
+    // 3. HELPERS
+    // ------------------------------------------------------------------
+    const fmtNum = (n) => new Intl.NumberFormat('vi-VN').format(n);
+
+    function emptyStateHTML(text = 'Chọn gói thầu để xem số liệu') {
+      return `
+        <div class="flex flex-col items-center justify-center gap-2.5 py-6 text-center">
+          <span class="grid size-13 place-items-center rounded-xl bg-brand-50 text-brand-700">
+            <i data-lucide="inbox" class="size-6"></i>
+          </span>
+          <div class="text-sm font-bold text-navy-900">${text}</div>
+        </div>
+      `;
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'border-success-600/30 bg-white text-ink',
+        info: 'border-brand-600/30 bg-white text-ink',
+        warning: 'border-warning-600/30 bg-white text-ink'
+      };
+      const icons = {
+        success: '<i data-lucide="check-circle-2" class="size-4 text-success-600 shrink-0"></i>',
+        info: '<i data-lucide="info" class="size-4 text-brand-600 shrink-0"></i>',
+        warning: '<i data-lucide="alert-triangle" class="size-4 text-warning-600 shrink-0"></i>'
+      };
+      const el = document.createElement('div');
+      el.className = `toast-enter pointer-events-auto flex items-center gap-2.5 rounded-xl border px-4 py-3 text-xs font-semibold shadow-lg ${colors[type] || colors.info}`;
+      el.innerHTML = `${icons[type] || icons.info}<span>${message}</span>`;
+      container.appendChild(el);
+      lucide.createIcons({ nodes: [el] });
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        el.style.transition = 'all 0.2s ease';
+        setTimeout(() => el.remove(), 220);
+      }, 3200);
+    }
+
+    function scaleValStr(str, mult) {
+      if (!str || mult === 1) return str;
+      const num = parseFloat(str.replace(',', '.'));
+      if (isNaN(num)) return str;
+      const scaled = (num * mult).toFixed(1).replace('.', ',');
+      return str.includes('tỷ') ? `${scaled} tỷ` : scaled;
+    }
+
+    // ------------------------------------------------------------------
+    // 4. RENDER FUNCTIONS
+    // ------------------------------------------------------------------
+    function renderAll() {
+      const ds = state.pkg ? DATASETS[state.pkg] : null;
+      const mult = PERIOD_MULTIPLIERS[state.period] || 1;
+
+      renderKPIs(ds, mult);
+      renderTrendChart(ds, mult);
+      renderTodos(ds);
+      renderCSYT(ds, mult);
+      renderTransfers(ds);
+      renderStructureChart(ds);
+      populateProgressFilters(ds);
+      renderProgressTable(ds, mult);
+      renderLateTable(ds);
+      renderInventoryTable(ds);
+      renderFeedback(ds);
+
+      lucide.createIcons();
+    }
+
+    function renderKPIs(ds, mult) {
+      const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      const badge = document.getElementById('kpi-bm10b-badge');
+
+      if (!ds) {
+        ['kpi-bm10b','kpi-submitted','kpi-pending','kpi-overdue','kpi-ttk-val','kpi-total-alloc','kpi-purchased','kpi-used','kpi-buy-pct','kpi-use-pct','kpi-transfers','kpi-inventory-warn','kpi-delay-delivery','kpi-delay-payment']
+          .forEach(id => set(id, '—'));
+        set('kpi-bm10b-sub', '');
+        set('kpi-submitted-sub', '');
+        badge.classList.add('hidden');
+        return;
+      }
+
+      const k = ds.kpis;
+      badge.classList.remove('hidden');
+      set('kpi-bm10b', k.bm10b);
+      set('kpi-bm10b-sub', k.bm10bSub);
+      set('kpi-submitted', k.submitted);
+      set('kpi-submitted-sub', k.submittedSub);
+      set('kpi-pending', k.pending);
+      set('kpi-overdue', k.overdue);
+      set('kpi-ttk-val', scaleValStr(k.ttkVal, mult));
+      set('kpi-total-alloc', k.totalAlloc);
+      set('kpi-purchased', scaleValStr(k.purchased, mult));
+      set('kpi-used', scaleValStr(k.used, mult));
+      set('kpi-buy-pct', scaleValStr(k.buyPct, mult));
+      set('kpi-use-pct', scaleValStr(k.usePct, mult));
+      set('kpi-transfers', k.transfers);
+      set('kpi-inventory-warn', k.invWarn);
+      set('kpi-delay-delivery', k.delayDel);
+      set('kpi-delay-payment', k.delayPay);
+    }
+
+    function renderTrendChart(ds, mult) {
+      const wrap = document.getElementById('trend-chart-wrap');
+      const empty = document.getElementById('trend-empty');
+      if (state.charts.trend) { state.charts.trend.destroy(); state.charts.trend = null; }
+
+      if (!ds) {
+        wrap.classList.add('hidden');
+        empty.classList.remove('hidden');
+        empty.innerHTML = emptyStateHTML('Chọn gói thầu để xem số liệu');
+        return;
+      }
+
+      wrap.classList.remove('hidden');
+      empty.classList.add('hidden');
+      const t = ds.trend[state.trendTab];
+      const ctx = document.getElementById('trendChart').getContext('2d');
+
+      state.charts.trend = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: t.labels,
+          datasets: [
+            {
+              type: 'bar',
+              label: 'Giá trị đã mua (tỷ)',
+              data: t.buy.map(v => +(v * mult).toFixed(1)),
+              backgroundColor: 'rgba(37, 99, 235, 0.82)',
+              borderRadius: 6,
+              maxBarThickness: 28
+            },
+            {
+              type: 'bar',
+              label: 'Giá trị đã dùng lũy kế (tỷ)',
+              data: t.use.map(v => +(v * mult).toFixed(1)),
+              backgroundColor: 'rgba(22, 163, 74, 0.82)',
+              borderRadius: 6,
+              maxBarThickness: 28
+            },
+            {
+              type: 'line',
+              label: 'Tổng giá trị phân bổ (tỷ)',
+              data: t.alloc,
+              borderColor: '#0a2240',
+              borderDash: [5, 4],
+              borderWidth: 2,
+              pointRadius: 0,
+              tension: 0.2
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Inter', size: 12, weight: '600' } } }
+          },
+          scales: {
+            y: { beginAtZero: true, grid: { color: '#eef2f6' }, ticks: { font: { family: 'Inter', size: 11 } } },
+            x: { grid: { display: false }, ticks: { font: { family: 'Inter', size: 11 } } }
+          }
+        }
       });
-    });
-    document.querySelectorAll(".tabs").forEach((tabs) => {
-      tabs.querySelectorAll("button").forEach((button) => {
-        button.addEventListener("click", () => {
-          tabs.querySelectorAll("button").forEach((item) => item.classList.remove("active"));
-          button.classList.add("active");
+    }
+
+    function renderTodos(ds) {
+      const list = document.getElementById('todo-list');
+      const countEl = document.getElementById('todo-count');
+
+      if (!ds || !ds.todos.length) {
+        countEl.textContent = '0';
+        list.innerHTML = `<div class="py-10">${emptyStateHTML('Chưa có việc cần xử lý')}</div>`;
+        return;
+      }
+
+      const activeCount = ds.todos.filter(t => !t.done).length;
+      countEl.textContent = activeCount;
+      const badgeStyles = {
+        warning: 'bg-warning-100 text-warning-600',
+        danger: 'bg-danger-100 text-danger-600',
+        violet: 'bg-violet-100 text-violet-700',
+        brand: 'bg-brand-100 text-brand-700'
+      };
+
+      list.innerHTML = ds.todos.map(t => `
+        <div class="flex items-start justify-between gap-3 px-4.5 py-3.5 hover:bg-slate-50/70 transition-colors ${t.done ? 'opacity-55' : ''}">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${badgeStyles[t.tone] || badgeStyles.brand}">${t.tag}</span>
+              <span class="text-[11px] font-medium text-muted">${t.due}</span>
+            </div>
+            <p class="mt-1.5 text-xs font-bold text-navy-900 leading-snug ${t.done ? 'line-through' : ''}">${t.title}</p>
+          </div>
+          <button type="button" onclick="toggleTodo('${t.id}')" class="shrink-0 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition-colors cursor-pointer ${t.done ? 'border-success-600/30 bg-success-100 text-success-600' : 'border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-600 hover:text-white'}">
+            ${t.done ? 'Đã xong' : 'Xử lý'}
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function toggleTodo(id) {
+      const ds = DATASETS[state.pkg];
+      if (!ds) return;
+      const item = ds.todos.find(t => t.id === id);
+      if (!item) return;
+      item.done = !item.done;
+      renderTodos(ds);
+      showToast(item.done ? `Đã đánh dấu hoàn thành: ${item.title}` : `Đã mở lại công việc: ${item.title}`, item.done ? 'success' : 'info');
+    }
+
+    function renderCSYT(ds, mult) {
+      const wrap = document.getElementById('csyt-chart-wrap');
+      const empty = document.getElementById('csyt-empty');
+      const slowEl = document.getElementById('slowest-csyt-list');
+      const fastEl = document.getElementById('fastest-csyt-list');
+
+      if (state.charts.csyt) { state.charts.csyt.destroy(); state.charts.csyt = null; }
+
+      if (!ds) {
+        wrap.classList.add('hidden');
+        empty.classList.remove('hidden');
+        empty.innerHTML = emptyStateHTML('Chọn gói thầu để xem số liệu');
+        slowEl.innerHTML = emptyStateHTML('Chọn gói thầu để xem số liệu');
+        fastEl.innerHTML = emptyStateHTML('Chọn gói thầu để xem số liệu');
+        return;
+      }
+
+      wrap.classList.remove('hidden');
+      empty.classList.add('hidden');
+
+      const items = ds.csyt.map(c => ({
+        name: c.name,
+        pct: +(c.pct * mult).toFixed(1),
+        val: +(c.val * mult).toFixed(1)
+      }));
+
+      const isPct = state.csytTab === 'percent';
+      const ctx = document.getElementById('csytChart').getContext('2d');
+      state.charts.csyt = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: items.map(i => i.name),
+          datasets: [{
+            label: isPct ? '% thực hiện' : 'Giá trị sử dụng (tỷ đồng)',
+            data: items.map(i => isPct ? i.pct : i.val),
+            backgroundColor: items.map(i => isPct ? (i.pct < 55 ? '#f59e0b' : '#2563eb') : '#1d4ed8'),
+            borderRadius: 6,
+            maxBarThickness: 36
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: isPct ? 100 : undefined,
+              grid: { color: '#eef2f6' },
+              ticks: {
+                font: { family: 'Inter', size: 11 },
+                callback: v => isPct ? `${v}%` : `${v} tỷ`
+              }
+            },
+            x: { grid: { display: false }, ticks: { font: { family: 'Inter', size: 11 } } }
+          }
+        }
+      });
+
+      // Slowest 5 & Fastest 5
+      const sorted = [...items].sort((a, b) => a.pct - b.pct);
+      const slowest = sorted.slice(0, 5);
+      const fastest = [...items].sort((a, b) => b.pct - a.pct).slice(0, 5);
+
+      slowEl.innerHTML = `<div class="space-y-3">` + slowest.map((c, idx) => `
+        <div>
+          <div class="flex items-center justify-between text-xs mb-1">
+            <span class="font-semibold text-ink truncate pr-2">${idx + 1}. ${c.name}</span>
+            <span class="font-extrabold text-danger-600 tabular-nums shrink-0">${c.pct.toString().replace('.', ',')}%</span>
+          </div>
+          <div class="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+            <div class="h-full rounded-full ${c.pct < 45 ? 'bg-danger-600' : 'bg-warning-600'}" style="width:${Math.min(100, c.pct)}%"></div>
+          </div>
+        </div>
+      `).join('') + `</div>`;
+
+      fastEl.innerHTML = `<div class="space-y-3">` + fastest.map((c, idx) => `
+        <div>
+          <div class="flex items-center justify-between text-xs mb-1">
+            <span class="font-semibold text-ink truncate pr-2">${idx + 1}. ${c.name}</span>
+            <span class="font-extrabold text-success-600 tabular-nums shrink-0">${c.pct.toString().replace('.', ',')}%</span>
+          </div>
+          <div class="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+            <div class="h-full rounded-full ${c.pct >= 75 ? 'bg-success-600' : 'bg-brand-600'}" style="width:${Math.min(100, c.pct)}%"></div>
+          </div>
+        </div>
+      `).join('') + `</div>`;
+    }
+
+    function renderTransfers(ds) {
+      const sumEl = document.getElementById('transfer-summary-body');
+      const provEl = document.getElementById('transfer-province-body');
+      const dirSub = document.getElementById('transfer-dir-sub');
+      dirSub.textContent = state.dirTab === 'incoming' ? 'Lần đề nghị theo tỉnh bên nhận' : 'Lần đề nghị theo tỉnh bên điều tiết đi';
+
+      if (!ds) {
+        sumEl.innerHTML = emptyStateHTML('Chọn gói thầu để xem số liệu');
+        provEl.innerHTML = emptyStateHTML('Chưa có đề nghị điều tiết');
+        return;
+      }
+
+      const s = ds.transferSummary;
+      sumEl.innerHTML = `
+        <div class="space-y-4">
+          <div class="grid grid-cols-2 gap-3">
+            <div class="rounded-xl border border-violet-200/70 bg-violet-50/60 p-3">
+              <span class="text-[11px] font-bold uppercase text-violet-700">Nguồn TTK</span>
+              <div class="mt-1 text-xl font-extrabold text-navy-900 tabular-nums">${s.ttkCount} <small class="text-xs font-semibold text-muted">GD</small></div>
+              <div class="mt-0.5 text-xs font-semibold text-violet-700 tabular-nums">${s.ttkVal}</div>
+            </div>
+            <div class="rounded-xl border border-brand-200/70 bg-brand-50/60 p-3">
+              <span class="text-[11px] font-bold uppercase text-brand-700">Nguồn TCMT</span>
+              <div class="mt-1 text-xl font-extrabold text-navy-900 tabular-nums">${s.tcmtCount} <small class="text-xs font-semibold text-muted">GD</small></div>
+              <div class="mt-0.5 text-xs font-semibold text-brand-700 tabular-nums">${s.tcmtVal}</div>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-semibold text-muted mb-1.5">
+              <span>Tỷ trọng giá trị: TTK (${s.ttkPct}%)</span>
+              <span>TCMT (${s.tcmtPct}%)</span>
+            </div>
+            <div class="flex h-3 w-full overflow-hidden rounded-full bg-slate-100">
+              <div class="bg-violet-600" style="width:${s.ttkPct}%"></div>
+              <div class="bg-brand-500" style="width:${s.tcmtPct}%"></div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const list = ds.transferProvinces[state.dirTab] || [];
+      const maxVal = Math.max(...list.map(i => i.count), 1);
+      provEl.innerHTML = `<div class="space-y-3">` + list.map((p, idx) => `
+        <div>
+          <div class="flex items-center justify-between text-xs mb-1">
+            <span class="font-semibold text-ink">${idx + 1}. ${p.name}</span>
+            <span class="font-extrabold text-brand-700 tabular-nums">${p.count} lần</span>
+          </div>
+          <div class="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+            <div class="h-full rounded-full bg-brand-600" style="width:${(p.count / maxVal) * 100}%"></div>
+          </div>
+        </div>
+      `).join('') + `</div>`;
+    }
+
+    function renderStructureChart(ds) {
+      const wrap = document.getElementById('structure-chart-wrap');
+      const empty = document.getElementById('structure-empty');
+      if (state.charts.structure) { state.charts.structure.destroy(); state.charts.structure = null; }
+
+      if (!ds) {
+        wrap.classList.add('hidden');
+        empty.classList.remove('hidden');
+        empty.innerHTML = emptyStateHTML('Chưa có giá trị điều tiết');
+        return;
+      }
+
+      wrap.classList.remove('hidden');
+      empty.classList.add('hidden');
+      const ctx = document.getElementById('structureChart').getContext('2d');
+      state.charts.structure = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Nhóm 1', 'Nhóm 2', 'Nhóm 3', 'Nhóm 4', 'Biệt dược gốc'],
+          datasets: [{
+            data: ds.structure,
+            backgroundColor: ['#2563eb', '#7c3aed', '#16a34a', '#f59e0b', '#0a2240'],
+            borderWidth: 2,
+            borderColor: '#ffffff'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '62%',
+          plugins: {
+            legend: { position: 'right', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Inter', size: 11, weight: '600' } } }
+          }
+        }
+      });
+    }
+
+    function populateProgressFilters(ds) {
+      const fHoso = document.getElementById('tbl-filter-hoso');
+      const fDrug = document.getElementById('tbl-filter-drug');
+      const fUnit = document.getElementById('tbl-filter-unit');
+
+      const fill = (el, label, arr, cur) => {
+        el.innerHTML = `<option value="">${label}</option>` + arr.map(v => `<option value="${v}" ${v === cur ? 'selected' : ''}>${v}</option>`).join('');
+      };
+
+      if (!ds) {
+        fill(fHoso, 'Tất cả hồ sơ thầu', [], '');
+        fill(fDrug, 'Tất cả thuốc', [], '');
+        fill(fUnit, 'Tất cả đơn vị', [], '');
+        return;
+      }
+
+      const hosos = [...new Set(ds.progressRows.map(r => r.hoso))];
+      const drugs = [...new Set(ds.progressRows.map(r => r.drug))];
+      const units = [...new Set(ds.progressRows.map(r => r.unit))];
+      fill(fHoso, 'Tất cả hồ sơ thầu', hosos, state.filterHoso);
+      fill(fDrug, 'Tất cả thuốc', drugs, state.filterDrug);
+      fill(fUnit, 'Tất cả đơn vị', units, state.filterUnit);
+    }
+
+    function renderProgressTable(ds, mult) {
+      const tbody = document.getElementById('progress-table-body');
+      const info = document.getElementById('progress-page-info');
+      const pag = document.getElementById('progress-pagination');
+
+      if (!ds) {
+        tbody.innerHTML = `<tr><td colspan="14" class="py-10">${emptyStateHTML('Chọn gói thầu để xem số liệu')}</td></tr>`;
+        info.innerHTML = `Hiển thị <strong class="text-ink-2">0–0</strong> trong <strong class="text-ink-2">0</strong> mặt hàng`;
+        pag.innerHTML = renderPaginationButtons(1, 1, 'progress');
+        return;
+      }
+
+      const filtered = ds.progressRows.filter(r =>
+        (!state.filterHoso || r.hoso === state.filterHoso) &&
+        (!state.filterDrug || r.drug === state.filterDrug) &&
+        (!state.filterUnit || r.unit === state.filterUnit)
+      );
+
+      const total = filtered.length;
+      const totalPages = Math.max(1, Math.ceil(total / state.progressPerPage));
+      if (state.progressPage > totalPages) state.progressPage = 1;
+
+      const start = (state.progressPage - 1) * state.progressPerPage;
+      const slice = filtered.slice(start, start + state.progressPerPage);
+
+      if (!slice.length) {
+        tbody.innerHTML = `<tr><td colspan="14" class="py-10">${emptyStateHTML('Không tìm thấy mặt hàng phù hợp bộ lọc')}</td></tr>`;
+      } else {
+        tbody.innerHTML = slice.map((r, idx) => {
+          const buy = Math.round(r.buy * mult);
+          const use = Math.round(r.use * mult);
+          const usePct = ((use / r.alloc) * 100).toFixed(1).replace('.', ',');
+          const prog = (r.progress * mult).toFixed(1).replace('.', ',');
+          const progNum = r.progress * mult;
+          const progColor = progNum < 50 ? 'bg-danger-100 text-danger-600' : progNum < 68 ? 'bg-warning-100 text-warning-600' : 'bg-success-100 text-success-600';
+          return `
+            <tr class="hover:bg-slate-50/90 transition-colors">
+              <td class="sticky-left-col bg-white border-r border-line-soft px-3.5 py-3 font-bold text-navy-900">${r.unit}</td>
+              <td class="px-3.5 py-3 font-semibold text-brand-700">${r.hoso}</td>
+              <td class="px-3.5 py-3 font-medium text-ink">${r.drug}</td>
+              <td class="px-3.5 py-3 text-muted">${r.dvt}</td>
+              <td class="px-3.5 py-3 text-right font-semibold tabular-nums">${fmtNum(r.alloc)}</td>
+              <td class="px-3.5 py-3 text-right tabular-nums">${fmtNum(buy)}</td>
+              <td class="px-3.5 py-3 text-right font-semibold tabular-nums">${fmtNum(use)}</td>
+              <td class="px-3.5 py-3 text-right tabular-nums">${usePct}%</td>
+              <td class="px-3.5 py-3 text-right tabular-nums">${r.days} ngày</td>
+              <td class="px-3.5 py-3 text-right"><span class="inline-flex rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${progColor}">${prog}%</span></td>
+              <td class="px-3.5 py-3">${r.missingQ === 'Không' ? '<span class="text-muted">Không</span>' : `<span class="rounded bg-danger-100 px-1.5 py-0.5 font-bold text-danger-600">${r.missingQ}</span>`}</td>
+              <td class="px-3.5 py-3 text-right font-semibold text-violet-700 tabular-nums">${fmtNum(r.remTTK)}</td>
+              <td class="px-3.5 py-3 text-right font-semibold text-brand-700 tabular-nums">${fmtNum(r.remTCMT)}</td>
+              <td class="sticky-right-col bg-white border-l border-line-soft px-3.5 py-3 text-right">
+                <button type="button" onclick="openRowDetail(${start + idx})" class="rounded-lg border border-brand-200 bg-brand-50 px-2.5 py-1 text-[11px] font-bold text-brand-700 hover:bg-brand-600 hover:text-white transition-colors cursor-pointer">Chi tiết</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      const showFrom = total ? start + 1 : 0;
+      const showTo = Math.min(start + state.progressPerPage, total);
+      info.innerHTML = `Hiển thị <strong class="text-ink-2">${showFrom}–${showTo}</strong> trong <strong class="text-ink-2">${total}</strong> mặt hàng`;
+      pag.innerHTML = renderPaginationButtons(state.progressPage, totalPages, 'progress');
+    }
+
+    function renderLateTable(ds) {
+      const tbody = document.getElementById('late-table-body');
+      const info = document.getElementById('late-page-info');
+      const pag = document.getElementById('late-pagination');
+
+      if (!ds) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-10">${emptyStateHTML('Chọn gói thầu để xem số liệu')}</td></tr>`;
+        info.innerHTML = `Hiển thị <strong class="text-ink-2">0–0</strong> trong <strong class="text-ink-2">0</strong> báo cáo`;
+        pag.innerHTML = renderPaginationButtons(1, 1, 'late');
+        return;
+      }
+
+      const rows = ds.lateReports[state.lateTab] || [];
+      const total = rows.length;
+      const totalPages = Math.max(1, Math.ceil(total / state.latePerPage));
+      if (state.latePage > totalPages) state.latePage = 1;
+      const start = (state.latePage - 1) * state.latePerPage;
+      const slice = rows.slice(start, start + state.latePerPage);
+
+      if (!slice.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8">${emptyStateHTML('Không có đơn vị báo cáo chậm')}</td></tr>`;
+      } else {
+        tbody.innerHTML = slice.map(r => {
+          const stClass = r.status === 'Quá hạn' ? 'bg-danger-100 text-danger-600' : r.status === 'Chờ duyệt' ? 'bg-warning-100 text-warning-600' : 'bg-brand-100 text-brand-700';
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="px-4 py-3 font-bold text-navy-900">${r.unit}</td>
+              <td class="px-4 py-3 text-ink-2">${r.type}</td>
+              <td class="px-4 py-3 text-muted">${r.period}</td>
+              <td class="px-4 py-3 tabular-nums">${r.deadline}</td>
+              <td class="px-4 py-3 text-right font-extrabold text-danger-600 tabular-nums">${r.lateDays} ngày</td>
+              <td class="px-4 py-3 text-center"><span class="inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold ${stClass}">${r.status}</span></td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      const showFrom = total ? start + 1 : 0;
+      const showTo = Math.min(start + state.latePerPage, total);
+      info.innerHTML = `Hiển thị <strong class="text-ink-2">${showFrom}–${showTo}</strong> trong <strong class="text-ink-2">${total}</strong> báo cáo`;
+      pag.innerHTML = renderPaginationButtons(state.latePage, totalPages, 'late');
+    }
+
+    function renderInventoryTable(ds) {
+      const tbody = document.getElementById('inventory-table-body');
+      const footer = document.getElementById('inventory-footer-summary');
+
+      if (!ds) {
+        tbody.innerHTML = `<tr><td colspan="9" class="py-10">${emptyStateHTML('Chọn gói thầu để xem số liệu')}</td></tr>`;
+        footer.textContent = '—';
+        return;
+      }
+
+      const rows = ds.inventory[state.invTab] || [];
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="9" class="py-8">${emptyStateHTML('Không có mặt hàng cảnh báo')}</td></tr>`;
+        footer.textContent = '0 mặt hàng cảnh báo';
+        return;
+      }
+
+      tbody.innerHTML = rows.map(r => {
+        const diffStr = (r.diff > 0 ? '+' : '') + r.diff.toFixed(1).replace('.', ',') + '%';
+        const diffCol = r.diff < 0 ? 'text-danger-600' : 'text-warning-600';
+        const lvlCol = (r.level === 'Cao' || r.level === 'Tồn cao') ? 'bg-danger-100 text-danger-600' : 'bg-warning-100 text-warning-600';
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3 font-bold text-navy-900">${r.contractor}</td>
+            <td class="px-4 py-3 text-ink">${r.drug}</td>
+            <td class="px-4 py-3 text-center"><span class="rounded bg-slate-100 px-2 py-0.5 font-semibold text-ink-2">${r.pkg}</span></td>
+            <td class="px-4 py-3 text-right font-semibold tabular-nums">${r.delivered.toFixed(1).replace('.', ',')}%</td>
+            <td class="px-4 py-3 text-right text-muted tabular-nums">${r.target.toFixed(1).replace('.', ',')}%</td>
+            <td class="px-4 py-3 text-right tabular-nums">${r.used.toFixed(1).replace('.', ',')}%</td>
+            <td class="px-4 py-3 text-right font-extrabold tabular-nums ${diffCol}">${diffStr}</td>
+            <td class="px-4 py-3 text-right font-medium tabular-nums">${r.stock}</td>
+            <td class="px-4 py-3 text-center"><span class="inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold ${lvlCol}">${r.level}</span></td>
+          </tr>
+        `;
+      }).join('');
+
+      footer.textContent = `Hiển thị ${rows.length} mặt hàng thuộc nhóm ${state.invTab === 'SLOW' ? 'Giao chậm' : 'Tồn vượt'}`;
+    }
+
+    function renderFeedback(ds) {
+      const renderSide = (prefix, data) => {
+        const totalEl = document.getElementById(`fb-${prefix}-total`);
+        const openEl = document.getElementById(`fb-${prefix}-open`);
+        const closedEl = document.getElementById(`fb-${prefix}-closed`);
+        const listEl = document.getElementById(`fb-${prefix}-list`);
+        const footEl = document.getElementById(`fb-${prefix}-footer`);
+
+        if (!ds) {
+          totalEl.textContent = '—'; openEl.textContent = '—'; closedEl.textContent = '—';
+          listEl.innerHTML = emptyStateHTML('Chưa có phản ánh');
+          footEl.textContent = '— phản ánh gần nhất';
+          return;
+        }
+
+        totalEl.textContent = data.total;
+        openEl.textContent = data.open;
+        closedEl.textContent = data.closed;
+        footEl.textContent = `${data.items.length} phản ánh gần nhất`;
+
+        listEl.innerHTML = data.items.map(item => `
+          <div class="rounded-lg border border-line-soft bg-slate-50/70 p-3 hover:border-brand-300 transition-colors">
+            <div class="flex items-center justify-between gap-2 text-[11px]">
+              <span class="font-extrabold text-brand-700">${item.code}</span>
+              <span class="rounded-full px-2 py-0.5 font-bold ${item.status === 'Đang xử lý' ? 'bg-warning-100 text-warning-600' : 'bg-slate-200 text-slate-700'}">${item.status}</span>
+            </div>
+            <p class="mt-1 text-xs font-bold text-navy-900">${item.unit} <span class="font-normal text-muted">· ${item.date}</span></p>
+            <p class="mt-0.5 text-xs text-ink-2">${item.desc}</p>
+          </div>
+        `).join('');
+      };
+
+      renderSide('del', ds ? ds.feedback.delivery : null);
+      renderSide('pay', ds ? ds.feedback.payment : null);
+    }
+
+    function renderPaginationButtons(current, total, target) {
+      let html = `<button type="button" ${current <= 1 ? 'disabled' : ''} onclick="changePage('${target}', ${current - 1})" class="grid size-8 place-items-center rounded-lg border border-line bg-white text-ink-2 disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"><i data-lucide="chevron-left" class="size-4"></i></button>`;
+      for (let i = 1; i <= total; i++) {
+        html += `<button type="button" onclick="changePage('${target}', ${i})" class="h-8 min-w-8 rounded-lg border px-2 text-xs font-bold tabular-nums cursor-pointer ${i === current ? 'border-brand-600 bg-brand-600 text-white' : 'border-line bg-white text-ink-2 hover:bg-slate-50'}">${i}</button>`;
+      }
+      html += `<button type="button" ${current >= total ? 'disabled' : ''} onclick="changePage('${target}', ${current + 1})" class="grid size-8 place-items-center rounded-lg border border-line bg-white text-ink-2 disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"><i data-lucide="chevron-right" class="size-4"></i></button>`;
+      return html;
+    }
+
+    function changePage(target, page) {
+      const ds = state.pkg ? DATASETS[state.pkg] : null;
+      const mult = PERIOD_MULTIPLIERS[state.period] || 1;
+      if (target === 'progress') {
+        state.progressPage = page;
+        renderProgressTable(ds, mult);
+      } else {
+        state.latePage = page;
+        renderLateTable(ds);
+      }
+      lucide.createIcons();
+    }
+
+    // ------------------------------------------------------------------
+    // 5. MODALS & INTERACTIONS
+    // ------------------------------------------------------------------
+    function openDetailModal(title, html) {
+      document.getElementById('detail-modal-title').textContent = title;
+      document.getElementById('detail-modal-body').innerHTML = html;
+      document.getElementById('detail-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+    function closeDetailModal() {
+      document.getElementById('detail-modal').classList.add('hidden');
+    }
+
+    function openRowDetail(index) {
+      const ds = DATASETS[state.pkg];
+      if (!ds) return;
+      const filtered = ds.progressRows.filter(r =>
+        (!state.filterHoso || r.hoso === state.filterHoso) &&
+        (!state.filterDrug || r.drug === state.filterDrug) &&
+        (!state.filterUnit || r.unit === state.filterUnit)
+      );
+      const r = filtered[index];
+      if (!r) return;
+      openDetailModal('Chi tiết tiến độ sử dụng thuốc', `
+        <div class="space-y-3">
+          <div class="rounded-xl bg-slate-50 p-3.5 border border-line-soft">
+            <div class="text-xs font-semibold text-muted">Đơn vị thực hiện</div>
+            <div class="text-sm font-extrabold text-navy-900 mt-0.5">${r.unit}</div>
+          </div>
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <div class="rounded-lg border border-line-soft p-2.5"><span class="text-muted block">Hồ sơ thầu</span><strong class="text-brand-700">${r.hoso}</strong></div>
+            <div class="rounded-lg border border-line-soft p-2.5"><span class="text-muted block">Đơn vị tính</span><strong>${r.dvt}</strong></div>
+            <div class="col-span-2 rounded-lg border border-line-soft p-2.5"><span class="text-muted block">Tên thuốc / Hoạt chất</span><strong class="text-ink">${r.drug}</strong></div>
+            <div class="rounded-lg border border-line-soft p-2.5"><span class="text-muted block">SL phân bổ</span><strong class="tabular-nums">${fmtNum(r.alloc)}</strong></div>
+            <div class="rounded-lg border border-line-soft p-2.5"><span class="text-muted block">SL đã dùng</span><strong class="tabular-nums">${fmtNum(r.use)}</strong></div>
+            <div class="rounded-lg border border-line-soft p-2.5"><span class="text-muted block">Còn điều tiết (TTK)</span><strong class="text-violet-700 tabular-nums">${fmtNum(r.remTTK)}</strong></div>
+            <div class="rounded-lg border border-line-soft p-2.5"><span class="text-muted block">Còn điều tiết (TCMT)</span><strong class="text-brand-700 tabular-nums">${fmtNum(r.remTCMT)}</strong></div>
+          </div>
+        </div>
+      `);
+    }
+
+    function openFeedbackModal(type) {
+      const ds = state.pkg ? DATASETS[state.pkg] : null;
+      const title = type === 'delivery' ? 'Danh sách phản ánh chậm giao hàng (M13)' : 'Danh sách phản ánh chậm thanh toán (M13)';
+      if (!ds) {
+        openDetailModal(title, emptyStateHTML('Vui lòng chọn gói thầu để xem danh sách phản ánh'));
+        return;
+      }
+      const items = ds.feedback[type].items;
+      openDetailModal(title, `<div class="space-y-2.5">` + items.map(i => `
+        <div class="rounded-xl border border-line p-3.5">
+          <div class="flex justify-between text-xs"><strong class="text-brand-700">${i.code}</strong><span class="font-bold text-muted">${i.date}</span></div>
+          <div class="mt-1 font-bold text-navy-900">${i.unit}</div>
+          <p class="mt-1 text-xs text-ink-2">${i.desc}</p>
+        </div>
+      `).join('') + `</div>`);
+    }
+
+    function openFeatureNotice(name) {
+      showToast(`Chức năng "${name}" đang ở chế độ xem thử giao diện.`, 'info');
+    }
+
+    // Quick Search Modal
+    function openSearchModal() {
+      const modal = document.getElementById('search-modal');
+      const input = document.getElementById('quick-search-input');
+      modal.classList.remove('hidden');
+      input.value = '';
+      renderSearchResults('');
+      setTimeout(() => input.focus(), 30);
+    }
+    function closeSearchModal() {
+      document.getElementById('search-modal').classList.add('hidden');
+    }
+    function renderSearchResults(q) {
+      const container = document.getElementById('quick-search-results');
+      const kw = q.trim().toLowerCase();
+      const matched = QUICK_FEATURES.filter(f => f.name.toLowerCase().includes(kw) || f.code.toLowerCase().includes(kw));
+      if (!matched.length) {
+        container.innerHTML = `<div class="py-8 text-center text-xs font-semibold text-muted">Không tìm thấy chức năng phù hợp</div>`;
+        return;
+      }
+      container.innerHTML = matched.map(f => `
+        <button type="button" onclick="closeSearchModal(); openFeatureNotice('${f.name} (${f.code})')" class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-brand-50 transition-colors cursor-pointer">
+          <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-100/80 text-brand-700"><i data-lucide="${f.icon}" class="size-4"></i></span>
+          <span class="flex-1 text-sm font-semibold text-ink-2">${f.name}</span>
+          <span class="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-muted">${f.code}</span>
+        </button>
+      `).join('');
+      lucide.createIcons({ nodes: [container] });
+    }
+
+    function markAllRead() {
+      document.getElementById('notif-dot').classList.add('hidden');
+      document.getElementById('notif-popover').classList.add('hidden');
+      showToast('Đã đánh dấu tất cả thông báo là đã đọc', 'success');
+    }
+
+    function toggleMobileMenu(force) {
+      const menu = document.getElementById('mobile-menu');
+      if (typeof force === 'boolean') menu.classList.toggle('hidden', !force);
+      else menu.classList.toggle('hidden');
+    }
+
+    // ------------------------------------------------------------------
+    // 6. EVENT LISTENERS & INIT
+    // ------------------------------------------------------------------
+    document.addEventListener('DOMContentLoaded', () => {
+      // Hero Filters
+      document.getElementById('filter-package').addEventListener('change', (e) => {
+        state.pkg = e.target.value;
+        state.filterHoso = ''; state.filterDrug = ''; state.filterUnit = '';
+        state.progressPage = 1; state.latePage = 1;
+        renderAll();
+        if (state.pkg) showToast(`Đã tải dữ liệu: ${DATASETS[state.pkg].name}`, 'success');
+        else showToast('Đã chuyển về trạng thái chưa chọn gói thầu', 'info');
+      });
+
+      document.getElementById('filter-period').addEventListener('change', (e) => {
+        state.period = e.target.value;
+        renderAll();
+        showToast(`Đã cập nhật số liệu kỳ ${e.target.options[e.target.selectedIndex].text}`, 'info');
+      });
+
+      document.getElementById('btn-reset-filter').addEventListener('click', () => {
+        state.pkg = '';
+        document.getElementById('filter-package').value = '';
+        state.filterHoso = ''; state.filterDrug = ''; state.filterUnit = '';
+        renderAll();
+        showToast('Đã đặt lại bộ lọc về trạng thái trống', 'info');
+      });
+
+      document.getElementById('btn-refresh-data').addEventListener('click', () => {
+        const icon = document.getElementById('icon-refresh');
+        icon.classList.remove('animate-spin-once');
+        void icon.offsetWidth;
+        icon.classList.add('animate-spin-once');
+        renderAll();
+        showToast('Đã làm mới dữ liệu điều hành mới nhất', 'success');
+      });
+
+      // Segmented Tabs
+      const bindTabs = (selector, attr, stateKey, onUpdate) => {
+        document.querySelectorAll(selector).forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll(selector).forEach(b => {
+              b.classList.remove('bg-white', 'text-brand-700', 'shadow-sm');
+              b.classList.add('text-muted');
+            });
+            btn.classList.add('bg-white', 'text-brand-700', 'shadow-sm');
+            btn.classList.remove('text-muted');
+            state[stateKey] = btn.getAttribute(attr);
+            onUpdate();
+          });
+        });
+      };
+
+      bindTabs('.trend-tab', 'data-trend-tab', 'trendTab', () => renderTrendChart(state.pkg ? DATASETS[state.pkg] : null, PERIOD_MULTIPLIERS[state.period]));
+      bindTabs('.csyt-tab', 'data-csyt-tab', 'csytTab', () => renderCSYT(state.pkg ? DATASETS[state.pkg] : null, PERIOD_MULTIPLIERS[state.period]));
+      bindTabs('.dir-tab', 'data-dir-tab', 'dirTab', () => { renderTransfers(state.pkg ? DATASETS[state.pkg] : null); lucide.createIcons(); });
+      bindTabs('.late-tab', 'data-late-tab', 'lateTab', () => { state.latePage = 1; renderLateTable(state.pkg ? DATASETS[state.pkg] : null); lucide.createIcons(); });
+      bindTabs('.inv-tab', 'data-inv-tab', 'invTab', () => { renderInventoryTable(state.pkg ? DATASETS[state.pkg] : null); lucide.createIcons(); });
+
+      // Progress Table 3-Column Filters
+      ['tbl-filter-hoso', 'tbl-filter-drug', 'tbl-filter-unit'].forEach((id, idx) => {
+        document.getElementById(id).addEventListener('change', (e) => {
+          if (idx === 0) state.filterHoso = e.target.value;
+          if (idx === 1) state.filterDrug = e.target.value;
+          if (idx === 2) state.filterUnit = e.target.value;
+          state.progressPage = 1;
+          renderProgressTable(state.pkg ? DATASETS[state.pkg] : null, PERIOD_MULTIPLIERS[state.period]);
+          lucide.createIcons();
         });
       });
-    });
-    const period = document.querySelector("#period");
-    const scopePeriod = document.querySelector("#scope-period");
-    period.addEventListener("change", () => { scopePeriod.textContent = "Kỳ báo cáo: " + period.value; });
-    document.querySelector("#refresh").addEventListener("click", (event) => {
-      const button = event.currentTarget;
-      button.textContent = "Đang làm mới...";
-      setTimeout(() => {
-        button.textContent = "Làm mới dữ liệu";
-        document.querySelector("#updated").textContent = "Cập nhật: " + new Date().toLocaleString("vi-VN");
-      }, 700);
+
+      // Header Dropdowns
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const targetId = btn.getAttribute('data-dropdown');
+          const menu = document.getElementById(targetId);
+          const isHidden = menu.classList.contains('hidden');
+          document.querySelectorAll('.dropdown-menu').forEach(m => m.classList.add('hidden'));
+          document.getElementById('notif-popover').classList.add('hidden');
+          if (isHidden) menu.classList.remove('hidden');
+        });
+      });
+
+      // Notification Popover
+      document.getElementById('btn-notif').addEventListener('click', (e) => {
+        e.stopPropagation();
+        document.querySelectorAll('.dropdown-menu').forEach(m => m.classList.add('hidden'));
+        document.getElementById('notif-popover').classList.toggle('hidden');
+      });
+
+      // Mobile Menu
+      document.getElementById('btn-mobile-menu').addEventListener('click', () => toggleMobileMenu());
+
+      // Quick Search
+      document.getElementById('btn-open-search').addEventListener('click', openSearchModal);
+      document.getElementById('quick-search-input').addEventListener('input', (e) => renderSearchResults(e.target.value));
+      document.getElementById('search-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'search-modal') closeSearchModal();
+      });
+      document.getElementById('detail-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'detail-modal') closeDetailModal();
+      });
+
+      // Global click & keyboard shortcuts
+      document.addEventListener('click', () => {
+        document.querySelectorAll('.dropdown-menu').forEach(m => m.classList.add('hidden'));
+        document.getElementById('notif-popover').classList.add('hidden');
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          openSearchModal();
+        }
+        if (e.key === 'Escape') {
+          closeSearchModal();
+          closeDetailModal();
+        }
+      });
+
+      // Initial Render
+      renderAll();
     });
   </script>
 </body>
