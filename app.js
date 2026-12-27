@@ -1464,7 +1464,10 @@ function openSiteSettingsModal() {
         <div class="links-editor-box">
           <div class="links-editor-head">
             <span class="field-label" style="margin:0">Kết nối config.json (Đồng bộ trực tiếp lên GitHub)</span>
-            <button type="button" onclick="syncConfigToGitHubFromAdmin()" class="btn btn-sm btn-emerald">⚡ Đồng bộ config.json lên GitHub</button>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button type="button" onclick="copyConfigJsonFromAdmin()" class="btn btn-sm btn-outline">📋 Copy config.json</button>
+              <button type="button" onclick="syncConfigToGitHubFromAdmin()" class="btn btn-sm btn-emerald">⚡ Đồng bộ config.json lên GitHub</button>
+            </div>
           </div>
           <div class="form-grid-2">
             <div>
@@ -1486,6 +1489,13 @@ function openSiteSettingsModal() {
   `);
 }
 
+function copyConfigJsonFromAdmin() {
+  const apiUrl = sanitizeUrl(document.getElementById('ss-api-url')?.value || SITE_CONFIG.API_URL);
+  const reportAppUrl = sanitizeUrl(document.getElementById('ss-rep-url')?.value || SITE_CONFIG.REPORT_APP_URL);
+  const txt = JSON.stringify({ apiUrl, reportAppUrl }, null, 2);
+  copyTextWithToast(txt, 'Đã copy nội dung config.json — dán vào GitHub để lưu');
+}
+
 async function syncConfigToGitHubFromAdmin() {
   const apiUrl = sanitizeUrl(document.getElementById('ss-api-url')?.value || SITE_CONFIG.API_URL);
   const reportAppUrl = sanitizeUrl(document.getElementById('ss-rep-url')?.value || SITE_CONFIG.REPORT_APP_URL);
@@ -1504,7 +1514,11 @@ async function syncConfigToGitHubFromAdmin() {
       apiUrl: SITE_CONFIG.API_URL,
       reportAppUrl: SITE_CONFIG.REPORT_APP_URL
     });
-    showToast(data.githubSynced ? 'Đã đẩy config.json lên GitHub! Mọi thiết bị sẽ tự nhận kết nối.' : 'Chưa bật GITHUB_TOKEN trong QLD19_Backend nên chưa đẩy được lên GitHub.');
+    if (data.githubSynced) {
+      showToast('Đã đẩy config.json lên GitHub! Mọi thiết bị sẽ tự nhận kết nối.');
+    } else {
+      alert(data.githubError || 'Chưa đẩy được lên GitHub. Hãy kiểm tra GITHUB_TOKEN trong QLD19_Backend hoặc bấm "Copy config.json" để dán trực tiếp lên GitHub.');
+    }
   } catch (err) {
     showToast(err.message || 'Lỗi đồng bộ config.json');
   }
