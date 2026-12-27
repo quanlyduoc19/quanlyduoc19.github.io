@@ -29,23 +29,22 @@ py -m http.server 8000
 ```
 Mở trình duyệt vào `http://localhost:8000` (hoặc thử ngay đường dẫn ngắn `http://localhost:8000/baocao/myphamnam2026/`).
 
-### Bước 2.2. Triển khai Portal Google Apps Script (`gas/Code.gs`)
-> **Lưu ý:** Dùng **cùng tài khoản Google đang sở hữu thư mục `PARENTFOLDERID` (`1Td7O8BU-UY6B8JRP-nCRJk8UDImP9Y0E`)** của hệ thống báo cáo đang hoạt động. Bạn **không cần sửa hay deploy lại** dự án Web App báo cáo cũ.
+### Bước 2.2. Cập nhật dự án `QLD19_Backend` trên Google Apps Script (`gas/Code.gs`)
+> **Lưu ý:** Giữ nguyên **dự án `QLD19_Backend`** bạn đã tạo trước đó (không tạo thêm dự án mới) và dùng **cùng tài khoản Google đang sở hữu thư mục `PARENTFOLDERID` (`1Td7O8BU-UY6B8JRP-nCRJk8UDImP9Y0E`)** của hệ thống báo cáo đang chạy.
 
-1. Vào `https://script.google.com/` → **Dự án mới (New project)** → đặt tên `QLD_ThaiNguyen_Portal`.
-2. Trong phần **Cài đặt dự án (Project Settings)**, tích chọn **"Hiển thị tệp kê khai 'appsscript.json' trong trình chỉnh sửa"** → mở `appsscript.json` và thay bằng nội dung của `gas/appsscript.json`.
-3. Mở `Code.gs`, dán toàn bộ nội dung của `gas/Code.gs` vào và bấm **Lưu (Ctrl+S)**.
-4. Vào **Project Settings → Script Properties (Thuộc tính tập lệnh)** và thêm các khóa bí mật sau:
+1. Mở dự án **`QLD19_Backend`** tại `https://script.google.com/`.
+2. Trong **Project Settings**, tích chọn **"Hiển thị tệp kê khai 'appsscript.json'"** → dán nội dung `gas/appsscript.json`.
+3. Mở `Code.gs` → thay bằng toàn bộ nội dung mới trong `gas/Code.gs` → bấm **Lưu (Ctrl+S)**.
+4. Vào **Project Settings → Script Properties** và kiểm tra/bổ sung đủ các khóa:
    - `ADMIN_PASSWORD` *(Bắt buộc)*: Mật khẩu đăng nhập quản trị (`?admin=1`).
-   - `REPORT_PARENT_FOLDER_ID` *(Bắt buộc để đọc đợt báo cáo)*: Dán ID thư mục gốc chứa các đợt báo cáo hiện nay (`1Td7O8BU-UY6B8JRP-nCRJk8UDImP9Y0E`).
-   - `GEMINI_API_KEY` *(Khuyên dùng)*: API Key từ Google AI Studio (`https://aistudio.google.com/apikey`).
-   - `GITHUB_TOKEN` *(Khuyên dùng)*: Fine-grained PAT trên GitHub cấp quyền **Contents: Read & write** cho repo `quanlyduoc19.github.io` để tự đồng bộ `data.json`.
-   - `ARCHIVE_FOLDER_ID` *(Tùy chọn)*: Nếu muốn lưu Sơ đồ Google Sheet & bản sao `.xlsx` vào 1 thư mục Drive có sẵn thì dán ID vào đây; nếu bỏ trống, hàm `setupDatabase` sẽ tự tạo thư mục `QLD_ThaiNguyen_Portal/02_SoDo_LuuTru_XLSX`.
-5. Chọn hàm **`setupDatabase`** trên thanh công cụ → bấm **Chạy (Run)** → cấp quyền Drive, Sheets, Docs, External Request.
-6. Bấm **Deploy (Triển khai) → New deployment → Web app**:
-   - **Execute as:** `Me`
-   - **Who has access:** `Anyone`
-7. Copy URL Web App mới vừa nhận được (có đuôi `.../exec`).
+   - `REPORT_PARENT_FOLDER_ID` *(Bắt buộc để đọc đợt báo cáo)*: `1Td7O8BU-UY6B8JRP-nCRJk8UDImP9Y0E`.
+   - `GEMINI_API_KEY` *(Khuyên dùng)*: API Key từ Google AI Studio.
+   - `GEMINI_MODEL` *(Khuyên dùng)*: **`gemini-3.5-flash-lite`** (hạn mức 500 RPD, 15 RPM; code có sẵn fallback sang `gemini-3-flash-preview`, `gemini-3.8-flash`, `gemini-3.6-flash`).
+   - `GITHUB_TOKEN` *(Khuyên dùng)*: Fine-grained PAT trên GitHub cấp quyền **Contents: Read & write** cho repo `quanlyduoc19.github.io` để tự đồng bộ `data.json` và `config.json`.
+   - `GAS_API_URL` & `REPORT_APP_URL` *(Khuyên dùng)*: Dán URL `.../exec` của `QLD19_Backend` và URL Hệ thống Báo cáo đang chạy vào đây để `QLD19_Backend` tự đẩy thẳng `config.json` lên GitHub (kể cả khi chưa upload thư mục `.github`).
+   - `ARCHIVE_FOLDER_ID` *(Tùy chọn)*: ID thư mục Drive lưu Sơ đồ Google Sheet & bản sao `.xlsx`.
+5. Chạy hàm **`setupDatabase`** 1 lần để cập nhật sheet mới (`Settings`, `Structure`) và đồng bộ `config.json` (nếu đã có `GITHUB_TOKEN`).
+6. Bấm **Deploy → Manage deployments → biểu tượng cây bút (Edit) → Version: New version → Deploy** (giữ nguyên URL `.../exec` cũ của `QLD19_Backend`).
 
 ---
 
@@ -68,8 +67,9 @@ Vào `https://github.com/quanlyduoc19/quanlyduoc19.github.io/settings/secrets/ac
 > Nhờ workflow `deploy-config-and-links.yml`, mỗi khi bạn thay thế/cập nhật bất kỳ file nào (`index.html`, `app.js`, `styles.css`, `data.json`), GitHub Actions sẽ **tự nạp `config.json` từ `GAS_API_URL` & `REPORT_APP_URL`** và **tự sinh lại toàn bộ đường dẫn ngắn** (`/baocao/...`) mà không phải sửa tay code!
 
 ### Bước 3.2. Đẩy mã nguồn từ `D:\cong-viec\qld19` lên GitHub
-- Nếu dùng Web GitHub: Vào **Add file → Upload files**, kéo thả toàn bộ tệp/thư mục trong `D:\cong-viec\qld19` lên nhánh `main` (lưu ý kiểm tra thư mục `.github/workflows/` đã lên đủ 2 tệp `.yml`).
-- Hoặc cài Git trên Windows: `winget install --id Git.Git -e --source winget` để `git push` trực tiếp.
+> **Lưu ý quan trọng khi upload qua trình duyệt Web:** Khi kéo-thả thư mục qua trang web GitHub (*Add files via upload*), trình duyệt thường bỏ qua thư mục bắt đầu bằng dấu chấm (`.github/`), làm `config.json` không tự cập nhật từ GitHub Secrets. Bạn có 2 cách khắc phục triệt để:
+- **Cách 1 (Nhanh nhất, không cần `.github`):** Mở `https://quanlyduoc19.github.io/?admin=1` → dán URL `QLD19_Backend (.../exec)` trực tiếp vào khung đăng nhập → vào **`Cài đặt giao diện` → bấm `⚡ Đồng bộ config.json lên GitHub`** (hoặc đã khai báo `GITHUB_TOKEN` + `GAS_API_URL` trong `QLD19_Backend` rồi chạy `setupDatabase`).
+- **Cách 2 (Chuẩn Git):** Cài Git (`winget install --id Git.Git -e --source winget`) hoặc tạo trực tiếp file `.github/workflows/deploy-config-and-links.yml` bằng nút **Add file → Create new file** trên GitHub để tự động chạy GitHub Actions.
 
 ---
 

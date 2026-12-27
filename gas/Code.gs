@@ -11,10 +11,12 @@
 const CONFIG_KEYS = {
   ADMIN_PASSWORD: 'ADMIN_PASSWORD',
   GEMINI_API_KEY: 'GEMINI_API_KEY',
-  GEMINI_MODEL: 'GEMINI_MODEL', // Mặc định: gemini-2.5-flash
+  GEMINI_MODEL: 'GEMINI_MODEL', // Mặc định tối ưu: gemini-3.5-flash-lite (500 RPD, 15 RPM)
   GITHUB_TOKEN: 'GITHUB_TOKEN',
   GITHUB_REPO: 'GITHUB_REPO',   // Mặc định: quanlyduoc19/quanlyduoc19.github.io
   GITHUB_BRANCH: 'GITHUB_BRANCH', // Mặc định: main
+  GAS_API_URL: 'GAS_API_URL',     // URL Web App QLD19_Backend (.../exec)
+  REPORT_APP_URL: 'REPORT_APP_URL', // URL Web App Hệ thống Báo cáo đang chạy
   SPREADSHEET_ID: 'SPREADSHEET_ID',
   ROOT_FOLDER_ID: 'ROOT_FOLDER_ID',
   PUBLIC_FOLDER_ID: 'PUBLIC_FOLDER_ID',
@@ -22,6 +24,14 @@ const CONFIG_KEYS = {
   DIAGRAM_SHEET_ID: 'DIAGRAM_SHEET_ID',
   REPORT_PARENT_FOLDER_ID: 'REPORT_PARENT_FOLDER_ID' // ID thư mục gốc chứa các đợt báo cáo đang chạy
 };
+
+const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+const GEMINI_FALLBACK_MODELS = [
+  'gemini-3.5-flash-lite',
+  'gemini-3-flash-preview',
+  'gemini-3.8-flash',
+  'gemini-3.6-flash'
+];
 
 const SHEET_NAMES = {
   SETTINGS: 'Settings',
@@ -69,11 +79,13 @@ function setupDatabase() {
   if (!props.getProperty(CONFIG_KEYS.GITHUB_BRANCH)) {
     props.setProperty(CONFIG_KEYS.GITHUB_BRANCH, 'main');
   }
-  if (!props.getProperty(CONFIG_KEYS.GEMINI_MODEL)) {
-    props.setProperty(CONFIG_KEYS.GEMINI_MODEL, 'gemini-2.5-flash');
+  const currentModel = props.getProperty(CONFIG_KEYS.GEMINI_MODEL);
+  if (!currentModel || currentModel === 'gemini-2.5-flash') {
+    props.setProperty(CONFIG_KEYS.GEMINI_MODEL, DEFAULT_GEMINI_MODEL);
   }
 
   seedFromRemoteDataJsonIfEmpty_();
+  try { syncConfigJsonToGitHub_('', ''); } catch (e) { Logger.log('Bỏ qua sync config.json: ' + e); }
   Logger.log('Khởi tạo Portal thành công! Spreadsheet ID: ' + ss.getId());
 }
 
@@ -148,6 +160,13 @@ function doPost(e) {
       case 'archiveDiagram':
         requireAdmin_(body.token);
         return jsonResponse_(handleArchiveDiagram_(true));
+
+      case 'syncConfigGitHub':
+        requireAdmin_(body.token);
+        return jsonResponse_({
+          ok: true,
+          githubSynced: syncConfigJsonToGitHub_(body.apiUrl, body.reportAppUrl)
+        });
 
       default:
         return jsonResponse_({ ok: false, error: 'Hành động không hợp lệ: ' + action });
@@ -672,7 +691,7 @@ function handleAiExtractPost_(body) {
   if (!apiKey) {
     throw new Error('Chưa cấu hình GEMINI_API_KEY trong Script Properties.');
   }
-  const model = props.getProperty(CONFIG_KEYS.GEMINI_MODEL) || 'gemini-2.5-flash';
+  const model = resolvePrimaryGeminiModel_(props);
   const parts = [];
 
   const promptHeader = [
@@ -725,7 +744,7 @@ function handleAiExtractPost_(body) {
     parts.push({ text: '\nVĂN BẢN GỐC ĐƯỢC DÁN:\n' + String(body.rawText).slice(0, 40000) });
   }
 
-  const jsonText = callGeminiParts_(apiKey, model, parts, true);
+  const jsonText = callGeminiWithFallback_(apiKey, model, parts, true);
   const extracted = JSON.parse(jsonText);
   return { ok: true, extracted };
 }
@@ -796,7 +815,17 @@ function handleAskAI_(body) {
   const question = String(body.question || '').trim();
   if (!question) throw new Error('Chưa nhập câu hỏi.');
 
-  const model = props.getProperty(CONFIG_KEYS.GEMINI_MODEL) || 'gemini-2.5-flash';
+  // Cache câu trả lời giống nhau trong 6 giờ để tiết kiệm quota RPD
+  const cache = CacheService.getScriptCache();
+  const cacheKey = 'ai_q_' + Utilities.base64EncodeWebSafe(
+    Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, question.toLowerCase() + '|' + (body.roleFilter || 'all'))
+  ).slice(0, 40);
+  const cachedAns = cache.get(cacheKey);
+  if (cachedAns) {
+    return { ok: true, answer: cachedAns, cached: true };
+  }
+
+  const model = resolvePrimaryGeminiModel_(props);
   const prompt = [
     'Bạn là Trợ lý hướng dẫn nghiệp vụ Dược - Mỹ phẩm và Chế độ báo cáo của Sở Y tế tỉnh Thái Nguyên.',
     '1. Chỉ trả lời dựa trên TÀI LIỆU và ĐỢT BÁO CÁO ĐANG MỞ được cung cấp bên dưới. Không bịa đặt số hiệu văn bản.',
@@ -804,12 +833,37 @@ function handleAskAI_(body) {
     '',
     'CÂU HỎI: ' + question,
     'ĐỐI TƯỢNG: ' + (body.roleFilter || 'all'),
-    'ĐỢT BÁO CÁO ĐANG MỞ: ' + JSON.stringify(body.openPeriods || []),
-    'VĂN BẢN LIÊN QUAN: ' + JSON.stringify(body.contextDocs || [])
+    'ĐỢT BÁO CÁO ĐANG MỞ: ' + JSON.stringify((body.openPeriods || []).slice(0, 4)),
+    'VĂN BẢN LIÊN QUAN: ' + JSON.stringify((body.contextDocs || []).slice(0, 4))
   ].join('\n');
 
-  const answer = callGeminiParts_(apiKey, model, [{ text: prompt }], false);
+  const answer = callGeminiWithFallback_(apiKey, model, [{ text: prompt }], false);
+  try { cache.put(cacheKey, answer, 21600); } catch {}
   return { ok: true, answer };
+}
+
+function resolvePrimaryGeminiModel_(props) {
+  const m = String(props.getProperty(CONFIG_KEYS.GEMINI_MODEL) || '').trim();
+  if (!m || m === 'gemini-2.5-flash') return DEFAULT_GEMINI_MODEL;
+  return m;
+}
+
+function callGeminiWithFallback_(apiKey, preferredModel, parts, asJson) {
+  const candidates = [preferredModel].concat(GEMINI_FALLBACK_MODELS.filter(m => m !== preferredModel));
+  let lastErr = null;
+  for (let i = 0; i < candidates.length; i++) {
+    const model = candidates[i];
+    try {
+      return callGeminiParts_(apiKey, model, parts, asJson);
+    } catch (err) {
+      lastErr = err;
+      const msg = String((err && err.message) || err);
+      const isQuotaOrMissing = /429|quota|rate|resource_exhausted|404|not found/i.test(msg);
+      if (!isQuotaOrMissing) throw err;
+      Logger.log('Chuyển model dự phòng sau khi ' + model + ' gặp lỗi: ' + msg);
+    }
+  }
+  throw lastErr || new Error('Tất cả model Gemini đều đang chạm hạn mức.');
 }
 
 function callGeminiParts_(apiKey, model, parts, asJson) {
@@ -830,7 +884,7 @@ function callGeminiParts_(apiKey, model, parts, asJson) {
   const code = res.getResponseCode();
   const data = JSON.parse(res.getContentText() || '{}');
   if (code < 200 || code >= 300) {
-    throw new Error((data.error && data.error.message) || ('Gemini API lỗi HTTP ' + code));
+    throw new Error('[' + code + '] ' + ((data.error && data.error.message) || ('Gemini API lỗi HTTP ' + code)));
   }
   const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
   if (!text) throw new Error('Gemini không trả về nội dung.');
@@ -838,21 +892,42 @@ function callGeminiParts_(apiKey, model, parts, asJson) {
 }
 
 // ============================================================================
-// 7. ĐỒNG BỘ data.json LÊN GITHUB & DỰNG PAYLOAD CÔNG KHAI
+// 7. ĐỒNG BỘ data.json & config.json LÊN GITHUB + DỰNG PAYLOAD CÔNG KHAI
 // ============================================================================
 function syncDataJsonToGitHub_() {
+  const jsonStr = JSON.stringify(buildPublicPayload_(), null, 2);
+  return pushFileToGitHub_('data.json', jsonStr, 'chore: sync data.json from QLD19_Backend');
+}
+
+function syncConfigJsonToGitHub_(apiUrlOverride, reportAppUrlOverride) {
+  const props = PropertiesService.getScriptProperties();
+  let apiUrl = String(apiUrlOverride || props.getProperty(CONFIG_KEYS.GAS_API_URL) || '').trim();
+  if (!apiUrl) {
+    try { apiUrl = ScriptApp.getService().getUrl() || ''; } catch {}
+  }
+  let reportAppUrl = String(reportAppUrlOverride || props.getProperty(CONFIG_KEYS.REPORT_APP_URL) || '').trim();
+
+  if (apiUrl) props.setProperty(CONFIG_KEYS.GAS_API_URL, apiUrl);
+  if (reportAppUrl) props.setProperty(CONFIG_KEYS.REPORT_APP_URL, reportAppUrl);
+  if (!apiUrl && !reportAppUrl) return false;
+
+  const cfgStr = JSON.stringify({ apiUrl, reportAppUrl }, null, 2) + '\n';
+  return pushFileToGitHub_('config.json', cfgStr, 'chore: sync config.json from QLD19_Backend');
+}
+
+function pushFileToGitHub_(filePath, contentStr, commitMsg) {
   const props = PropertiesService.getScriptProperties();
   const token = props.getProperty(CONFIG_KEYS.GITHUB_TOKEN);
   if (!token) return false;
 
   const repo = props.getProperty(CONFIG_KEYS.GITHUB_REPO) || 'quanlyduoc19/quanlyduoc19.github.io';
   const branch = props.getProperty(CONFIG_KEYS.GITHUB_BRANCH) || 'main';
-  const apiUrl = 'https://api.github.com/repos/' + repo + '/contents/data.json';
+  const apiUrl = 'https://api.github.com/repos/' + repo + '/contents/' + filePath;
 
   const headers = {
     Authorization: 'Bearer ' + token,
     Accept: 'application/vnd.github+json',
-    'User-Agent': 'QLD19-Portal'
+    'User-Agent': 'QLD19-Backend'
   };
 
   let existingSha = '';
@@ -865,11 +940,9 @@ function syncDataJsonToGitHub_() {
     existingSha = JSON.parse(getRes.getContentText()).sha || '';
   }
 
-  const jsonStr = JSON.stringify(buildPublicPayload_(), null, 2);
-  const contentB64 = Utilities.base64Encode(Utilities.newBlob(jsonStr, 'application/json', 'data.json').getBytes());
-
+  const contentB64 = Utilities.base64Encode(Utilities.newBlob(contentStr, 'application/json', filePath).getBytes());
   const putBody = {
-    message: 'chore: sync data.json from Portal Sheets',
+    message: commitMsg || ('chore: update ' + filePath),
     content: contentB64,
     branch
   };

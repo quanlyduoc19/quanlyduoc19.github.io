@@ -21,6 +21,8 @@ const SITE_CONFIG = {
 
 const CACHE_KEY = 'portal_qld_tn_cache_v5';
 const SESSION_KEY = 'portal_qld_tn_admin_v5';
+const OVERRIDE_API_KEY = 'portal_qld_tn_override_api_v1';
+const OVERRIDE_REPORT_URL_KEY = 'portal_qld_tn_override_rep_v1';
 
 // =========================================================================
 // 2. THƯ VIỆN ICON & ĐỐI TƯỢNG ÁP DỤNG
@@ -105,6 +107,10 @@ const state = {
   pendingRoute: '',
   mobileStage: 'topics',
   expandedItems: {},
+  expandedPeriods: {},
+  showAllPeriods: false,
+  collapseReportHub: false,
+  noticeDismissed: false,
   showAllTopic: {},
   searchQuery: '',
   loading: true,
@@ -248,6 +254,13 @@ function buildShortShareUrl(relPath) {
 // 4. TẢI CONFIG (TỪ SECRETS) & DỮ LIỆU CHÍNH
 // =========================================================================
 async function loadRuntimeConfig() {
+  try {
+    const ovApi = localStorage.getItem(OVERRIDE_API_KEY) || '';
+    const ovRep = localStorage.getItem(OVERRIDE_REPORT_URL_KEY) || '';
+    if (ovApi) SITE_CONFIG.API_URL = ovApi;
+    if (ovRep) SITE_CONFIG.REPORT_APP_URL = ovRep;
+  } catch {}
+
   if (window.location.protocol === 'file:') return;
   try {
     const res = await fetch(SITE_CONFIG.CONFIG_URL, { cache: 'no-store' });
@@ -504,7 +517,7 @@ function applySiteSettings() {
   setText('footer-contact', s.contactInfo || s.orgParent);
 
   const noticeEl = document.getElementById('notice-strip');
-  if (s.noticeEnabled && (s.noticeText || s.noticeTitle)) {
+  if (!state.noticeDismissed && s.noticeEnabled && (s.noticeText || s.noticeTitle)) {
     noticeEl.classList.remove('hidden');
     noticeEl.innerHTML = `
       <div class="container notice-inner">
@@ -512,7 +525,10 @@ function applySiteSettings() {
           <span class="notice-pill">${escapeHtml(s.noticeTitle || 'Thông báo')}</span>
           <span>${escapeHtml(s.noticeText)}</span>
         </div>
-        <button type="button" onclick="selectTab('baocao')" class="btn btn-sm btn-amber">Xem đợt báo cáo</button>
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+          <button type="button" onclick="selectTab('baocao')" class="btn btn-sm btn-amber">Xem đợt BC</button>
+          <button type="button" onclick="dismissNotice()" class="notice-close-btn" title="Đóng thông báo">&times;</button>
+        </div>
       </div>
     `;
   } else {
@@ -569,13 +585,29 @@ function renderTopTabs() {
   }).join('');
 }
 
+function dismissNotice() {
+  state.noticeDismissed = true;
+  applySiteSettings();
+}
+
 function renderRoleBar() {
   const bar = document.getElementById('role-filter-bar');
-  bar.innerHTML = `<span class="role-label">Đối tượng:</span>` + ROLE_OPTIONS.map(r => `
-    <button type="button" onclick="selectRoleFilter('${r.id}')" class="role-chip ${state.roleFilter === r.id ? 'is-active' : ''}">
-      ${escapeHtml(r.label)}
-    </button>
-  `).join('');
+  bar.innerHTML = `
+    <div class="role-mobile-wrap">
+      <span class="role-label">Đối tượng:</span>
+      <select onchange="selectRoleFilter(this.value)" class="role-mobile-select" aria-label="Chọn đối tượng áp dụng">
+        ${ROLE_OPTIONS.map(r => `<option value="${r.id}" ${state.roleFilter === r.id ? 'selected' : ''}>${escapeHtml(r.label)}</option>`).join('')}
+      </select>
+    </div>
+    <div class="role-chips-desktop">
+      <span class="role-label">Đối tượng:</span>
+      ${ROLE_OPTIONS.map(r => `
+        <button type="button" onclick="selectRoleFilter('${r.id}')" class="role-chip ${state.roleFilter === r.id ? 'is-active' : ''}">
+          ${escapeHtml(r.label)}
+        </button>
+      `).join('')}
+    </div>
+  `;
 }
 
 function matchesRole(targetCodes = []) {
@@ -662,6 +694,25 @@ function resolvePeriodReporterUrl(period) {
   return '';
 }
 
+function togglePeriodRow(periodId) {
+  const next = !state.expandedPeriods[periodId];
+  state.expandedPeriods[periodId] = next;
+  const body = document.getElementById(`pacc-${periodId}`);
+  const btn = document.getElementById(`pbtn-${periodId}`);
+  if (body) body.classList.toggle('is-open', next);
+  if (btn) btn.textContent = next ? 'Thu gọn ▴' : 'Chi tiết ▾';
+}
+
+function toggleReportHubCollapse() {
+  state.collapseReportHub = !state.collapseReportHub;
+  renderWorkspace();
+}
+
+function toggleShowAllPeriods() {
+  state.showAllPeriods = !state.showAllPeriods;
+  renderWorkspace();
+}
+
 function renderReportHub() {
   let periods = REPORT_PERIODS.filter(p => matchesRole(p.targetTypes));
   let isFocusedMode = false;
@@ -674,6 +725,8 @@ function renderReportHub() {
     if (exact) {
       periods = [exact];
       isFocusedMode = true;
+      state.collapseReportHub = false;
+      state.expandedPeriods[exact.id] = true;
     }
   } else {
     periods = periods.sort((a, b) => {
@@ -683,28 +736,30 @@ function renderReportHub() {
     });
   }
 
+  const shownPeriods = (isFocusedMode || state.showAllPeriods) ? periods : periods.slice(0, 3);
+
   return `
     <section class="report-hub ${isFocusedMode ? 'is-focused' : ''}">
       <div class="report-hub-head">
         <div>
           <h2 class="report-hub-title">
-            ${isFocusedMode ? `Đợt báo cáo được chia sẻ: ${escapeHtml(periods[0].title)}` : 'Đợt báo cáo & Văn bản đôn đốc đang triển khai'}
+            ${isFocusedMode ? `Đợt báo cáo được chia sẻ: ${escapeHtml(periods[0].title)}` : `Đợt báo cáo &amp; Văn bản đôn đốc (${periods.length})`}
           </h2>
-          <p class="report-hub-sub">
-            Xem công văn đôn đốc → Bấm <strong>Đăng ký &amp; Nhận biểu mẫu qua Gmail</strong> để nhận bản sao biểu mẫu và link nộp bản ký đóng dấu. (Nếu đã đăng ký, mở lại Gmail của đơn vị để tiếp tục nộp).
-          </p>
+          <p class="report-hub-sub">Bấm <strong>Đăng ký Gmail</strong> để nhận biểu mẫu hoặc bấm <strong>Chi tiết ▾</strong> xem công văn đôn đốc &amp; tiến độ.</p>
         </div>
         <div class="report-hub-actions">
-          ${isFocusedMode ? `<button type="button" onclick="clearFocusedPeriod()" class="btn btn-sm btn-outline">Xem tất cả đợt</button>` : ''}
-          ${state.isAdmin ? `<button type="button" onclick="openPeriodModal()" class="btn btn-sm btn-amber">+ Thêm / Ghép đợt</button>` : ''}
-          ${state.isAdmin && SITE_CONFIG.REPORT_APP_URL ? `<a href="${escapeHtml(SITE_CONFIG.REPORT_APP_URL)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline">Mở trang Tạo đợt (Hệ thống BC)</a>` : ''}
+          ${isFocusedMode ? `<button type="button" onclick="clearFocusedPeriod()" class="btn btn-sm btn-outline">Xem tất cả</button>` : ''}
+          ${!isFocusedMode ? `<button type="button" onclick="toggleReportHubCollapse()" class="btn btn-sm btn-outline">${state.collapseReportHub ? 'Mở danh sách đợt' : 'Thu gọn khối này'}</button>` : ''}
+          ${state.isAdmin ? `<button type="button" onclick="openPeriodModal()" class="btn btn-sm btn-amber">+ Ghép đợt</button>` : ''}
+          ${state.isAdmin && SITE_CONFIG.REPORT_APP_URL ? `<a href="${escapeHtml(SITE_CONFIG.REPORT_APP_URL)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline">Mở Hệ thống BC</a>` : ''}
         </div>
       </div>
 
-      ${periods.length ? `
-        <div class="periods-grid" style="${isFocusedMode ? 'grid-template-columns:1fr;' : ''}">
-          ${periods.map(p => {
+      ${state.collapseReportHub ? '' : (shownPeriods.length ? `
+        <div class="period-acc-list">
+          ${shownPeriods.map(p => {
             const badge = getDueBadge(p);
+            const isOpen = !!state.expandedPeriods[p.id];
             const targetLabels = p.targetTypes
               .map(id => ROLE_OPTIONS.find(r => r.id === id)?.label || id)
               .join(', ');
@@ -714,48 +769,56 @@ function renderReportHub() {
             const dispatchPost = p.linkedPostId ? ITEMS.find(it => it.id === p.linkedPostId) : null;
 
             return `
-              <article class="period-card ${isFocusedMode ? 'is-highlighted' : ''}">
-                <div>
-                  <div class="period-badges">
-                    <span class="badge ${badge.cls}">${escapeHtml(badge.text)}</span>
-                    <span class="badge badge-tag">${escapeHtml(p.frequency)}</span>
-                    ${targetLabels ? `<span class="badge badge-tag">${escapeHtml(targetLabels)}</span>` : ''}
-                  </div>
-                  <h3 class="period-title">${escapeHtml(p.title)}</h3>
-
-                  ${(p.dispatchTitle || p.dispatchCode || p.dispatchUrl || dispatchPost) ? `
-                    <div class="period-dispatch">
-                      <strong>Văn bản đôn đốc:</strong>
-                      ${p.dispatchCode ? `<span class="badge badge-code" style="margin-left:4px">${escapeHtml(p.dispatchCode)}</span>` : ''}
-                      <span style="margin-left:4px">${escapeHtml(p.dispatchTitle || dispatchPost?.title || 'Công văn đôn đốc thực hiện báo cáo')}</span>
-                      <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
-                        ${p.dispatchUrl ? `<a href="${escapeHtml(p.dispatchUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline">Xem công văn đôn đốc</a>` : ''}
-                        ${dispatchPost ? `<button type="button" onclick="jumpToItem('${escapeHtml(dispatchPost.id)}')" class="btn btn-sm btn-outline">Xem chi tiết văn bản</button>` : ''}
-                      </div>
+              <article class="period-acc-row">
+                <div class="period-acc-summary">
+                  <div class="period-acc-left">
+                    <div class="period-acc-meta">
+                      <span class="badge ${badge.cls}">${escapeHtml(badge.text)}</span>
+                      <span class="badge badge-tag">${escapeHtml(p.frequency)}</span>
+                      ${hasStats ? `<span class="badge badge-due-ok tabular">${p.stats.completed}/${p.stats.registered} đã nộp</span>` : ''}
                     </div>
-                  ` : ''}
-
-                  ${p.instructions ? `<p class="period-inst">${escapeHtml(p.instructions)}</p>` : ''}
+                    <h3 class="period-acc-title">${escapeHtml(p.title)}</h3>
+                  </div>
+                  <div class="period-acc-right">
+                    ${p.status !== 'closed' && reporterHref
+                      ? `<a href="${escapeHtml(reporterHref)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-emerald">Đăng ký Gmail</a>`
+                      : ''}
+                    <button id="pbtn-${escapeHtml(p.id)}" type="button" onclick="togglePeriodRow('${escapeHtml(p.id)}')" class="btn btn-sm btn-outline">
+                      ${isOpen ? 'Thu gọn ▴' : 'Chi tiết ▾'}
+                    </button>
+                  </div>
                 </div>
 
-                <div>
-                  ${(hasStats || p.reportSheetId) ? `
-                    <div class="period-stats" style="margin-bottom:8px">
-                      ${hasStats ? `<span>Tiến độ: <strong>${p.stats.registered}</strong> đã đăng ký · <strong style="color:var(--emerald)">${p.stats.completed}</strong> đã nộp bản ký</span>` : ''}
-                      ${p.reportSheetId ? `<button type="button" onclick="openUnitStatusModal('${escapeHtml(p.id)}')" class="link-add-btn">Kiểm tra đơn vị đã nộp chưa</button>` : ''}
-                    </div>
-                  ` : ''}
-
-                  <div class="period-foot">
-                    <div class="period-btns">
-                      ${p.status !== 'closed' && reporterHref
-                        ? `<a href="${escapeHtml(reporterHref)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-emerald">Đăng ký &amp; Nhận biểu mẫu qua Gmail</a>`
-                        : (p.status !== 'closed'
-                            ? `<button type="button" onclick="showToast('Đợt báo cáo này chưa gắn link hệ thống tiếp nhận (reporterUrl)')" class="btn btn-sm btn-outline">Chưa gắn link tiếp nhận</button>`
-                            : `<span class="badge badge-due-urgent">Đã đóng tiếp nhận</span>`)}
-                      ${p.templateUrl ? `<a href="${escapeHtml(p.templateUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline">Tải biểu mẫu</a>` : ''}
-                      <button type="button" onclick="copyTextWithToast('${escapeHtml(shortUrl)}', 'Đã sao chép link ngắn: ${escapeHtml(shortUrl)}')" class="btn btn-sm btn-outline">🔗 Link ngắn</button>
-                      ${state.isAdmin ? `<button type="button" onclick="openPeriodModal('${escapeHtml(p.id)}')" class="btn btn-sm btn-outline">Sửa</button>` : ''}
+                <div id="pacc-${escapeHtml(p.id)}" class="period-acc-body ${isOpen ? 'is-open' : ''}">
+                  <div class="period-acc-inner">
+                    <div class="period-acc-detail">
+                      ${targetLabels ? `<div style="margin-bottom:6px"><strong>Đối tượng:</strong> ${escapeHtml(targetLabels)}</div>` : ''}
+                      ${(p.dispatchTitle || p.dispatchCode || p.dispatchUrl || dispatchPost) ? `
+                        <div class="period-dispatch">
+                          <strong>Văn bản đôn đốc:</strong>
+                          ${p.dispatchCode ? `<span class="badge badge-code" style="margin-left:4px">${escapeHtml(p.dispatchCode)}</span>` : ''}
+                          <span style="margin-left:4px">${escapeHtml(p.dispatchTitle || dispatchPost?.title || 'Công văn đôn đốc thực hiện báo cáo')}</span>
+                          <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
+                            ${p.dispatchUrl ? `<a href="${escapeHtml(p.dispatchUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline">Xem công văn đôn đốc</a>` : ''}
+                            ${dispatchPost ? `<button type="button" onclick="jumpToItem('${escapeHtml(dispatchPost.id)}')" class="btn btn-sm btn-outline">Xem chi tiết văn bản</button>` : ''}
+                          </div>
+                        </div>
+                      ` : ''}
+                      ${p.instructions ? `<p class="period-inst">${escapeHtml(p.instructions)}</p>` : ''}
+                      ${(hasStats || p.reportSheetId) ? `
+                        <div class="period-stats">
+                          ${hasStats ? `<span>Tiến độ: <strong>${p.stats.registered}</strong> đã ĐK · <strong style="color:var(--emerald)">${p.stats.completed}</strong> đã nộp bản ký</span>` : ''}
+                          ${p.reportSheetId ? `<button type="button" onclick="openUnitStatusModal('${escapeHtml(p.id)}')" class="link-add-btn">Kiểm tra đơn vị đã nộp chưa</button>` : ''}
+                        </div>
+                      ` : ''}
+                      <div class="period-detail-actions">
+                        ${p.status !== 'closed' && reporterHref
+                          ? `<a href="${escapeHtml(reporterHref)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-emerald">Đăng ký &amp; Nhận biểu mẫu qua Gmail</a>`
+                          : (p.status !== 'closed' ? `<button type="button" onclick="showToast('Đợt này chưa gắn link đăng ký (reporterUrl)')" class="btn btn-sm btn-outline">Chưa gắn link tiếp nhận</button>` : '')}
+                        ${p.templateUrl ? `<a href="${escapeHtml(p.templateUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline">Tải biểu mẫu</a>` : ''}
+                        <button type="button" onclick="copyTextWithToast('${escapeHtml(shortUrl)}', 'Đã sao chép link: ${escapeHtml(shortUrl)}')" class="btn btn-sm btn-outline">🔗 Link ngắn</button>
+                        ${state.isAdmin ? `<button type="button" onclick="openPeriodModal('${escapeHtml(p.id)}')" class="btn btn-sm btn-outline">Sửa</button>` : ''}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -763,7 +826,14 @@ function renderReportHub() {
             `;
           }).join('')}
         </div>
-      ` : `<div class="empty-box" style="padding:18px">Không có đợt báo cáo nào phù hợp bộ lọc đối tượng hiện tại.</div>`}
+        ${!isFocusedMode && periods.length > 3 ? `
+          <div class="show-more-wrap">
+            <button type="button" onclick="toggleShowAllPeriods()" class="show-more-btn">
+              ${state.showAllPeriods ? 'Thu gọn còn 3 đợt ưu tiên' : `Xem thêm ${periods.length - 3} đợt báo cáo khác`}
+            </button>
+          </div>
+        ` : ''}
+      ` : `<div class="empty-box" style="padding:14px">Không có đợt báo cáo nào khớp bộ lọc hiện tại.</div>`)}
     </section>
   `;
 }
@@ -1219,22 +1289,38 @@ function closeModal() {
 }
 
 function openLoginModal() {
-  if (!SITE_CONFIG.API_URL) {
-    showToast('Chưa cấu hình API_URL (Secret GAS_API_URL trong GitHub)');
-    return;
-  }
   openModal(`
     <div class="anim-in modal-card modal-sm">
       <div class="modal-head">
         <div>
           <h2 class="modal-title">Đăng nhập quản trị</h2>
-          <p class="modal-sub">Xác thực bằng token phiên từ Portal Google Apps Script.</p>
+          <p class="modal-sub">Kết nối tới dự án Apps Script <strong>QLD19_Backend</strong>.</p>
         </div>
         <button type="button" onclick="closeModal()" class="modal-close">&times;</button>
       </div>
       <form onsubmit="handleLogin(event)" class="form-stack">
+        ${!SITE_CONFIG.API_URL ? `
+          <div class="ai-box" style="background:var(--amber-soft);border-color:#FCD34D;color:#92400E;font-size:11.5px;margin-bottom:0">
+            <strong><code>config.json</code> trên GitHub chưa có URL</strong> (do chưa có thư mục <code>.github</code> hoặc chưa chạy đồng bộ). Dán URL <code>QLD19_Backend (.../exec)</code> bên dưới để đăng nhập ngay:
+          </div>
+          <div>
+            <label class="field-label" for="login-api-url">URL QLD19_Backend (.../exec) *</label>
+            <input id="login-api-url" type="url" required value="${escapeHtml(SITE_CONFIG.API_URL)}" placeholder="https://script.google.com/macros/s/.../exec" class="field-input" />
+          </div>
+          <div>
+            <label class="field-label" for="login-rep-url">URL Hệ thống Báo cáo đang chạy (tùy chọn)</label>
+            <input id="login-rep-url" type="url" value="${escapeHtml(SITE_CONFIG.REPORT_APP_URL)}" placeholder="https://script.google.com/macros/s/.../exec" class="field-input" />
+          </div>
+        ` : `
+          <details>
+            <summary style="font-size:11px;color:var(--muted);cursor:pointer">Đổi URL QLD19_Backend khác...</summary>
+            <div style="margin-top:6px">
+              <input id="login-api-url" type="url" value="${escapeHtml(SITE_CONFIG.API_URL)}" class="field-input" />
+            </div>
+          </details>
+        `}
         <div>
-          <label class="field-label" for="login-pass">Mật khẩu quản trị</label>
+          <label class="field-label" for="login-pass">Mật khẩu quản trị *</label>
           <input id="login-pass" type="password" required autofocus placeholder="Nhập mật khẩu..." class="field-input" />
         </div>
         <div class="modal-foot">
@@ -1248,6 +1334,29 @@ function openLoginModal() {
 
 async function handleLogin(e) {
   e.preventDefault();
+  const apiInput = document.getElementById('login-api-url');
+  const repInput = document.getElementById('login-rep-url');
+  if (apiInput && apiInput.value.trim()) {
+    const cleanApi = sanitizeUrl(apiInput.value);
+    if (!cleanApi) {
+      showToast('URL QLD19_Backend không hợp lệ');
+      return;
+    }
+    SITE_CONFIG.API_URL = cleanApi;
+    try { localStorage.setItem(OVERRIDE_API_KEY, cleanApi); } catch {}
+  }
+  if (repInput && repInput.value.trim()) {
+    const cleanRep = sanitizeUrl(repInput.value);
+    if (cleanRep) {
+      SITE_CONFIG.REPORT_APP_URL = cleanRep;
+      try { localStorage.setItem(OVERRIDE_REPORT_URL_KEY, cleanRep); } catch {}
+    }
+  }
+  if (!SITE_CONFIG.API_URL) {
+    showToast('Vui lòng nhập URL QLD19_Backend (.../exec)');
+    return;
+  }
+
   const pass = document.getElementById('login-pass').value;
   const btn = document.getElementById('login-btn');
   btn.disabled = true;
@@ -1352,6 +1461,22 @@ function openSiteSettingsModal() {
             </div>
           </div>
         </div>
+        <div class="links-editor-box">
+          <div class="links-editor-head">
+            <span class="field-label" style="margin:0">Kết nối config.json (Đồng bộ trực tiếp lên GitHub)</span>
+            <button type="button" onclick="syncConfigToGitHubFromAdmin()" class="btn btn-sm btn-emerald">⚡ Đồng bộ config.json lên GitHub</button>
+          </div>
+          <div class="form-grid-2">
+            <div>
+              <label class="field-label">URL QLD19_Backend (.../exec)</label>
+              <input id="ss-api-url" type="url" value="${escapeHtml(SITE_CONFIG.API_URL)}" placeholder="https://script.google.com/macros/s/.../exec" class="field-input" style="background:#FFF" />
+            </div>
+            <div>
+              <label class="field-label">URL Hệ thống Báo cáo đang chạy</label>
+              <input id="ss-rep-url" type="url" value="${escapeHtml(SITE_CONFIG.REPORT_APP_URL)}" placeholder="https://script.google.com/macros/s/.../exec" class="field-input" style="background:#FFF" />
+            </div>
+          </div>
+        </div>
         <div class="modal-foot">
           <button type="button" onclick="closeModal()" class="btn btn-outline">Hủy</button>
           <button id="ss-save-btn" type="submit" class="btn btn-primary">Lưu cài đặt</button>
@@ -1359,6 +1484,30 @@ function openSiteSettingsModal() {
       </form>
     </div>
   `);
+}
+
+async function syncConfigToGitHubFromAdmin() {
+  const apiUrl = sanitizeUrl(document.getElementById('ss-api-url')?.value || SITE_CONFIG.API_URL);
+  const reportAppUrl = sanitizeUrl(document.getElementById('ss-rep-url')?.value || SITE_CONFIG.REPORT_APP_URL);
+  if (apiUrl) {
+    SITE_CONFIG.API_URL = apiUrl;
+    try { localStorage.setItem(OVERRIDE_API_KEY, apiUrl); } catch {}
+  }
+  if (reportAppUrl) {
+    SITE_CONFIG.REPORT_APP_URL = reportAppUrl;
+    try { localStorage.setItem(OVERRIDE_REPORT_URL_KEY, reportAppUrl); } catch {}
+  }
+  try {
+    const data = await callApi({
+      action: 'syncConfigGitHub',
+      token: state.adminToken,
+      apiUrl: SITE_CONFIG.API_URL,
+      reportAppUrl: SITE_CONFIG.REPORT_APP_URL
+    });
+    showToast(data.githubSynced ? 'Đã đẩy config.json lên GitHub! Mọi thiết bị sẽ tự nhận kết nối.' : 'Chưa bật GITHUB_TOKEN trong QLD19_Backend nên chưa đẩy được lên GitHub.');
+  } catch (err) {
+    showToast(err.message || 'Lỗi đồng bộ config.json');
+  }
 }
 
 async function handleSaveSiteSettings(e) {
