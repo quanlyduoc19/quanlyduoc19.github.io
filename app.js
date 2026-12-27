@@ -276,17 +276,17 @@ async function loadRuntimeConfig() {
 }
 
 async function loadData(forceFresh = false) {
-  if (!forceFresh) {
-    try {
-      const cached = JSON.parse(localStorage.getItem(CACHE_KEY));
-      if (cached && Array.isArray(cached.items)) {
-        applyPayloadToMemory(cached);
-        state.loading = false;
-        applyIncomingRoute();
-        render();
-      }
-    } catch {}
-  } else {
+  let cachedObj = null;
+  try {
+    cachedObj = JSON.parse(localStorage.getItem(CACHE_KEY));
+  } catch {}
+
+  if (!forceFresh && cachedObj && Array.isArray(cachedObj.items)) {
+    applyPayloadToMemory(cachedObj);
+    state.loading = false;
+    applyIncomingRoute();
+    render();
+  } else if (forceFresh) {
     state.loading = true;
     renderWorkspace();
   }
@@ -300,8 +300,15 @@ async function loadData(forceFresh = false) {
     return;
   }
 
+  // Nếu vừa bấm "Làm mới" (forceFresh) và đã có QLD19_Backend API_URL -> ưu tiên đọc trực tiếp từ Google Sheets mới nhất
+  let fetchUrl = SITE_CONFIG.DATA_URL;
+  const hasRecentLocalDirty = cachedObj && cachedObj.localDirtyAt && (Date.now() - cachedObj.localDirtyAt < 10 * 60 * 1000);
+  if (SITE_CONFIG.API_URL && (forceFresh || hasRecentLocalDirty)) {
+    fetchUrl = `${SITE_CONFIG.API_URL}?action=data`;
+  }
+
   try {
-    const res = await fetch(SITE_CONFIG.DATA_URL, { cache: 'no-store' });
+    const res = await fetch(fetchUrl, { cache: 'no-store' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const text = await res.text();
     const trimmed = text.trim();
@@ -315,10 +322,24 @@ async function loadData(forceFresh = false) {
       payload = { items: parseCSVToItems(text) };
     }
 
+    // Tránh ghi đè bằng bản data.json cũ trên GitHub nếu máy vừa lưu bài mới chưa quá 10 phút
+    if (
+      !forceFresh &&
+      hasRecentLocalDirty &&
+      fetchUrl === SITE_CONFIG.DATA_URL &&
+      payload.updatedAt &&
+      cachedObj.updatedAt &&
+      String(payload.updatedAt) < String(cachedObj.updatedAt)
+    ) {
+      state.loading = false;
+      render();
+      return;
+    }
+
     applyPayloadToMemory(payload);
     state.loadError = '';
     state.loading = false;
-    saveLocalDataCache();
+    saveLocalDataCache(false);
     applyIncomingRoute();
     render();
     if (forceFresh) showToast(`Đã đồng bộ ${ITEMS.length} nội dung & ${REPORT_PERIODS.length} đợt báo cáo`);
@@ -351,10 +372,13 @@ function applyPayloadToMemory(payload) {
   }
 }
 
-function saveLocalDataCache() {
+function saveLocalDataCache(markDirty = false) {
   try {
+    const prev = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
     localStorage.setItem(CACHE_KEY, JSON.stringify({
       ts: Date.now(),
+      updatedAt: new Date().toISOString(),
+      localDirtyAt: markDirty ? Date.now() : (prev && prev.localDirtyAt ? prev.localDirtyAt : 0),
       siteSettings: SITE_SETTINGS,
       tabs: TABS,
       items: ITEMS,
@@ -1375,7 +1399,14 @@ async function handleLogin(e) {
     } catch {}
     closeModal();
     render();
-    showToast('Đăng nhập quản trị thành công');
+    if (state.unsavedPostDraft) {
+      const draft = state.unsavedPostDraft;
+      state.unsavedPostDraft = null;
+      openPostModal(draft.editId || '', draft);
+      showToast('Đã đăng nhập lại và khôi phục bài viết đang soạn');
+    } else {
+      showToast('Đăng nhập quản trị thành công');
+    }
   } catch (err) {
     showToast(err.message || 'Sai mật khẩu hoặc lỗi kết nối');
     btn.disabled = false;
@@ -1544,7 +1575,7 @@ async function handleSaveSiteSettings(e) {
   try {
     await callApi({ action: 'saveSiteSettings', token: state.adminToken, siteSettings: nextSettings });
     SITE_SETTINGS = nextSettings;
-    saveLocalDataCache();
+    saveLocalDataCache(true);
     closeModal();
     render();
     showToast('Đã cập nhật giao diện & đồng bộ Drive/GitHub');
@@ -1712,7 +1743,7 @@ async function saveDraftStructure() {
   try {
     await callApi({ action: 'saveStructure', token: state.adminToken, tabs: draftTabs });
     TABS = normalizeTabs(draftTabs);
-    saveLocalDataCache();
+    saveLocalDataCache(true);
     closeModal();
     render();
     showToast('Đã lưu Tab/Danh mục & đồng bộ Sơ đồ Drive');
@@ -1724,11 +1755,11 @@ async function saveDraftStructure() {
 }
 
 // ---------- ĐĂNG BÀI + GEMINI TRÍCH XUẤT CHUẨN NĐ 30/2020/NĐ-CP ----------
-function openPostModal(editId = '') {
-  const existing = editId ? ITEMS.find(x => x.id === editId) : null;
+function openPostModal(editId = '', draftOverride = null) {
+  const existing = draftOverride || (editId ? ITEMS.find(x => x.id === editId) : null);
   const visibleTabs = getVisibleTabs();
   const initTabId = existing
-    ? (visibleTabs.find(t => (t.topics || []).some(tp => tp.id === existing.topic))?.id || state.activeTab)
+    ? (existing.tabId || visibleTabs.find(t => (t.topics || []).some(tp => tp.id === existing.topic))?.id || state.activeTab)
     : state.activeTab;
   const initTopicId = existing ? existing.topic : state.activeTopic;
   const initLinks = existing && existing.links.length ? existing.links : [{ label: '', url: '' }];
@@ -2009,7 +2040,12 @@ async function handleUploadPublicDoc(input) {
       mimeType: file.type || 'application/octet-stream',
       fileBase64: base64Data
     });
-    addLinkRow(file.name.replace(/\.[^.]+$/, ''), data.url);
+    const cleanBase = file.name.replace(/\.[^.]+$/, '');
+    addLinkRow(cleanBase, data.url);
+    const titleInput = document.getElementById('pf-title');
+    if (titleInput && !titleInput.value.trim()) {
+      titleInput.value = cleanBase.replace(/[_-]+/g, ' ').trim();
+    }
     showToast('Đã tải lên Drive & gắn link vào bài');
   } catch (err) {
     showToast(err.message || 'Lỗi tải tài liệu lên Drive');
@@ -2034,13 +2070,18 @@ async function handleSavePost(e, editId) {
   }
 
   const titleVal = document.getElementById('pf-title').value.trim();
+  const topicVal = document.getElementById('pf-topic').value;
+  if (!titleVal || !topicVal) {
+    showToast('Vui lòng nhập Tiêu đề và chọn Danh mục');
+    return;
+  }
   const rawSlug = document.getElementById('pf-slug').value.trim();
   const targetCodes = Array.from(document.querySelectorAll('input[name="pf-tc"]:checked')).map(cb => cb.value);
 
   const item = {
     id: editId || `p_${Date.now()}`,
     slug: slugifySlug(rawSlug || titleVal),
-    topic: document.getElementById('pf-topic').value,
+    topic: topicVal,
     docType: document.getElementById('pf-doc-type').value.trim(),
     code: document.getElementById('pf-code').value.trim(),
     issuer: document.getElementById('pf-issuer').value.trim(),
@@ -2064,14 +2105,20 @@ async function handleSavePost(e, editId) {
     const idx = ITEMS.findIndex(x => x.id === item.id);
     if (idx >= 0) ITEMS[idx] = item;
     else ITEMS.unshift(item);
-    saveLocalDataCache();
+    saveLocalDataCache(true);
 
     state.activeTab = document.getElementById('pf-tab').value;
     state.activeTopic = item.topic;
     state.expandedItems[item.id] = true;
     closeModal();
     render();
-    showToast(data.githubSynced ? 'Đã lưu & đồng bộ data.json lên GitHub' : 'Đã lưu lên Google Sheets');
+    if (data.githubSynced) {
+      showToast('Đã lưu & đồng bộ data.json lên GitHub');
+    } else if (data.githubError) {
+      showToast(`Đã lưu lên Google Sheets (GitHub chưa đồng bộ: ${data.githubError})`);
+    } else {
+      showToast('Đã lưu bài đăng lên Google Sheets');
+    }
   } catch (err) {
     showToast(err.message || 'Không thể lưu bài đăng');
     btn.disabled = false;
@@ -2084,7 +2131,7 @@ async function deletePost(itemId) {
   try {
     await callApi({ action: 'delete', token: state.adminToken, id: itemId });
     ITEMS = ITEMS.filter(x => x.id !== itemId);
-    saveLocalDataCache();
+    saveLocalDataCache(true);
     render();
     showToast('Đã xóa bài đăng');
   } catch (err) {
@@ -2317,7 +2364,7 @@ async function handleSavePeriod(e, editId) {
     const idx = REPORT_PERIODS.findIndex(p => p.id === period.id);
     if (idx >= 0) REPORT_PERIODS[idx] = period;
     else REPORT_PERIODS.unshift(period);
-    saveLocalDataCache();
+    saveLocalDataCache(true);
     state.activeTab = 'baocao';
     closeModal();
     render();
@@ -2334,7 +2381,7 @@ async function deletePeriod(periodId) {
   try {
     await callApi({ action: 'deletePeriod', token: state.adminToken, id: periodId });
     REPORT_PERIODS = REPORT_PERIODS.filter(p => p.id !== periodId);
-    saveLocalDataCache();
+    saveLocalDataCache(true);
     closeModal();
     render();
     showToast('Đã xóa đợt báo cáo khỏi trang');
@@ -2405,6 +2452,13 @@ async function callApi(payload) {
   const data = await res.json();
   if (!data.ok) {
     if (data.errorCode === 'UNAUTHORIZED') {
+      if (payload && payload.action === 'upsert' && payload.item) {
+        state.unsavedPostDraft = {
+          ...payload.item,
+          editId: document.getElementById('pf-save-btn')?.textContent === 'Lưu cập nhật' ? payload.item.id : '',
+          tabId: document.getElementById('pf-tab')?.value || ''
+        };
+      }
       logoutAdmin(true);
       openLoginModal();
     }
