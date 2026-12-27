@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Dược · Mỹ phẩm · Báo cáo · Văn bản</title>
-  <meta name="description" content="Cổng thông tin quản lý nhà nước ngành Dược, Mỹ phẩm và hỗ trợ cơ sở nộp báo cáo trực tuyến." />
-  <meta property="og:title" content="Dược · Mỹ phẩm · Báo cáo · Văn bản" />
-  <meta property="og:description" content="Tra cứu thông tin chuyên ngành Dược, Mỹ phẩm, Chế độ báo cáo và Nộp báo cáo trực tuyến." />
+  <title>Nghiệp vụ Dược - Sở Y tế tỉnh Thái Nguyên</title>
+  <meta name="description" content="Cổng thông tin quản lý nhà nước về Dược, Mỹ phẩm và điều phối thực hiện chế độ báo cáo trực tuyến - Sở Y tế tỉnh Thái Nguyên." />
+  <meta property="og:title" content="Nghiệp vụ Dược - Sở Y tế tỉnh Thái Nguyên" />
+  <meta property="og:description" content="Tra cứu văn bản quy phạm pháp luật, hướng dẫn chuyên ngành Dược, Mỹ phẩm và thực hiện chế độ báo cáo trực tuyến." />
   <meta property="og:type" content="website" />
   <meta name="theme-color" content="#005C9C" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23005C9C'/%3E%3Cpath d='M16 8v16M8 16h16' stroke='%23fff' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E" />
@@ -14,65 +14,95 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css" />
+  <link id="main-stylesheet" rel="stylesheet" href="./styles.css" />
 </head>
 <body>
 
-  <!-- ==================== THANH QUẢN TRỊ (CHỈ HIỆN SAU KHI ĐĂNG NHẬP) ==================== -->
+  <!-- ==================== 1. THANH QUẢN TRỊ (HIỆN KHI ĐĂNG NHẬP) ==================== -->
   <div id="admin-bar" class="admin-bar hidden">
     <div class="container admin-bar-inner">
       <div class="admin-left">
         <span class="status-dot"></span>
-        <strong>Quản trị QLNN</strong>
+        <strong>Quản trị cổng</strong>
         <span id="admin-source-badge" class="admin-badge"></span>
       </div>
       <div class="admin-actions">
-        <button type="button" onclick="openPostModal()" class="btn btn-sm btn-primary">+ Đăng bài</button>
-        <button type="button" onclick="openPeriodModal()" class="btn btn-sm btn-amber">+ Kỳ báo cáo</button>
-        <button type="button" onclick="openAdminReportsModal()" class="btn btn-sm btn-dark">Đối soát báo cáo</button>
-        <button type="button" onclick="exportDataJsonFile()" class="btn btn-sm btn-dark" title="Tải xuống file data.json">Xuất JSON</button>
+        <button type="button" onclick="openPostModal()" class="btn btn-sm btn-primary">+ Đăng bài (AI NĐ30)</button>
+        <button type="button" onclick="openPeriodModal()" class="btn btn-sm btn-amber">+ Đợt báo cáo</button>
+        <button type="button" onclick="openStructureManagerModal()" class="btn btn-sm btn-dark">Tab &amp; Danh mục</button>
+        <button type="button" onclick="openSiteSettingsModal()" class="btn btn-sm btn-dark">Cài đặt giao diện</button>
+        <button type="button" onclick="triggerArchiveDiagram()" class="btn btn-sm btn-dark">Lưu sơ đồ Drive</button>
+        <button type="button" onclick="openReportAdminLauncher()" class="btn btn-sm btn-dark">Hệ thống BC</button>
+        <button type="button" onclick="exportDataJsonFile()" class="btn btn-sm btn-dark">Xuất JSON</button>
         <button type="button" onclick="refreshFromSource()" class="btn btn-sm btn-dark">Làm mới</button>
         <button type="button" onclick="logoutAdmin()" class="btn btn-sm btn-dark-outline">Thoát</button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== HEADER: 4 TAB NGANG + TÌM KIẾM + LỌC ĐỐI TƯỢNG ==================== -->
+  <!-- ==================== 2. TIÊU ĐỀ CƠ QUAN (TÙY CHỈNH TOÀN BỘ) ==================== -->
+  <section id="brand-banner" class="brand-banner">
+    <div class="container brand-inner">
+      <div class="brand-left">
+        <div id="brand-logo-badge" class="brand-logo">NVD</div>
+        <div class="brand-text">
+          <div id="brand-org-parent" class="brand-org">SỞ Y TẾ TỈNH THÁI NGUYÊN</div>
+          <h1 id="brand-site-title" class="brand-title">Nghiệp vụ Dược - Sở Y tế tỉnh Thái Nguyên</h1>
+          <p id="brand-site-subtitle" class="brand-sub">Cổng thông tin quản lý nhà nước về Dược, Mỹ phẩm và điều phối thực hiện chế độ báo cáo trực tuyến</p>
+        </div>
+      </div>
+      <div class="brand-actions">
+        <button type="button" onclick="selectTab('baocao')" class="brand-cta-btn">
+          <span>Đợt báo cáo đang mở</span>
+        </button>
+        <button type="button" onclick="openAiAssistantModal()" class="brand-ghost-btn">
+          <span>Trợ lý AI</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 3. THANH ĐIỀU HƯỚNG TAB, TÌM KIẾM & LỌC ĐỐI TƯỢNG ==================== -->
   <header id="site-header" class="site-header">
     <div class="container">
-      <nav aria-label="Danh mục chính" class="header-nav">
-        <div id="top-tabs-bar" class="tabs-bar"></div>
+      <div class="nav-shell">
+        <nav aria-label="Danh mục chính" class="tabs-scroll-wrap">
+          <div id="top-tabs-bar" class="tabs-bar"></div>
+        </nav>
         <div class="header-right">
-          <div class="search-wrap search-desktop-wrap">
+          <div class="search-wrap">
             <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <input id="search-desktop" type="search" oninput="onSearchInput(this.value)" placeholder="Tìm nhanh (Ctrl+K)..." autocomplete="off" class="search-input" />
+            <input id="search-input" type="search" oninput="onSearchInput(this.value)" placeholder="Tìm văn bản, số hiệu, báo cáo (Ctrl+K)..." autocomplete="off" class="search-input" />
           </div>
           <button type="button" onclick="openAiAssistantModal()" class="ai-header-btn" title="Hỏi đáp quy định & hướng dẫn báo cáo">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 3a4 4 0 0 0-4 4v2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2V7a4 4 0 0 0-4-4Z"/><path d="M9 14h.01M15 14h.01"/></svg>
-            <span class="ai-btn-text">Trợ lý AI</span>
+            <span>Hỏi AI</span>
           </button>
         </div>
-      </nav>
-      <div class="search-wrap search-mobile-wrap">
-        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-        <input id="search-mobile" type="search" oninput="onSearchInput(this.value)" placeholder="Tìm nhanh đề mục, mã văn bản, báo cáo..." autocomplete="off" class="search-input" />
       </div>
+
       <div id="role-filter-bar" class="role-bar" aria-label="Lọc theo đối tượng"></div>
     </div>
   </header>
 
-  <!-- ==================== NỘI DUNG CHÍNH ==================== -->
+  <!-- ==================== 4. DẢI THÔNG BÁO ĐÔN ĐỐC / KHẨN ==================== -->
+  <div id="notice-strip" class="notice-strip hidden"></div>
+
+  <!-- ==================== 5. NỘI DUNG CHÍNH ==================== -->
   <main id="app-main" class="main-wrap">
     <div class="container" id="app-workspace"></div>
   </main>
 
-  <!-- ==================== CHÂN TRANG ==================== -->
+  <!-- ==================== 6. CHÂN TRANG ==================== -->
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span>Cổng Quản lý nhà nước &amp; Hỗ trợ báo cáo · Dược · Mỹ phẩm</span>
-      <div style="display:flex;align-items:center;gap:10px">
-        <button type="button" onclick="openLookupModal()" class="login-link">Tra cứu biên nhận</button>
-        <button id="footer-login-btn" type="button" onclick="openLoginModal()" class="login-link" title="Đăng nhập quản trị (hoặc truy cập ?admin=1)">
+      <div>
+        <div id="footer-title" class="footer-title">Nghiệp vụ Dược - Sở Y tế tỉnh Thái Nguyên</div>
+        <div id="footer-contact" class="footer-sub">Phòng Nghiệp vụ Dược · Sở Y tế tỉnh Thái Nguyên</div>
+      </div>
+      <div class="footer-links">
+        <button type="button" onclick="selectTab('baocao')" class="login-link">Đợt báo cáo</button>
+        <button id="footer-login-btn" type="button" onclick="openLoginModal()" class="login-link" title="Đăng nhập quản trị (hoặc ?admin=1)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
           <span>Quản trị</span>
         </button>

@@ -1,29 +1,52 @@
 // =========================================================================
-// 1. CẤU HÌNH KẾT NỐI WEBSITE
+// 1. CẤU HÌNH NỀN TẢNG (TỰ ĐỌC TỪ config.json SINH BỞI GITHUB SECRETS)
 // =========================================================================
+const APP_BASE_URL = (() => {
+  const sheetHref = document.getElementById('main-stylesheet')?.getAttribute('href') || './styles.css';
+  try {
+    return new URL('./', new URL(sheetHref, window.location.href)).href;
+  } catch {
+    return `${window.location.origin}/`;
+  }
+})();
+
 const SITE_CONFIG = {
-  // Mặc định './data.json' trên GitHub Pages để tải trang tức thì (< 0.3s).
-  // Có thể đổi thành URL Apps Script Web App (.../exec?action=data) nếu không dùng auto-sync data.json.
-  DATA_URL: './data.json',
-
-  // Dán URL Google Apps Script Web App (.../exec) sau khi triển khai Code.gs.
-  // Dùng cho: Đăng nhập quản trị, Nộp báo cáo lên Drive, Tra cứu biên nhận, Đối soát, Gemini AI.
-  API_URL: 'https://script.google.com/macros/s/AKfycbzgrkrm9uSnKR1NNcw56WksD389ce9EA_4VqRY8NA334W1KGHd92sGYm58Wf0hGmWo0Lw/exec',
-
-  // Hiển thị nút "Quản trị" dưới chân trang (vẫn có thể mở bằng ?admin=1 hoặc Ctrl+Shift+L)
+  DATA_URL: new URL('data.json', APP_BASE_URL).href,
+  CONFIG_URL: new URL('config.json', APP_BASE_URL).href,
+  API_URL: '',
+  REPORT_APP_URL: '',
   SHOW_FOOTER_LOGIN: true,
-
-  // Giới hạn dung lượng file upload qua Apps Script (MB)
   MAX_UPLOAD_MB: 12
 };
 
-const CACHE_KEY = 'portal_dmp_cache_v4';
-const SESSION_KEY = 'portal_dmp_admin_session_v4';
-const RECEIPTS_KEY = 'portal_dmp_my_receipts_v1';
+const CACHE_KEY = 'portal_qld_tn_cache_v5';
+const SESSION_KEY = 'portal_qld_tn_admin_v5';
 
 // =========================================================================
-// 2. DANH MỤC TAB, ĐỀ MỤC & ĐỐI TƯỢNG ÁP DỤNG
+// 2. THƯ VIỆN ICON & ĐỐI TƯỢNG ÁP DỤNG
 // =========================================================================
+const ICON_LIBRARY = {
+  pill: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>`,
+  sparkle: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 15.5a2 2 0 0 0-1.4-1.4l-6.1-1.6a.5.5 0 0 1 0-1l6.1-1.6a2 2 0 0 0 1.4-1.4l1.6-6.1a.5.5 0 0 1 1 0l1.6 6.1a2 2 0 0 0 1.4 1.4l6.1 1.6a.5.5 0 0 1 0 1l-6.1 1.6a2 2 0 0 0-1.4 1.4l-1.6 6.1a.5.5 0 0 1-1 0Z"/></svg>`,
+  chart: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>`,
+  book: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/></svg>`,
+  shield: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
+  clipboard: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>`,
+  building: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/></svg>`,
+  bell: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>`
+};
+
+const ICON_OPTIONS = [
+  { key: 'pill', label: 'Dược phẩm' },
+  { key: 'sparkle', label: 'Mỹ phẩm' },
+  { key: 'chart', label: 'Báo cáo' },
+  { key: 'book', label: 'Văn bản' },
+  { key: 'shield', label: 'Thanh tra / Quản lý' },
+  { key: 'clipboard', label: 'Hồ sơ / Thủ tục' },
+  { key: 'building', label: 'Cơ sở / Đơn vị' },
+  { key: 'bell', label: 'Thông báo' }
+];
+
 const ROLE_OPTIONS = [
   { id: 'all', label: 'Tất cả đối tượng' },
   { id: 'nha_thuoc', label: 'Nhà thuốc / Quầy thuốc' },
@@ -33,68 +56,53 @@ const ROLE_OPTIONS = [
   { id: 'qlnn', label: 'Quản lý nhà nước' }
 ];
 
-const TABS = [
+const DEFAULT_SETTINGS = {
+  orgParent: 'SỞ Y TẾ TỈNH THÁI NGUYÊN',
+  siteTitle: 'Nghiệp vụ Dược - Sở Y tế tỉnh Thái Nguyên',
+  siteSubtitle: 'Cổng thông tin quản lý nhà nước về Dược, Mỹ phẩm và điều phối thực hiện chế độ báo cáo trực tuyến',
+  logoShort: 'NVD',
+  themeColor: '#005C9C',
+  contactInfo: 'Phòng Nghiệp vụ Dược · Sở Y tế tỉnh Thái Nguyên',
+  noticeEnabled: true,
+  noticeTitle: 'Đôn đốc chế độ báo cáo',
+  noticeText: 'Các cơ sở mở tab Báo cáo để xem văn bản đôn đốc từng đợt và thực hiện đăng ký nhận biểu mẫu qua Gmail.',
+  footerText: 'Nghiệp vụ Dược - Sở Y tế tỉnh Thái Nguyên · Cổng Quản lý nhà nước & Tiếp nhận báo cáo'
+};
+
+const DEFAULT_TABS = [
   {
-    id: 'duoc',
-    label: 'Dược',
-    activeCls: 'active-duoc',
-    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>`,
-    topics: [
-      { id: 'd_hanh_nghe', title: 'Hành nghề & Kinh doanh dược', desc: 'CCHND, GPP/GDP, Chuỗi nhà thuốc, Kệ thuốc, Người giới thiệu thuốc' },
-      { id: 'd_ksdb', title: 'Thuốc kiểm soát đặc biệt', desc: 'Gây nghiện, hướng thần, tiền chất, Etomidate, thuốc độc, chất cấm' },
-      { id: 'd_chat_luong', title: 'Chất lượng, Kiểm nghiệm & Thu hồi', desc: 'Quy trình 24h–48h, phân loại mức độ vi phạm, hủy thuốc & vắc xin' },
-      { id: 'd_dau_thau', title: 'Đấu thầu & Dược liệu / YHCT', desc: 'Thầu thuốc, MSTT quốc gia, GACP dược liệu, bào chế YHCT' },
-      { id: 'd_ke_don', title: 'Kê đơn, Dược lâm sàng & Hỗ trợ thuốc', desc: 'Đơn thuốc điện tử, đơn N/H, kê đơn YHCT, cảnh giác dược ADR' }
-    ]
+    id: 'duoc', label: 'Dược', color: '#005C9C', iconKey: 'pill', order: 1, visible: true,
+    topics: [{ id: 'd_hanh_nghe', title: 'Hành nghề & Kinh doanh dược', desc: 'CCHND, GPP/GDP' }]
   },
   {
-    id: 'mypham',
-    label: 'Mỹ phẩm',
-    activeCls: 'active-mypham',
-    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 15.5a2 2 0 0 0-1.4-1.4l-6.1-1.6a.5.5 0 0 1 0-1l6.1-1.6a2 2 0 0 0 1.4-1.4l1.6-6.1a.5.5 0 0 1 1 0l1.6 6.1a2 2 0 0 0 1.4 1.4l6.1 1.6a.5.5 0 0 1 0 1l-6.1 1.6a2 2 0 0 0-1.4 1.4l-1.6 6.1a.5.5 0 0 1-1 0Z"/></svg>`,
-    topics: [
-      { id: 'mp_cong_bo', title: 'Công bố sản phẩm & Hồ sơ PIF', desc: 'Phiếu công bố, tính năng công dụng (PL 03-MP), lưu hồ sơ PIF' },
-      { id: 'mp_san_xuat', title: 'Sản xuất & CGMP-ASEAN', desc: 'Điều kiện cấp GCN sản xuất, tiêu chuẩn CGMP, duy trì điều kiện' },
-      { id: 'mp_thanh_phan', title: 'Thành phần & Phụ lục ASEAN', desc: 'Chất cấm (Annex II), chất hạn chế (Annex III), kim loại nặng & vi sinh' },
-      { id: 'mp_hau_kiem', title: 'Hậu kiểm, Thu hồi & Xử phạt', desc: 'Lấy mẫu hậu kiểm, đình chỉ lưu hành, quảng cáo & khung phạt mới' }
-    ]
+    id: 'mypham', label: 'Mỹ phẩm', color: '#0D9488', iconKey: 'sparkle', order: 2, visible: true,
+    topics: [{ id: 'mp_cong_bo', title: 'Công bố sản phẩm & Hồ sơ PIF', desc: 'Phiếu công bố, PIF' }]
   },
   {
-    id: 'baocao',
-    label: 'Báo cáo',
-    activeCls: 'active-baocao',
-    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>`,
-    topics: [
-      { id: 'bc_dinh_ky', title: 'Chế độ báo cáo định kỳ', desc: 'Hạn nộp tháng, quý, 6 tháng và hằng năm theo từng biểu mẫu' },
-      { id: 'bc_dot_xuat', title: 'Báo cáo đột xuất & Theo sự kiện', desc: 'Các mốc xử lý khẩn 24h, 48h, 01–07 ngày làm việc, 15 ngày' },
-      { id: 'bc_bieu_mau', title: 'Biểu mẫu & Cổng nộp trực tuyến', desc: 'Liên kết tải biểu mẫu trên Google Drive và hướng dẫn nộp trực tuyến' }
-    ]
+    id: 'baocao', label: 'Báo cáo', color: '#D97706', iconKey: 'chart', order: 3, visible: true,
+    topics: [{ id: 'bc_dinh_ky', title: 'Chế độ báo cáo định kỳ', desc: 'Khung lịch & hướng dẫn' }]
   },
   {
-    id: 'vanban',
-    label: 'Văn bản',
-    activeCls: 'active-vanban',
-    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/></svg>`,
-    topics: [
-      { id: 'vb_luat_nd', title: 'Luật & Nghị định', desc: 'Hệ thống Luật Dược, Luật Đấu thầu, Nghị định chuyên ngành mới' },
-      { id: 'vb_thong_tu', title: 'Thông tư chuyên ngành', desc: 'Thông tư về KSĐB, chất lượng, GPP/GDP, đấu thầu, dược liệu, mỹ phẩm' },
-      { id: 'vb_quyet_dinh', title: 'Quyết định & Sổ tay hướng dẫn', desc: 'Danh mục chất cấm, công văn chỉ đạo, sổ tay thực hành' }
-    ]
+    id: 'vanban', label: 'Văn bản', color: '#7C3AED', iconKey: 'book', order: 4, visible: true,
+    topics: [{ id: 'vb_luat_nd', title: 'Luật & Nghị định', desc: 'Văn bản quy phạm pháp luật' }]
   }
 ];
 
 // =========================================================================
-// 3. TRẠNG THÁI ỨNG DỤNG & ĐỊNH TUYẾN HASH
+// 3. TRẠNG THÁI ỨNG DỤNG & ĐỊNH TUYẾN LINK NGẮN (/baocao/slug)
 // =========================================================================
+let SITE_SETTINGS = { ...DEFAULT_SETTINGS };
+let TABS = structuredCloneSafe(DEFAULT_TABS);
 let ITEMS = [];
 let REPORT_PERIODS = [];
 let AI_KNOWLEDGE = [];
-let SITE_META = {};
 
 const state = {
   activeTab: 'duoc',
   activeTopic: 'd_hanh_nghe',
   roleFilter: 'all',
+  focusedPeriodSlug: '',
+  pendingRoute: '',
   mobileStage: 'topics',
   expandedItems: {},
   showAllTopic: {},
@@ -103,48 +111,165 @@ const state = {
   loadError: '',
   isAdmin: false,
   adminToken: '',
-  adminFeatures: { ai: false, githubSync: false, driveUpload: false }
+  adminFeatures: { ai: false, githubSync: false, driveUpload: false, reportFolderRead: false },
+  lastAiReportReq: null
 };
 
-function applyRouteFromHash() {
-  const hash = location.hash.replace(/^#\/?/, '').trim();
-  if (!hash) return;
-  const [tabId, topicId, itemId] = hash.split('/');
-  const tabObj = TABS.find(t => t.id === tabId);
-  if (!tabObj) return;
-  state.activeTab = tabObj.id;
-  const topicObj = tabObj.topics.find(tp => tp.id === topicId);
-  if (topicObj) {
-    state.activeTopic = topicObj.id;
+function getVisibleTabs() {
+  return (TABS || [])
+    .filter(t => t && (state.isAdmin || t.visible !== false))
+    .sort((a, b) => (a.order || 99) - (b.order || 99));
+}
+
+function captureIncomingRoute() {
+  const params = new URLSearchParams(window.location.search);
+  let route = params.get('route') || '';
+  if (!route) {
+    try {
+      route = sessionStorage.getItem('qld_spa_route') || '';
+      sessionStorage.removeItem('qld_spa_route');
+    } catch {}
+  }
+  if (!route && window.location.pathname && window.location.pathname !== '/' && window.location.pathname !== '/index.html') {
+    route = window.location.pathname + window.location.hash;
+  }
+  if (!route && window.location.hash) {
+    route = window.location.hash;
+  }
+  state.pendingRoute = route.trim();
+}
+
+function applyIncomingRoute() {
+  const raw = (state.pendingRoute || '').trim();
+  if (!raw) return;
+
+  const visibleTabs = getVisibleTabs();
+  if (!visibleTabs.length) return;
+
+  // Hỗ trợ cả #tab/topic/item và /baocao/myphamnam2026
+  const clean = raw.split('?')[0].replace(/^#\/?/, '').replace(/^\/+|\/+$/g, '');
+  if (!clean) return;
+  const parts = clean.split('/').filter(Boolean);
+  if (!parts.length) return;
+
+  const first = parts[0].toLowerCase();
+  const second = parts[1] ? parts[1].toLowerCase() : '';
+  const third = parts[2] || '';
+
+  // Khớp đường dẫn ngắn tới một Đợt báo cáo: /baocao/<slug> hoặc /r/<slug>
+  if ((first === 'baocao' || first === 'r') && second) {
+    const matchedPeriod = REPORT_PERIODS.find(p =>
+      (p.slug && p.slug.toLowerCase() === second) || p.id.toLowerCase() === second
+    );
+    const bcTab = visibleTabs.find(t => t.id === 'baocao') || visibleTabs[0];
+    state.activeTab = bcTab.id;
+    state.activeTopic = bcTab.topics[0]?.id || '';
+    if (matchedPeriod) {
+      state.focusedPeriodSlug = matchedPeriod.slug || matchedPeriod.id;
+      syncBrowserUrl(`/baocao/${state.focusedPeriodSlug}`);
+      state.pendingRoute = '';
+      return;
+    }
+  }
+
+  // Khớp Tab
+  const tabObj = visibleTabs.find(t => t.id.toLowerCase() === first);
+  if (tabObj) {
+    state.activeTab = tabObj.id;
+    if (second) {
+      const topicObj = (tabObj.topics || []).find(tp => tp.id.toLowerCase() === second);
+      if (topicObj) {
+        state.activeTopic = topicObj.id;
+        state.mobileStage = 'items';
+        if (third) state.expandedItems[third] = true;
+      } else {
+        const itemMatch = ITEMS.find(it =>
+          (it.slug && it.slug.toLowerCase() === second) || it.id.toLowerCase() === second
+        );
+        if (itemMatch) {
+          state.activeTopic = itemMatch.topic;
+          state.mobileStage = 'items';
+          state.expandedItems[itemMatch.id] = true;
+        } else {
+          state.activeTopic = tabObj.topics[0]?.id || '';
+        }
+      }
+    } else {
+      state.activeTopic = tabObj.topics[0]?.id || '';
+    }
+    state.pendingRoute = '';
+    return;
+  }
+
+  // Thử khớp trực tiếp slug của đợt báo cáo hoặc bài đăng ở cấp 1
+  const directPeriod = REPORT_PERIODS.find(p => (p.slug && p.slug.toLowerCase() === first) || p.id.toLowerCase() === first);
+  if (directPeriod) {
+    state.activeTab = 'baocao';
+    state.focusedPeriodSlug = directPeriod.slug || directPeriod.id;
+    state.pendingRoute = '';
+    return;
+  }
+
+  const directItem = ITEMS.find(it => (it.slug && it.slug.toLowerCase() === first) || it.id.toLowerCase() === first);
+  if (directItem) {
+    const ownerTab = visibleTabs.find(t => (t.topics || []).some(tp => tp.id === directItem.topic));
+    if (ownerTab) state.activeTab = ownerTab.id;
+    state.activeTopic = directItem.topic;
     state.mobileStage = 'items';
-  } else {
-    state.activeTopic = tabObj.topics[0].id;
-  }
-  if (itemId) state.expandedItems[itemId] = true;
-}
-
-function syncHash(itemId = '') {
-  const nextHash = itemId
-    ? `#${state.activeTab}/${state.activeTopic}/${itemId}`
-    : `#${state.activeTab}/${state.activeTopic}`;
-  if (location.hash !== nextHash) {
-    history.replaceState(null, '', nextHash);
+    state.expandedItems[directItem.id] = true;
+    state.pendingRoute = '';
   }
 }
 
+function syncBrowserUrl(shortRelPath = '') {
+  try {
+    const baseObj = new URL(APP_BASE_URL);
+    if (shortRelPath) {
+      const cleanRel = shortRelPath.replace(/^\/+/, '');
+      const targetUrl = new URL(cleanRel, baseObj).pathname;
+      if (window.location.pathname !== targetUrl || window.location.search) {
+        history.replaceState(null, '', targetUrl);
+      }
+      return;
+    }
+    const nextHash = `#${state.activeTab}${state.activeTopic ? '/' + state.activeTopic : ''}`;
+    const rootPath = baseObj.pathname;
+    if (window.location.pathname !== rootPath || window.location.hash !== nextHash || window.location.search) {
+      history.replaceState(null, '', `${rootPath}${nextHash}`);
+    }
+  } catch {}
+}
+
+function buildShortShareUrl(relPath) {
+  return new URL(relPath.replace(/^\/+/, ''), APP_BASE_URL).href;
+}
+
 // =========================================================================
-// 4. TẢI DỮ LIỆU & CHUẨN HÓA
+// 4. TẢI CONFIG (TỪ SECRETS) & DỮ LIỆU CHÍNH
 // =========================================================================
+async function loadRuntimeConfig() {
+  if (window.location.protocol === 'file:') return;
+  try {
+    const res = await fetch(SITE_CONFIG.CONFIG_URL, { cache: 'no-store' });
+    if (!res.ok) return;
+    const cfg = await res.json();
+    if (cfg && typeof cfg.apiUrl === 'string' && cfg.apiUrl.trim()) {
+      SITE_CONFIG.API_URL = cfg.apiUrl.trim();
+    }
+    if (cfg && typeof cfg.reportAppUrl === 'string' && cfg.reportAppUrl.trim()) {
+      SITE_CONFIG.REPORT_APP_URL = cfg.reportAppUrl.trim();
+    }
+  } catch {}
+}
+
 async function loadData(forceFresh = false) {
   if (!forceFresh) {
     try {
       const cached = JSON.parse(localStorage.getItem(CACHE_KEY));
-      if (cached && Array.isArray(cached.items) && cached.items.length) {
-        ITEMS = normalizeItems(cached.items);
-        REPORT_PERIODS = normalizePeriods(cached.reportPeriods || []);
-        AI_KNOWLEDGE = Array.isArray(cached.aiKnowledge) ? cached.aiKnowledge : [];
-        SITE_META = cached.meta || {};
+      if (cached && Array.isArray(cached.items)) {
+        applyPayloadToMemory(cached);
         state.loading = false;
+        applyIncomingRoute();
         render();
       }
     } catch {}
@@ -153,7 +278,7 @@ async function loadData(forceFresh = false) {
     renderWorkspace();
   }
 
-  if (location.protocol === 'file:' && !SITE_CONFIG.DATA_URL.startsWith('http')) {
+  if (window.location.protocol === 'file:' && !SITE_CONFIG.DATA_URL.startsWith('http')) {
     state.loading = false;
     if (!ITEMS.length) {
       state.loadError = 'Trình duyệt chặn đọc file cục bộ (file://). Hãy mở qua GitHub Pages hoặc chạy lệnh: py -m http.server 8000 tại thư mục dự án rồi vào http://localhost:8000';
@@ -162,48 +287,28 @@ async function loadData(forceFresh = false) {
     return;
   }
 
-  const url = (SITE_CONFIG.DATA_URL || '').trim();
-  if (!url) {
-    state.loading = false;
-    state.loadError = 'Chưa cấu hình đường dẫn DATA_URL trong app.js.';
-    render();
-    return;
-  }
-
   try {
-    const res = await fetch(url, { cache: 'no-store' });
+    const res = await fetch(SITE_CONFIG.DATA_URL, { cache: 'no-store' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const text = await res.text();
     const trimmed = text.trim();
 
-    let rawItems = [];
-    let rawPeriods = [];
-    let rawKnowledge = [];
-    let rawMeta = {};
-
-    if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
-      const json = JSON.parse(trimmed);
-      if (Array.isArray(json)) {
-        rawItems = json;
-      } else {
-        rawItems = Array.isArray(json.items) ? json.items : [];
-        rawPeriods = Array.isArray(json.reportPeriods) ? json.reportPeriods : [];
-        rawKnowledge = Array.isArray(json.aiKnowledge) ? json.aiKnowledge : [];
-        rawMeta = json.meta || {};
-      }
+    let payload = {};
+    if (trimmed.startsWith('{')) {
+      payload = JSON.parse(trimmed);
+    } else if (trimmed.startsWith('[')) {
+      payload = { items: JSON.parse(trimmed) };
     } else {
-      rawItems = parseCSVToItems(text);
+      payload = { items: parseCSVToItems(text) };
     }
 
-    ITEMS = normalizeItems(rawItems);
-    REPORT_PERIODS = normalizePeriods(rawPeriods);
-    AI_KNOWLEDGE = rawKnowledge;
-    SITE_META = rawMeta;
+    applyPayloadToMemory(payload);
     state.loadError = '';
     state.loading = false;
     saveLocalDataCache();
+    applyIncomingRoute();
     render();
-    if (forceFresh) showToast(`Đã đồng bộ ${ITEMS.length} nội dung & ${REPORT_PERIODS.length} kỳ báo cáo`);
+    if (forceFresh) showToast(`Đã đồng bộ ${ITEMS.length} nội dung & ${REPORT_PERIODS.length} đợt báo cáo`);
   } catch (err) {
     state.loading = false;
     if (!ITEMS.length) {
@@ -214,11 +319,31 @@ async function loadData(forceFresh = false) {
   }
 }
 
+function applyPayloadToMemory(payload) {
+  SITE_SETTINGS = { ...DEFAULT_SETTINGS, ...(payload.siteSettings || payload.meta || {}) };
+  if (Array.isArray(payload.tabs) && payload.tabs.length) {
+    TABS = normalizeTabs(payload.tabs);
+  }
+  ITEMS = normalizeItems(payload.items || []);
+  REPORT_PERIODS = normalizePeriods(payload.reportPeriods || []);
+  AI_KNOWLEDGE = Array.isArray(payload.aiKnowledge) ? payload.aiKnowledge : [];
+
+  const visibleTabs = getVisibleTabs();
+  if (visibleTabs.length && !visibleTabs.some(t => t.id === state.activeTab)) {
+    state.activeTab = visibleTabs[0].id;
+  }
+  const activeTabObj = visibleTabs.find(t => t.id === state.activeTab) || visibleTabs[0];
+  if (activeTabObj && activeTabObj.topics.length && !activeTabObj.topics.some(tp => tp.id === state.activeTopic)) {
+    state.activeTopic = activeTabObj.topics[0].id;
+  }
+}
+
 function saveLocalDataCache() {
   try {
     localStorage.setItem(CACHE_KEY, JSON.stringify({
       ts: Date.now(),
-      meta: SITE_META,
+      siteSettings: SITE_SETTINGS,
+      tabs: TABS,
       items: ITEMS,
       reportPeriods: REPORT_PERIODS,
       aiKnowledge: AI_KNOWLEDGE
@@ -230,14 +355,37 @@ function refreshFromSource() {
   loadData(true);
 }
 
+function normalizeTabs(rawTabs) {
+  return (rawTabs || []).filter(t => t && t.id && t.label).map((t, idx) => ({
+    id: slugifyId(t.id),
+    label: String(t.label).trim(),
+    color: sanitizeColor(t.color, '#005C9C'),
+    iconKey: ICON_LIBRARY[t.iconKey] ? t.iconKey : 'book',
+    order: Number(t.order) || (idx + 1),
+    visible: t.visible !== false,
+    topics: Array.isArray(t.topics)
+      ? t.topics.filter(tp => tp && tp.id && tp.title).map(tp => ({
+          id: slugifyId(tp.id),
+          title: String(tp.title).trim(),
+          desc: String(tp.desc || '').trim()
+        }))
+      : []
+  }));
+}
+
 function normalizeItems(rawList) {
   return (rawList || []).filter(x => x && x.title && x.topic).map((x, idx) => ({
     id: String(x.id || `item_${idx + 1}`).replace(/[^a-zA-Z0-9_-]/g, ''),
+    slug: slugifySlug(x.slug || x.id || x.title),
     topic: String(x.topic || '').trim(),
+    docType: String(x.docType || '').trim(),
     code: String(x.code || '').trim(),
+    issuer: String(x.issuer || '').trim(),
+    issuedDate: String(x.issuedDate || '').trim(),
     date: String(x.date || '').trim(),
     tag: String(x.tag || '').trim(),
     title: String(x.title || '').trim(),
+    legalCitations: String(x.legalCitations || '').trim(),
     summary: String(x.summary || '').trim(),
     target: String(x.target || '').trim(),
     targetCodes: parseTargetCodes(x.targetCodes, x.target),
@@ -249,16 +397,26 @@ function normalizeItems(rawList) {
 function normalizePeriods(rawList) {
   return (rawList || []).filter(p => p && p.id && p.title).map(p => ({
     id: String(p.id).replace(/[^a-zA-Z0-9_-]/g, ''),
+    slug: slugifySlug(p.slug || p.id),
     title: String(p.title || '').trim(),
     frequency: String(p.frequency || 'Định kỳ').trim(),
     targetTypes: Array.isArray(p.targetTypes)
       ? p.targetTypes.map(x => String(x).trim()).filter(Boolean)
       : String(p.targetTypes || '').split(',').map(s => s.trim()).filter(Boolean),
     deadline: String(p.deadline || '').trim(),
-    legalRef: String(p.legalRef || '').trim(),
+    dispatchCode: String(p.dispatchCode || '').trim(),
+    dispatchTitle: String(p.dispatchTitle || '').trim(),
+    dispatchUrl: sanitizeUrl(p.dispatchUrl || ''),
+    linkedPostId: String(p.linkedPostId || '').trim(),
+    reportSheetId: String(p.reportSheetId || '').trim(),
+    reporterUrl: sanitizeUrl(p.reporterUrl || ''),
     templateUrl: sanitizeUrl(p.templateUrl || ''),
-    description: String(p.description || '').trim(),
-    status: String(p.status || 'open').trim()
+    instructions: String(p.instructions || p.description || '').trim(),
+    status: String(p.status || 'open').trim(),
+    stats: {
+      registered: Number(p.stats?.registered || 0),
+      completed: Number(p.stats?.completed || 0)
+    }
   }));
 }
 
@@ -276,7 +434,7 @@ function parseTargetCodes(rawCodes, rawTargetText = '') {
   if (/bán buôn|gdp|phân phối|dược liệu|tất cả/.test(t)) out.push('ban_buon');
   if (/cskbcb|bệnh viện|khám bệnh|chữa bệnh|tất cả/.test(t)) out.push('cskbcb');
   if (/mỹ phẩm|cgmp|pif|tất cả/.test(t)) out.push('my_pham');
-  if (/quản lý|cơ quan/.test(t)) out.push('qlnn');
+  if (/quản lý|cơ quan|sở y tế/.test(t)) out.push('qlnn');
   return out;
 }
 
@@ -329,72 +487,38 @@ function parseCSVToItems(csvText) {
 }
 
 // =========================================================================
-// 5. LỌC ĐỐI TƯỢNG & ĐIỀU HƯỚNG HIỂN THỊ
+// 5. HIỂN THỊ GIAO DIỆN 5 KHU VỰC (TÙY CHỈNH TOÀN BỘ & FIT MOBILE)
 // =========================================================================
-function matchesRole(targetCodes = []) {
-  if (state.roleFilter === 'all') return true;
-  if (!targetCodes || !targetCodes.length) return true;
-  return targetCodes.includes(state.roleFilter);
-}
+function applySiteSettings() {
+  const s = SITE_SETTINGS;
+  const primary = sanitizeColor(s.themeColor, '#005C9C');
+  document.documentElement.style.setProperty('--brand', primary);
+  document.documentElement.style.setProperty('--brand-hover', shadeHex(primary, -18));
 
-function selectRoleFilter(roleId) {
-  state.roleFilter = roleId;
-  renderRoleBar();
-  renderWorkspace();
-}
+  document.title = s.siteTitle || DEFAULT_SETTINGS.siteTitle;
+  setText('brand-org-parent', s.orgParent);
+  setText('brand-site-title', s.siteTitle);
+  setText('brand-site-subtitle', s.siteSubtitle);
+  setText('brand-logo-badge', s.logoShort || 'NVD');
+  setText('footer-title', s.footerText || s.siteTitle);
+  setText('footer-contact', s.contactInfo || s.orgParent);
 
-function selectTab(tabId) {
-  const tabObj = TABS.find(t => t.id === tabId) || TABS[0];
-  state.activeTab = tabObj.id;
-  state.activeTopic = tabObj.topics[0].id;
-  state.mobileStage = 'topics';
-  state.searchQuery = '';
-  syncSearchInputs('');
-  syncHash();
-  render();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-function selectTopic(topicId) {
-  state.activeTopic = topicId;
-  state.mobileStage = 'items';
-  syncHash();
-  renderWorkspace();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-function backToTopicsMobile() {
-  state.mobileStage = 'topics';
-  renderWorkspace();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-function toggleItem(itemId) {
-  const next = !state.expandedItems[itemId];
-  state.expandedItems[itemId] = next;
-  const body = document.getElementById(`acc-${itemId}`);
-  const chev = document.getElementById(`chev-${itemId}`);
-  if (body) body.classList.toggle('is-open', next);
-  if (chev) chev.classList.toggle('is-open', next);
-  if (next && !state.searchQuery.trim()) syncHash(itemId);
-}
-
-function toggleShowAll(topicId) {
-  state.showAllTopic[topicId] = !state.showAllTopic[topicId];
-  renderWorkspace();
-}
-
-function syncSearchInputs(val) {
-  const d = document.getElementById('search-desktop');
-  const m = document.getElementById('search-mobile');
-  if (d && d.value !== val) d.value = val;
-  if (m && m.value !== val) m.value = val;
-}
-
-function onSearchInput(val) {
-  state.searchQuery = val;
-  syncSearchInputs(val);
-  renderWorkspace();
+  const noticeEl = document.getElementById('notice-strip');
+  if (s.noticeEnabled && (s.noticeText || s.noticeTitle)) {
+    noticeEl.classList.remove('hidden');
+    noticeEl.innerHTML = `
+      <div class="container notice-inner">
+        <div class="notice-main">
+          <span class="notice-pill">${escapeHtml(s.noticeTitle || 'Thông báo')}</span>
+          <span>${escapeHtml(s.noticeText)}</span>
+        </div>
+        <button type="button" onclick="selectTab('baocao')" class="btn btn-sm btn-amber">Xem đợt báo cáo</button>
+      </div>
+    `;
+  } else {
+    noticeEl.classList.add('hidden');
+    noticeEl.innerHTML = '';
+  }
 }
 
 function updateChrome() {
@@ -408,10 +532,11 @@ function updateChrome() {
     header.style.top = `${bar.offsetHeight}px`;
     loginBtn.classList.add('hidden');
     const flags = [];
-    if (SITE_CONFIG.API_URL) flags.push('Drive/Sheets');
-    if (state.adminFeatures.githubSync) flags.push('Auto-Sync GitHub');
+    if (SITE_CONFIG.API_URL) flags.push('Portal API');
+    if (SITE_CONFIG.REPORT_APP_URL) flags.push('Hệ thống BC');
     if (state.adminFeatures.ai) flags.push('Gemini AI');
-    badge.textContent = flags.length ? `Kết nối: ${flags.join(' · ')}` : 'Phiên quản trị';
+    if (state.adminFeatures.githubSync) flags.push('Sync GitHub');
+    badge.textContent = flags.length ? flags.join(' · ') : 'Phiên quản trị';
   } else {
     bar.classList.add('hidden');
     header.style.top = '0px';
@@ -420,6 +545,7 @@ function updateChrome() {
 }
 
 function render() {
+  applySiteSettings();
   updateChrome();
   renderTopTabs();
   renderRoleBar();
@@ -428,12 +554,19 @@ function render() {
 
 function renderTopTabs() {
   const bar = document.getElementById('top-tabs-bar');
-  bar.innerHTML = TABS.map(t => `
-    <button type="button" onclick="selectTab('${t.id}')" class="tab-btn ${t.id === state.activeTab ? t.activeCls : ''}">
-      ${t.icon}
-      <span>${escapeHtml(t.label)}</span>
-    </button>
-  `).join('');
+  const visibleTabs = getVisibleTabs();
+  bar.innerHTML = visibleTabs.map(t => {
+    const isActive = t.id === state.activeTab;
+    const color = sanitizeColor(t.color, '#005C9C');
+    const activeStyle = isActive ? `background:${color};border-color:${color};color:#FFF;` : '';
+    const iconSvg = ICON_LIBRARY[t.iconKey] || ICON_LIBRARY.book;
+    return `
+      <button type="button" onclick="selectTab('${escapeHtml(t.id)}')" class="tab-btn ${isActive ? 'is-active' : ''}" style="${activeStyle}">
+        ${iconSvg}
+        <span>${escapeHtml(t.label)}${t.visible === false ? ' (Ẩn)' : ''}</span>
+      </button>
+    `;
+  }).join('');
 }
 
 function renderRoleBar() {
@@ -445,83 +578,213 @@ function renderRoleBar() {
   `).join('');
 }
 
-function getDueBadge(deadlineStr, frequency) {
-  if (!deadlineStr) return { cls: 'badge-due-ok', text: frequency || 'Đang mở' };
+function matchesRole(targetCodes = []) {
+  if (state.roleFilter === 'all') return true;
+  if (!targetCodes || !targetCodes.length) return true;
+  return targetCodes.includes(state.roleFilter);
+}
+
+function selectRoleFilter(roleId) {
+  state.roleFilter = roleId;
+  renderRoleBar();
+  renderWorkspace();
+}
+
+function selectTab(tabId) {
+  const visibleTabs = getVisibleTabs();
+  const tabObj = visibleTabs.find(t => t.id === tabId) || visibleTabs[0];
+  if (!tabObj) return;
+  state.activeTab = tabObj.id;
+  state.activeTopic = tabObj.topics[0]?.id || '';
+  state.focusedPeriodSlug = '';
+  state.mobileStage = 'topics';
+  state.searchQuery = '';
+  const inp = document.getElementById('search-input');
+  if (inp) inp.value = '';
+  syncBrowserUrl();
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function selectTopic(topicId) {
+  state.activeTopic = topicId;
+  state.mobileStage = 'items';
+  syncBrowserUrl();
+  renderWorkspace();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function backToTopicsMobile() {
+  state.mobileStage = 'topics';
+  renderWorkspace();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function onSearchInput(val) {
+  state.searchQuery = val;
+  renderWorkspace();
+}
+
+function toggleItem(itemId) {
+  const next = !state.expandedItems[itemId];
+  state.expandedItems[itemId] = next;
+  const body = document.getElementById(`acc-${itemId}`);
+  const chev = document.getElementById(`chev-${itemId}`);
+  if (body) body.classList.toggle('is-open', next);
+  if (chev) chev.classList.toggle('is-open', next);
+}
+
+function toggleShowAll(topicId) {
+  state.showAllTopic[topicId] = !state.showAllTopic[topicId];
+  renderWorkspace();
+}
+
+function getDueBadge(period) {
+  if (period.status === 'closed') return { cls: 'badge-due-urgent', text: 'Đã đóng tiếp nhận' };
+  if (!period.deadline) return { cls: 'badge-due-ok', text: period.frequency || 'Đang mở' };
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  const due = new Date(`${deadlineStr}T00:00:00`);
-  if (Number.isNaN(due.getTime())) return { cls: 'badge-due-ok', text: deadlineStr };
+  const due = new Date(`${period.deadline}T00:00:00`);
+  if (Number.isNaN(due.getTime())) return { cls: 'badge-due-ok', text: period.deadline };
   const diffDays = Math.ceil((due.getTime() - today.getTime()) / 86400000);
-  if (/đột xuất/i.test(frequency)) return { cls: 'badge-due-urgent', text: 'Theo sự kiện / Khẩn' };
-  if (diffDays < 0) return { cls: 'badge-due-urgent', text: `Quá hạn ${Math.abs(diffDays)} ngày` };
+  if (/đột xuất|khẩn/i.test(period.frequency)) return { cls: 'badge-due-urgent', text: `Khẩn · Hạn ${formatDateVN(period.deadline)}` };
+  if (diffDays < 0) return { cls: 'badge-due-urgent', text: `Quá hạn ${Math.abs(diffDays)} ngày (${formatDateVN(period.deadline)})` };
   if (diffDays === 0) return { cls: 'badge-due-urgent', text: 'Hết hạn hôm nay' };
-  if (diffDays <= 7) return { cls: 'badge-due-soon', text: `Còn ${diffDays} ngày (${formatDateVN(deadlineStr)})` };
-  return { cls: 'badge-due-ok', text: `Hạn ${formatDateVN(deadlineStr)} (còn ${diffDays} ngày)` };
+  if (diffDays <= 7) return { cls: 'badge-due-soon', text: `Còn ${diffDays} ngày (${formatDateVN(period.deadline)})` };
+  return { cls: 'badge-due-ok', text: `Hạn ${formatDateVN(period.deadline)} (còn ${diffDays} ngày)` };
+}
+
+function resolvePeriodReporterUrl(period) {
+  if (period.reporterUrl) return period.reporterUrl;
+  if (SITE_CONFIG.REPORT_APP_URL && period.reportSheetId) {
+    return `${SITE_CONFIG.REPORT_APP_URL}?isReporter=true&sheetId=${encodeURIComponent(period.reportSheetId)}`;
+  }
+  return '';
 }
 
 function renderReportHub() {
-  const openPeriods = REPORT_PERIODS
-    .filter(p => p.status !== 'closed' && matchesRole(p.targetTypes))
-    .sort((a, b) => (a.deadline || '9999').localeCompare(b.deadline || '9999'));
+  let periods = REPORT_PERIODS.filter(p => matchesRole(p.targetTypes));
+  let isFocusedMode = false;
+
+  if (state.focusedPeriodSlug) {
+    const exact = REPORT_PERIODS.find(p =>
+      p.slug.toLowerCase() === state.focusedPeriodSlug.toLowerCase() ||
+      p.id.toLowerCase() === state.focusedPeriodSlug.toLowerCase()
+    );
+    if (exact) {
+      periods = [exact];
+      isFocusedMode = true;
+    }
+  } else {
+    periods = periods.sort((a, b) => {
+      if (a.status === 'closed' && b.status !== 'closed') return 1;
+      if (a.status !== 'closed' && b.status === 'closed') return -1;
+      return (a.deadline || '9999').localeCompare(b.deadline || '9999');
+    });
+  }
 
   return `
-    <section class="report-hub">
+    <section class="report-hub ${isFocusedMode ? 'is-focused' : ''}">
       <div class="report-hub-head">
         <div>
-          <h2 class="report-hub-title">Cổng Nộp Báo Cáo Trực Tuyến</h2>
-          <p class="report-hub-sub">Chọn kỳ báo cáo bên dưới để tải biểu mẫu, đính kèm file đã ký/Excel và nhận ngay Mã biên nhận điện tử.</p>
+          <h2 class="report-hub-title">
+            ${isFocusedMode ? `Đợt báo cáo được chia sẻ: ${escapeHtml(periods[0].title)}` : 'Đợt báo cáo & Văn bản đôn đốc đang triển khai'}
+          </h2>
+          <p class="report-hub-sub">
+            Xem công văn đôn đốc → Bấm <strong>Đăng ký &amp; Nhận biểu mẫu qua Gmail</strong> để nhận bản sao biểu mẫu và link nộp bản ký đóng dấu. (Nếu đã đăng ký, mở lại Gmail của đơn vị để tiếp tục nộp).
+          </p>
         </div>
         <div class="report-hub-actions">
-          <button type="button" onclick="openSubmitReportModal()" class="btn btn-sm btn-amber">+ Nộp báo cáo ngay</button>
-          <button type="button" onclick="openLookupModal()" class="btn btn-sm btn-outline">Tra cứu biên nhận</button>
+          ${isFocusedMode ? `<button type="button" onclick="clearFocusedPeriod()" class="btn btn-sm btn-outline">Xem tất cả đợt</button>` : ''}
+          ${state.isAdmin ? `<button type="button" onclick="openPeriodModal()" class="btn btn-sm btn-amber">+ Thêm / Ghép đợt</button>` : ''}
+          ${state.isAdmin && SITE_CONFIG.REPORT_APP_URL ? `<a href="${escapeHtml(SITE_CONFIG.REPORT_APP_URL)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline">Mở trang Tạo đợt (Hệ thống BC)</a>` : ''}
         </div>
       </div>
 
-      ${openPeriods.length ? `
-        <div class="periods-grid">
-          ${openPeriods.map(p => {
-            const badge = getDueBadge(p.deadline, p.frequency);
+      ${periods.length ? `
+        <div class="periods-grid" style="${isFocusedMode ? 'grid-template-columns:1fr;' : ''}">
+          ${periods.map(p => {
+            const badge = getDueBadge(p);
             const targetLabels = p.targetTypes
               .map(id => ROLE_OPTIONS.find(r => r.id === id)?.label || id)
               .join(', ');
+            const reporterHref = resolvePeriodReporterUrl(p);
+            const shortUrl = buildShortShareUrl(`/baocao/${p.slug || p.id}`);
+            const hasStats = p.stats && (p.stats.registered > 0 || p.stats.completed > 0);
+            const dispatchPost = p.linkedPostId ? ITEMS.find(it => it.id === p.linkedPostId) : null;
+
             return `
-              <article class="period-card">
+              <article class="period-card ${isFocusedMode ? 'is-highlighted' : ''}">
                 <div>
                   <div class="period-badges">
                     <span class="badge ${badge.cls}">${escapeHtml(badge.text)}</span>
                     <span class="badge badge-tag">${escapeHtml(p.frequency)}</span>
+                    ${targetLabels ? `<span class="badge badge-tag">${escapeHtml(targetLabels)}</span>` : ''}
                   </div>
                   <h3 class="period-title">${escapeHtml(p.title)}</h3>
-                  ${p.description ? `<p class="period-desc">${escapeHtml(p.description)}</p>` : ''}
+
+                  ${(p.dispatchTitle || p.dispatchCode || p.dispatchUrl || dispatchPost) ? `
+                    <div class="period-dispatch">
+                      <strong>Văn bản đôn đốc:</strong>
+                      ${p.dispatchCode ? `<span class="badge badge-code" style="margin-left:4px">${escapeHtml(p.dispatchCode)}</span>` : ''}
+                      <span style="margin-left:4px">${escapeHtml(p.dispatchTitle || dispatchPost?.title || 'Công văn đôn đốc thực hiện báo cáo')}</span>
+                      <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
+                        ${p.dispatchUrl ? `<a href="${escapeHtml(p.dispatchUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline">Xem công văn đôn đốc</a>` : ''}
+                        ${dispatchPost ? `<button type="button" onclick="jumpToItem('${escapeHtml(dispatchPost.id)}')" class="btn btn-sm btn-outline">Xem chi tiết văn bản</button>` : ''}
+                      </div>
+                    </div>
+                  ` : ''}
+
+                  ${p.instructions ? `<p class="period-inst">${escapeHtml(p.instructions)}</p>` : ''}
                 </div>
-                <div class="period-foot">
-                  <span style="font-size:11px;color:var(--muted)">${escapeHtml(targetLabels || 'Mọi cơ sở phù hợp')}</span>
-                  <div style="display:flex;gap:6px;flex-wrap:wrap">
-                    ${p.templateUrl ? `<a href="${escapeHtml(p.templateUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline">Tải mẫu</a>` : ''}
-                    <button type="button" onclick="openSubmitReportModal('${p.id}')" class="btn btn-sm btn-primary">Nộp báo cáo</button>
-                    ${state.isAdmin ? `<button type="button" onclick="openPeriodModal('${p.id}')" class="btn btn-sm btn-outline">Sửa</button>` : ''}
+
+                <div>
+                  ${(hasStats || p.reportSheetId) ? `
+                    <div class="period-stats" style="margin-bottom:8px">
+                      ${hasStats ? `<span>Tiến độ: <strong>${p.stats.registered}</strong> đã đăng ký · <strong style="color:var(--emerald)">${p.stats.completed}</strong> đã nộp bản ký</span>` : ''}
+                      ${p.reportSheetId ? `<button type="button" onclick="openUnitStatusModal('${escapeHtml(p.id)}')" class="link-add-btn">Kiểm tra đơn vị đã nộp chưa</button>` : ''}
+                    </div>
+                  ` : ''}
+
+                  <div class="period-foot">
+                    <div class="period-btns">
+                      ${p.status !== 'closed' && reporterHref
+                        ? `<a href="${escapeHtml(reporterHref)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-emerald">Đăng ký &amp; Nhận biểu mẫu qua Gmail</a>`
+                        : (p.status !== 'closed'
+                            ? `<button type="button" onclick="showToast('Đợt báo cáo này chưa gắn link hệ thống tiếp nhận (reporterUrl)')" class="btn btn-sm btn-outline">Chưa gắn link tiếp nhận</button>`
+                            : `<span class="badge badge-due-urgent">Đã đóng tiếp nhận</span>`)}
+                      ${p.templateUrl ? `<a href="${escapeHtml(p.templateUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline">Tải biểu mẫu</a>` : ''}
+                      <button type="button" onclick="copyTextWithToast('${escapeHtml(shortUrl)}', 'Đã sao chép link ngắn: ${escapeHtml(shortUrl)}')" class="btn btn-sm btn-outline">🔗 Link ngắn</button>
+                      ${state.isAdmin ? `<button type="button" onclick="openPeriodModal('${escapeHtml(p.id)}')" class="btn btn-sm btn-outline">Sửa</button>` : ''}
+                    </div>
                   </div>
                 </div>
               </article>
             `;
           }).join('')}
         </div>
-      ` : `<div class="empty-box" style="padding:18px">Không có kỳ báo cáo nào khớp bộ lọc đối tượng hiện tại.</div>`}
+      ` : `<div class="empty-box" style="padding:18px">Không có đợt báo cáo nào phù hợp bộ lọc đối tượng hiện tại.</div>`}
     </section>
   `;
+}
+
+function clearFocusedPeriod() {
+  state.focusedPeriodSlug = '';
+  syncBrowserUrl();
+  renderWorkspace();
 }
 
 function renderWorkspace() {
   const root = document.getElementById('app-workspace');
 
   if (state.loading && !ITEMS.length) {
-    root.innerHTML = `<div class="empty-box"><div class="spinner"></div>Đang tải thông tin...</div>`;
+    root.innerHTML = `<div class="panel-box empty-box"><div class="spinner"></div>Đang tải thông tin...</div>`;
     return;
   }
 
   if (state.loadError && !ITEMS.length) {
     root.innerHTML = `
-      <div class="card-list empty-box">
+      <div class="panel-box empty-box">
         <p style="margin:0 0 12px">${escapeHtml(state.loadError)}</p>
         <button type="button" onclick="loadData(true)" class="btn btn-outline">Thử tải lại</button>
       </div>
@@ -535,56 +798,70 @@ function renderWorkspace() {
       matchesRole(i.targetCodes) && (
         i.title.toLowerCase().includes(q) ||
         i.code.toLowerCase().includes(q) ||
+        i.issuer.toLowerCase().includes(q) ||
+        i.legalCitations.toLowerCase().includes(q) ||
         i.summary.toLowerCase().includes(q) ||
         i.detail.toLowerCase().includes(q) ||
-        i.tag.toLowerCase().includes(q) ||
         i.target.toLowerCase().includes(q)
       )
     );
     root.innerHTML = `
-      <div class="anim-in">
-        <div class="content-head">
-          <h2 class="content-title" style="font-size:15px">Kết quả tìm kiếm (${matched.length})</h2>
-          <button type="button" onclick="onSearchInput('')" class="link-add-btn">Xóa tìm kiếm</button>
+      <div class="anim-in panel-box">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-head-title">Kết quả tìm kiếm (${matched.length})</h2>
+            <p class="panel-head-sub">Từ khóa: "${escapeHtml(state.searchQuery)}"</p>
+          </div>
+          <button type="button" onclick="resetSearch()" class="btn btn-sm btn-outline">Xóa tìm kiếm</button>
         </div>
         <div class="card-list">
-          ${matched.length ? matched.map(renderItemRow).join('') : `<div class="empty-box">Không tìm thấy nội dung phù hợp với "${escapeHtml(state.searchQuery)}".</div>`}
+          ${matched.length ? matched.map(renderItemRow).join('') : `<div class="empty-box">Không tìm thấy nội dung phù hợp.</div>`}
         </div>
       </div>
     `;
     return;
   }
 
-  const tabObj = TABS.find(t => t.id === state.activeTab) || TABS[0];
-  const activeTopicObj = tabObj.topics.find(tp => tp.id === state.activeTopic) || tabObj.topics[0];
+  const visibleTabs = getVisibleTabs();
+  const tabObj = visibleTabs.find(t => t.id === state.activeTab) || visibleTabs[0];
+  if (!tabObj) {
+    root.innerHTML = `<div class="panel-box empty-box">Chưa có danh mục hiển thị.</div>`;
+    return;
+  }
+
+  const tabColor = sanitizeColor(tabObj.color, '#005C9C');
+  const topics = tabObj.topics || [];
+  const activeTopicObj = topics.find(tp => tp.id === state.activeTopic) || topics[0] || { id: '', title: tabObj.label, desc: '' };
   const all = ITEMS.filter(x => x.topic === activeTopicObj.id && matchesRole(x.targetCodes));
   const isExpanded = !!state.showAllTopic[activeTopicObj.id];
   const shown = isExpanded ? all : all.slice(0, 8);
-
   const reportHubHtml = state.activeTab === 'baocao' ? renderReportHub() : '';
 
   root.innerHTML = `
     <div class="anim-in">
       ${reportHubHtml}
       <div class="workspace-grid">
-        <!-- CỘT TRÁI: DANH SÁCH ĐỀ MỤC -->
-        <section class="${state.mobileStage === 'items' ? 'mobile-hidden' : ''}">
-          <div class="section-meta">
-            <span class="section-label">Đề mục · ${escapeHtml(tabObj.label)}</span>
-            <span class="section-count">${tabObj.topics.length} mục</span>
+        <!-- CỘT TRÁI: DANH MỤC CHUYÊN ĐỀ -->
+        <aside class="panel-box ${state.mobileStage === 'items' ? 'mobile-hidden' : ''}">
+          <div class="panel-head" style="border-top-color:${tabColor}">
+            <div>
+              <h2 class="panel-head-title">Danh mục · ${escapeHtml(tabObj.label)}</h2>
+              <p class="panel-head-sub">Chọn đề mục cần tra cứu</p>
+            </div>
+            <span class="panel-count tabular">${topics.length} mục</span>
           </div>
           <div class="card-list">
-            ${tabObj.topics.map((tp, idx) => {
+            ${topics.length ? topics.map((tp, idx) => {
               const isSel = tp.id === activeTopicObj.id;
               const count = ITEMS.filter(x => x.topic === tp.id && matchesRole(x.targetCodes)).length;
               return `
-                <button type="button" onclick="selectTopic('${tp.id}')" class="topic-btn ${isSel ? 'is-active' : ''}">
+                <button type="button" onclick="selectTopic('${escapeHtml(tp.id)}')" class="topic-btn ${isSel ? 'is-active' : ''}" style="${isSel ? `border-left-color:${tabColor};` : ''}">
                   <div class="topic-main">
                     <div class="topic-head">
-                      <span class="topic-num tabular">0${idx + 1}</span>
-                      <strong class="topic-title">${escapeHtml(tp.title)}</strong>
+                      <span class="topic-num tabular" style="${isSel ? `color:${tabColor}` : ''}">${idx < 9 ? '0' + (idx + 1) : idx + 1}</span>
+                      <strong class="topic-title" style="${isSel ? `color:${tabColor}` : ''}">${escapeHtml(tp.title)}</strong>
                     </div>
-                    <p class="topic-desc">${escapeHtml(tp.desc)}</p>
+                    ${tp.desc ? `<p class="topic-desc">${escapeHtml(tp.desc)}</p>` : ''}
                   </div>
                   <div class="topic-right">
                     <span class="count-pill tabular">${count}</span>
@@ -592,47 +869,59 @@ function renderWorkspace() {
                   </div>
                 </button>
               `;
-            }).join('')}
+            }).join('') : `<div class="empty-box">Chưa có danh mục trong tab này.</div>`}
           </div>
-        </section>
+        </aside>
 
-        <!-- CỘT PHẢI: DANH SÁCH NỘI DUNG -->
+        <!-- CỘT PHẢI: NỘI DUNG CHI TIẾT -->
         <section class="${state.mobileStage === 'topics' ? 'mobile-hidden' : ''}" style="min-width:0">
           <div class="mobile-only mobile-back-bar">
             <button type="button" onclick="backToTopicsMobile()" class="back-btn">
               <svg style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m15 18-6-6 6-6"/></svg>
-              <span>Đề mục ${escapeHtml(tabObj.label)}</span>
+              <span>Danh mục ${escapeHtml(tabObj.label)}</span>
             </button>
             <span class="back-title">${escapeHtml(activeTopicObj.title)}</span>
           </div>
 
-          <div class="content-head">
-            <div>
-              <h1 class="content-title">${escapeHtml(activeTopicObj.title)}</h1>
-              <p class="content-desc">${escapeHtml(activeTopicObj.desc)}</p>
+          <div class="panel-box">
+            <div class="panel-head" style="border-top-color:${tabColor}">
+              <div>
+                <h2 class="panel-head-title" style="font-size:16px">${escapeHtml(activeTopicObj.title)}</h2>
+                ${activeTopicObj.desc ? `<p class="panel-head-sub">${escapeHtml(activeTopicObj.desc)}</p>` : ''}
+              </div>
+              <span class="panel-count tabular">Hiển thị ${shown.length}/${all.length}</span>
             </div>
-            <span class="content-count tabular">Hiển thị ${shown.length}/${all.length}</span>
-          </div>
 
-          <div class="card-list">
-            ${shown.length ? shown.map(renderItemRow).join('') : `<div class="empty-box">Chưa có nội dung phù hợp với bộ lọc hiện tại.</div>`}
-          </div>
-
-          ${all.length > 8 ? `
-            <div class="show-more-wrap">
-              <button type="button" onclick="toggleShowAll('${activeTopicObj.id}')" class="show-more-btn">
-                ${isExpanded ? 'Thu gọn còn 8 nội dung mới nhất' : `Xem thêm ${all.length - 8} nội dung khác`}
-              </button>
+            <div class="card-list">
+              ${shown.length ? shown.map(item => renderItemRow(item, tabObj.id)).join('') : `<div class="empty-box">Chưa có nội dung phù hợp bộ lọc hiện tại.</div>`}
             </div>
-          ` : ''}
+
+            ${all.length > 8 ? `
+              <div class="show-more-wrap">
+                <button type="button" onclick="toggleShowAll('${escapeHtml(activeTopicObj.id)}')" class="show-more-btn">
+                  ${isExpanded ? 'Thu gọn còn 8 nội dung mới nhất' : `Xem thêm ${all.length - 8} nội dung khác`}
+                </button>
+              </div>
+            ` : ''}
+          </div>
         </section>
       </div>
     </div>
   `;
 }
 
-function renderItemRow(item) {
+function resetSearch() {
+  state.searchQuery = '';
+  const inp = document.getElementById('search-input');
+  if (inp) inp.value = '';
+  renderWorkspace();
+}
+
+function renderItemRow(item, tabIdHint = '') {
   const open = !!state.expandedItems[item.id];
+  const ownerTab = tabIdHint || getVisibleTabs().find(t => (t.topics || []).some(tp => tp.id === item.topic))?.id || state.activeTab;
+  const shortLink = buildShortShareUrl(`/${ownerTab}/${item.slug || item.id}`);
+
   const linksHtml = item.links.length ? `
     <div class="links-row">
       ${item.links.map(l => {
@@ -651,40 +940,45 @@ function renderItemRow(item) {
     </div>
   ` : '';
 
-  const adminHtml = state.isAdmin ? `
+  const adminHtml = `
     <div class="item-admin-row">
-      <button type="button" onclick="openPostModal('${item.id}')" class="btn btn-sm btn-outline">Sửa</button>
-      <button type="button" onclick="deletePost('${item.id}')" class="btn btn-sm btn-danger-soft">Xóa</button>
+      <button type="button" onclick="copyTextWithToast('${escapeHtml(shortLink)}', 'Đã sao chép link bài đăng')" class="btn btn-sm btn-outline">🔗 Chia sẻ link</button>
+      ${state.isAdmin ? `<button type="button" onclick="openPostModal('${escapeHtml(item.id)}')" class="btn btn-sm btn-outline">Sửa</button>` : ''}
+      ${state.isAdmin ? `<button type="button" onclick="deletePost('${escapeHtml(item.id)}')" class="btn btn-sm btn-danger-soft">Xóa</button>` : ''}
     </div>
-  ` : '';
+  `;
 
   return `
     <article class="item-row">
-      <button type="button" onclick="toggleItem('${item.id}')" class="item-trigger">
+      <button type="button" onclick="toggleItem('${escapeHtml(item.id)}')" class="item-trigger">
         <div class="item-body-head">
           <div class="badge-row">
             ${item.code ? `<span class="badge badge-code">${escapeHtml(item.code)}</span>` : ''}
+            ${item.docType ? `<span class="badge badge-tag">${escapeHtml(item.docType)}</span>` : ''}
             ${item.tag ? `<span class="badge badge-tag">${escapeHtml(item.tag)}</span>` : ''}
             ${item.links.length ? `<span class="badge badge-link">${item.links.length} tài liệu</span>` : ''}
-            ${item.date ? `<span class="item-date tabular">${escapeHtml(item.date)}</span>` : ''}
+            ${(item.issuedDate || item.date) ? `<span class="item-date tabular">${escapeHtml(item.issuedDate || item.date)}</span>` : ''}
           </div>
           <h3 class="item-title">${escapeHtml(item.title)}</h3>
           ${item.summary ? `<p class="item-summary">${escapeHtml(item.summary)}</p>` : ''}
         </div>
-        <span id="chev-${item.id}" class="item-chev ${open ? 'is-open' : ''}">
+        <span id="chev-${escapeHtml(item.id)}" class="item-chev ${open ? 'is-open' : ''}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
         </span>
       </button>
 
-      <div id="acc-${item.id}" class="acc-body ${open ? 'is-open' : ''}">
+      <div id="acc-${escapeHtml(item.id)}" class="acc-body ${open ? 'is-open' : ''}">
         <div class="acc-inner">
           <div class="detail-box">
-            ${(item.target || item.date) ? `
+            ${(item.issuer || item.target || item.date || item.issuedDate) ? `
               <div class="detail-meta">
+                ${item.issuer ? `<span><strong>Cơ quan ban hành:</strong> ${escapeHtml(item.issuer)}</span>` : ''}
+                ${item.issuedDate ? `<span><strong>Ngày ban hành:</strong> ${escapeHtml(item.issuedDate)}</span>` : ''}
+                ${item.date ? `<span><strong>Hiệu lực / Mốc:</strong> <span style="color:var(--brand-hover);font-weight:700">${escapeHtml(item.date)}</span></span>` : ''}
                 ${item.target ? `<span><strong>Đối tượng:</strong> ${escapeHtml(item.target)}</span>` : ''}
-                ${item.date ? `<span><strong>Mốc / Hiệu lực:</strong> <span style="color:var(--brand-hover);font-weight:600">${escapeHtml(item.date)}</span></span>` : ''}
               </div>
             ` : ''}
+            ${item.legalCitations ? `<div class="detail-citations"><strong>Viện dẫn văn bản (NĐ 30):</strong> ${escapeHtml(item.legalCitations)}</div>` : ''}
             ${item.detail ? `<p class="detail-text">${escapeHtml(item.detail)}</p>` : ''}
             ${linksHtml}
             ${adminHtml}
@@ -696,243 +990,61 @@ function renderItemRow(item) {
 }
 
 // =========================================================================
-// 6. CỔNG NỘP BÁO CÁO & TRA CỨU BIÊN NHẬN CHO CƠ SỞ
+// 6. TRA CỨU TIẾN ĐỘ ĐƠN VỊ TRONG SHEET THEO DÕI (AN TOÀN, ẨN DỮ LIỆU NHẠY CẢM)
 // =========================================================================
-function openSubmitReportModal(preselectedPeriodId = '') {
-  const openPeriods = REPORT_PERIODS.filter(p => p.status !== 'closed');
-  if (!openPeriods.length) {
-    showToast('Hiện chưa có kỳ báo cáo nào đang mở');
-    return;
-  }
-  const activePid = preselectedPeriodId || openPeriods[0].id;
-
+function openUnitStatusModal(periodId) {
+  const period = REPORT_PERIODS.find(p => p.id === periodId);
+  if (!period) return;
   openModal(`
     <div class="anim-in modal-card">
       <div class="modal-head">
         <div>
-          <h2 class="modal-title">Nộp báo cáo trực tuyến</h2>
-          <p class="modal-sub">Tệp báo cáo được lưu riêng tư vào Google Drive cơ quan quản lý và cấp ngay Mã biên nhận.</p>
+          <h2 class="modal-title">Kiểm tra tiến độ nộp của đơn vị</h2>
+          <p class="modal-sub">${escapeHtml(period.title)}</p>
         </div>
         <button type="button" onclick="closeModal()" class="modal-close">&times;</button>
       </div>
-      ${!SITE_CONFIG.API_URL ? `
-        <div class="ai-box" style="border-color:var(--amber-border);background:var(--amber-soft);color:#92400E;font-size:12px">
-          <strong>Lưu ý cấu hình:</strong> Chưa gắn <code>API_URL</code> (Google Apps Script) trong <code>app.js</code>. Vui lòng xem hướng dẫn triển khai <code>gas/Code.gs</code> để kích hoạt tiếp nhận báo cáo trực tuyến.
-        </div>
-      ` : ''}
-      <form id="report-submit-form" onsubmit="handleSubmitReport(event)" class="form-stack">
-        <div>
-          <label class="field-label">Kỳ báo cáo *</label>
-          <select id="rp-period" required class="field-select">
-            ${openPeriods.map(p => `<option value="${escapeHtml(p.id)}" ${p.id === activePid ? 'selected' : ''}>${escapeHtml(p.title)} (${escapeHtml(p.frequency)})</option>`).join('')}
-          </select>
-        </div>
-
-        <div class="form-grid-2">
-          <div>
-            <label class="field-label">Mã cơ sở / Số GCN ĐĐKKDD *</label>
-            <input id="rp-entity-id" type="text" required placeholder="VD: NT-001 hoặc số GCN..." class="field-input" />
-          </div>
-          <div>
-            <label class="field-label">Loại hình cơ sở *</label>
-            <select id="rp-entity-type" required class="field-select">
-              ${ROLE_OPTIONS.filter(r => r.id !== 'all' && r.id !== 'qlnn').map(r => `<option value="${r.id}">${escapeHtml(r.label)}</option>`).join('')}
-            </select>
-          </div>
-        </div>
-
-        <div>
-          <label class="field-label">Tên cơ sở / Doanh nghiệp *</label>
-          <input id="rp-entity-name" type="text" required placeholder="VD: Nhà thuốc Minh Tâm" class="field-input" />
-        </div>
-
-        <div class="form-grid-3">
-          <div>
-            <label class="field-label">Người lập báo cáo *</label>
-            <input id="rp-contact" type="text" required placeholder="Họ và tên" class="field-input" />
-          </div>
-          <div>
-            <label class="field-label">Số điện thoại *</label>
-            <input id="rp-phone" type="tel" required placeholder="09xx..." class="field-input" />
-          </div>
-          <div>
-            <label class="field-label">Email nhận biên nhận</label>
-            <input id="rp-email" type="email" placeholder="coso@email.com" class="field-input" />
-          </div>
-        </div>
-
-        <div>
-          <label class="field-label">Số liệu tóm tắt / Ghi chú gửi kèm</label>
-          <textarea id="rp-note" rows="2" placeholder="VD: Tồn đầu kỳ..., Nhập trong kỳ..., Xuất..., Tồn cuối kỳ... (hoặc ghi chú bổ sung)" class="field-textarea"></textarea>
-        </div>
-
-        <div>
-          <label class="field-label">Đính kèm file báo cáo (PDF / Excel / Word / Ảnh &le; ${SITE_CONFIG.MAX_UPLOAD_MB} MB) *</label>
-          <input id="rp-file" type="file" required accept=".pdf,.xlsx,.xls,.doc,.docx,.csv,.jpg,.jpeg,.png" class="field-input" />
-        </div>
-
-        <div id="rp-result-box" class="hidden"></div>
-
-        <div class="modal-foot">
-          <button type="button" onclick="closeModal()" class="btn btn-outline">Đóng</button>
-          <button id="rp-submit-btn" type="submit" class="btn btn-amber">Gửi báo cáo</button>
-        </div>
-      </form>
-    </div>
-  `);
-}
-
-async function handleSubmitReport(e) {
-  e.preventDefault();
-  if (!SITE_CONFIG.API_URL) {
-    showToast('Chưa cấu hình API_URL (Google Apps Script)');
-    return;
-  }
-
-  const fileInput = document.getElementById('rp-file');
-  const file = fileInput.files && fileInput.files[0];
-  if (!file) {
-    showToast('Vui lòng chọn tệp báo cáo đính kèm');
-    return;
-  }
-  if (file.size > SITE_CONFIG.MAX_UPLOAD_MB * 1024 * 1024) {
-    showToast(`Tệp vượt quá giới hạn ${SITE_CONFIG.MAX_UPLOAD_MB} MB`);
-    return;
-  }
-
-  const btn = document.getElementById('rp-submit-btn');
-  btn.disabled = true;
-  btn.textContent = 'Đang tải tệp & gửi...';
-
-  try {
-    const base64Data = await readFileAsBase64(file);
-    const periodId = document.getElementById('rp-period').value;
-    const periodObj = REPORT_PERIODS.find(p => p.id === periodId);
-
-    const payload = {
-      action: 'submitReport',
-      report: {
-        periodId,
-        periodTitle: periodObj ? periodObj.title : periodId,
-        entityId: document.getElementById('rp-entity-id').value.trim(),
-        entityType: document.getElementById('rp-entity-type').value,
-        entityName: document.getElementById('rp-entity-name').value.trim(),
-        contactName: document.getElementById('rp-contact').value.trim(),
-        phone: document.getElementById('rp-phone').value.trim(),
-        email: document.getElementById('rp-email').value.trim(),
-        note: document.getElementById('rp-note').value.trim(),
-        fileName: file.name,
-        mimeType: file.type || 'application/octet-stream',
-        fileBase64: base64Data
-      }
-    };
-
-    const data = await callApi(payload);
-    saveLocalReceipt({
-      receiptId: data.receiptId,
-      periodTitle: payload.report.periodTitle,
-      entityId: payload.report.entityId,
-      entityName: payload.report.entityName,
-      submittedAt: data.submittedAt
-    });
-
-    const resBox = document.getElementById('rp-result-box');
-    resBox.className = 'receipt-box';
-    resBox.innerHTML = `
-      <div><strong>Nộp báo cáo thành công!</strong> Vui lòng lưu lại Mã biên nhận điện tử để đối chiếu khi hậu kiểm:</div>
-      <div class="receipt-code">${escapeHtml(data.receiptId)}</div>
-      <div style="font-size:11.5px">Thời gian tiếp nhận: <strong>${escapeHtml(data.submittedAt)}</strong>${payload.report.email ? ' · Đã gửi xác nhận tới email của cơ sở.' : ''}</div>
-    `;
-    btn.textContent = 'Đã gửi thành công';
-    showToast(`Đã tiếp nhận báo cáo: ${data.receiptId}`);
-  } catch (err) {
-    showToast(err.message || 'Không thể gửi báo cáo');
-    btn.disabled = false;
-    btn.textContent = 'Gửi báo cáo';
-  }
-}
-
-function saveLocalReceipt(entry) {
-  try {
-    const list = JSON.parse(localStorage.getItem(RECEIPTS_KEY) || '[]');
-    list.unshift(entry);
-    localStorage.setItem(RECEIPTS_KEY, JSON.stringify(list.slice(0, 15)));
-  } catch {}
-}
-
-function openLookupModal() {
-  let localReceipts = [];
-  try { localReceipts = JSON.parse(localStorage.getItem(RECEIPTS_KEY) || '[]'); } catch {}
-
-  openModal(`
-    <div class="anim-in modal-card">
-      <div class="modal-head">
-        <div>
-          <h2 class="modal-title">Tra cứu trạng thái nộp báo cáo</h2>
-          <p class="modal-sub">Nhập Mã biên nhận (VD: QLD-20261227-1024) hoặc Mã cơ sở để kiểm tra tình trạng tiếp nhận.</p>
-        </div>
-        <button type="button" onclick="closeModal()" class="modal-close">&times;</button>
-      </div>
-      <form onsubmit="handleLookupReport(event)" class="form-stack">
+      <form onsubmit="handleCheckUnitStatus(event, '${escapeHtml(period.reportSheetId)}')" class="form-stack">
         <div style="display:flex;gap:8px">
-          <input id="lk-query" type="text" required placeholder="Nhập Mã biên nhận hoặc Mã cơ sở..." class="field-input" />
-          <button id="lk-btn" type="submit" class="btn btn-primary" style="white-space:nowrap">Tra cứu</button>
+          <input id="chk-org-q" type="text" required minlength="3" placeholder="Nhập tên đơn vị (VD: Bệnh viện Đa khoa...)" class="field-input" />
+          <button id="chk-org-btn" type="submit" class="btn btn-primary" style="white-space:nowrap">Kiểm tra</button>
         </div>
       </form>
-      <div id="lk-results" style="margin-top:12px">
-        ${localReceipts.length ? `
-          <div class="field-label">Biên nhận gần đây trên trình duyệt này:</div>
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead><tr><th>Mã biên nhận</th><th>Cơ sở</th><th>Kỳ báo cáo</th><th>Thời gian</th></tr></thead>
-              <tbody>
-                ${localReceipts.map(r => `
-                  <tr>
-                    <td><strong>${escapeHtml(r.receiptId)}</strong></td>
-                    <td>${escapeHtml(r.entityName)} (${escapeHtml(r.entityId)})</td>
-                    <td>${escapeHtml(r.periodTitle)}</td>
-                    <td>${escapeHtml(r.submittedAt)}</td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
-        ` : `<div class="empty-box" style="padding:18px">Nhập mã biên nhận hoặc mã cơ sở để tra cứu trực tiếp từ hệ thống.</div>`}
+      <div id="chk-org-result" style="margin-top:12px">
+        <div class="empty-box" style="padding:18px">Hệ thống chỉ hiển thị Tên đơn vị và Trạng thái nộp (ẩn Gmail, SĐT và tệp đính kèm để bảo mật).</div>
       </div>
     </div>
   `);
 }
 
-async function handleLookupReport(e) {
+async function handleCheckUnitStatus(e, reportSheetId) {
   e.preventDefault();
-  const q = document.getElementById('lk-query').value.trim();
-  const box = document.getElementById('lk-results');
+  const q = document.getElementById('chk-org-q').value.trim();
+  const box = document.getElementById('chk-org-result');
+  const btn = document.getElementById('chk-org-btn');
   if (!SITE_CONFIG.API_URL) {
-    showToast('Chưa cấu hình API_URL để tra cứu trực tuyến');
+    showToast('Chưa cấu hình API_URL (Secret GAS_API_URL)');
     return;
   }
-  const btn = document.getElementById('lk-btn');
   btn.disabled = true;
   btn.textContent = 'Đang tìm...';
-
   try {
-    const data = await callApi({ action: 'lookupReport', query: q });
+    const data = await callApi({ action: 'checkReportUnitStatus', sheetId: reportSheetId, query: q });
     const rows = data.results || [];
     if (!rows.length) {
-      box.innerHTML = `<div class="empty-box" style="padding:18px">Không tìm thấy hồ sơ báo cáo khớp với "${escapeHtml(q)}".</div>`;
+      box.innerHTML = `<div class="empty-box" style="padding:16px">Chưa thấy tên đơn vị khớp "${escapeHtml(q)}" đăng ký trong đợt báo cáo này.</div>`;
     } else {
       box.innerHTML = `
         <div class="table-wrap">
           <table class="data-table">
-            <thead><tr><th>Mã biên nhận</th><th>Cơ sở</th><th>Kỳ báo cáo</th><th>Ngày nộp</th><th>Trạng thái</th></tr></thead>
+            <thead><tr><th>Đơn vị</th><th>Thời gian ĐK</th><th>Trạng thái</th><th>Thời gian nộp bản ký</th></tr></thead>
             <tbody>
               ${rows.map(r => `
                 <tr>
-                  <td><strong>${escapeHtml(r.receiptId)}</strong></td>
-                  <td>${escapeHtml(r.entityName)}<br><small style="color:var(--muted)">${escapeHtml(r.entityId)}</small></td>
-                  <td>${escapeHtml(r.periodTitle)}</td>
-                  <td>${escapeHtml(r.submittedAt)}</td>
-                  <td><span class="badge badge-code">${escapeHtml(r.reviewStatus || 'Đã tiếp nhận')}</span>${r.adminNote ? `<div style="font-size:11px;color:var(--muted);margin-top:3px">${escapeHtml(r.adminNote)}</div>` : ''}</td>
+                  <td><strong>${escapeHtml(r.orgName)}</strong></td>
+                  <td>${escapeHtml(r.regTime || '—')}</td>
+                  <td><span class="badge ${String(r.status).indexOf('Đã hoàn thành') === 0 ? 'badge-due-ok' : 'badge-due-soon'}">${escapeHtml(r.status)}</span></td>
+                  <td>${escapeHtml(r.submitTime || '—')}</td>
                 </tr>
               `).join('')}
             </tbody>
@@ -941,37 +1053,37 @@ async function handleLookupReport(e) {
       `;
     }
   } catch (err) {
-    showToast(err.message || 'Không thể tra cứu lúc này');
+    showToast(err.message || 'Không kiểm tra được lúc này');
   } finally {
     btn.disabled = false;
-    btn.textContent = 'Tra cứu';
+    btn.textContent = 'Kiểm tra';
   }
 }
 
 // =========================================================================
-// 7. TRỢ LÝ AI (GEMINI API TRÊN SERVER + TÌM KIẾM DỰ PHÒNG OFFLINE)
+// 7. TRỢ LÝ AI (GEMINI API + FALLBACK OFFLINE)
 // =========================================================================
 function openAiAssistantModal() {
   openModal(`
     <div class="anim-in modal-card">
       <div class="modal-head">
         <div>
-          <h2 class="modal-title">Trợ lý Tra cứu Dược · Mỹ phẩm · Báo cáo</h2>
-          <p class="modal-sub">Chỉ trả lời dựa trên văn bản, quy trình và tri thức đã đăng tải trên cổng thông tin.</p>
+          <h2 class="modal-title">Trợ lý Tra cứu · ${escapeHtml(SITE_SETTINGS.siteTitle)}</h2>
+          <p class="modal-sub">Chỉ trả lời dựa trên văn bản, quy trình và tri thức đã đăng tải trên cổng.</p>
         </div>
         <button type="button" onclick="closeModal()" class="modal-close">&times;</button>
       </div>
       <div class="ai-box">
         <div class="field-label" style="margin-bottom:6px">Gợi ý câu hỏi nhanh:</div>
         <div style="display:flex;flex-wrap:wrap;gap:6px">
-          <button type="button" onclick="askPresetQuestion('Hạn nộp các báo cáo định kỳ và cách nộp online?')" class="role-chip">Hạn nộp báo cáo định kỳ?</button>
-          <button type="button" onclick="askPresetQuestion('Khi nhận thông báo thu hồi thuốc phải xử lý trong bao lâu?')" class="role-chip">Quy trình thu hồi thuốc?</button>
+          <button type="button" onclick="askPresetQuestion('Quy trình 3 bước đăng ký và nộp bản ký đóng dấu báo cáo?')" class="role-chip">Cách nộp báo cáo 3 bước?</button>
+          <button type="button" onclick="askPresetQuestion('Khi nhận công văn thu hồi thuốc phải xử lý trong bao lâu?')" class="role-chip">Quy trình thu hồi thuốc?</button>
           <button type="button" onclick="askPresetQuestion('Hồ sơ công bố và hồ sơ PIF mỹ phẩm cần lưu những gì?')" class="role-chip">Hồ sơ PIF mỹ phẩm?</button>
         </div>
       </div>
       <form onsubmit="handleAskAI(event)" class="form-stack">
         <div style="display:flex;gap:8px">
-          <input id="ai-question" type="text" required placeholder="Nhập câu hỏi về quy định hoặc cách nộp báo cáo..." class="field-input" />
+          <input id="ai-question" type="text" required placeholder="Nhập câu hỏi về quy định hoặc cách thực hiện báo cáo..." class="field-input" />
           <button id="ai-ask-btn" type="submit" class="btn btn-violet" style="white-space:nowrap">Hỏi AI</button>
         </div>
       </form>
@@ -990,7 +1102,7 @@ function askPresetQuestion(text) {
 function scoreLocalKnowledge(query) {
   const words = query.toLowerCase().split(/\s+/).filter(w => w.length > 1);
   const scoredItems = ITEMS.map(item => {
-    const hay = `${item.title} ${item.code} ${item.summary} ${item.detail} ${item.target}`.toLowerCase();
+    const hay = `${item.title} ${item.code} ${item.legalCitations} ${item.summary} ${item.detail} ${item.target}`.toLowerCase();
     const score = words.reduce((acc, w) => acc + (hay.includes(w) ? 1 : 0), 0);
     return { type: 'item', score, ref: item };
   }).filter(x => x.score > 0);
@@ -1012,7 +1124,7 @@ async function handleAskAI(e) {
   const topMatches = scoreLocalKnowledge(q);
 
   if (!SITE_CONFIG.API_URL) {
-    renderLocalAiFallback(wrap, q, topMatches, 'Chưa gắn API_URL (Gemini) — đang hiển thị kết quả tra cứu thông minh từ dữ liệu cổng:');
+    renderLocalAiFallback(wrap, q, topMatches, 'Chưa cấu hình API_URL — hiển thị kết quả tra cứu trực tiếp từ cổng:');
     return;
   }
 
@@ -1023,25 +1135,25 @@ async function handleAskAI(e) {
   try {
     const contextDocs = topMatches.map(m => m.type === 'kb'
       ? { id: m.ref.id, title: m.ref.question, detail: m.ref.answer, source: m.ref.sourceRef || 'FAQ' }
-      : { id: m.ref.id, code: m.ref.code, title: m.ref.title, target: m.ref.target, detail: `${m.ref.summary}\n${m.ref.detail}` }
+      : { id: m.ref.id, code: m.ref.code, title: m.ref.title, citations: m.ref.legalCitations, target: m.ref.target, detail: `${m.ref.summary}\n${m.ref.detail}` }
     );
     const data = await callApi({
       action: 'askAI',
       question: q,
       roleFilter: state.roleFilter,
       contextDocs,
-      openPeriods: REPORT_PERIODS.filter(p => p.status !== 'closed').map(p => ({ id: p.id, title: p.title, deadline: p.deadline, frequency: p.frequency }))
+      openPeriods: REPORT_PERIODS.filter(p => p.status !== 'closed').map(p => ({ title: p.title, deadline: p.deadline, frequency: p.frequency, dispatchCode: p.dispatchCode }))
     });
 
     if (data.fallback || !data.answer) {
-      renderLocalAiFallback(wrap, q, topMatches, data.notice || 'Gemini API chưa được bật trong Script Properties — hiển thị kết quả khớp từ cổng:');
+      renderLocalAiFallback(wrap, q, topMatches, data.notice || 'Gemini API chưa được bật — hiển thị kết quả từ cổng:');
     } else {
       wrap.innerHTML = `
         <div class="ai-answer">${escapeHtml(data.answer)}</div>
         ${renderSourceLinksFromMatches(topMatches)}
       `;
     }
-  } catch (err) {
+  } catch {
     renderLocalAiFallback(wrap, q, topMatches, 'Không kết nối được dịch vụ AI — hiển thị kết quả tra cứu trực tiếp:');
   } finally {
     btn.disabled = false;
@@ -1051,17 +1163,17 @@ async function handleAskAI(e) {
 
 function renderLocalAiFallback(wrap, q, matches, notice) {
   if (!matches.length) {
-    wrap.innerHTML = `<div class="ai-answer">${escapeHtml(notice)}\n\nChưa tìm thấy mục khớp với "${escapeHtml(q)}". Hãy thử từ khóa ngắn hơn (VD: "thu hồi", "KSĐB", "PIF", "báo cáo").</div>`;
+    wrap.innerHTML = `<div class="ai-answer">${escapeHtml(notice)}\n\nChưa tìm thấy mục khớp với "${escapeHtml(q)}".</div>`;
     return;
   }
-  const summaryLines = matches.slice(0, 3).map((m, idx) => {
-    if (m.type === 'kb') return `${idx + 1}. ${m.ref.question}\n   → ${m.ref.answer}`;
-    return `${idx + 1}. [${m.ref.code || 'Mục'}] ${m.ref.title}\n   → ${m.ref.summary || m.ref.detail.slice(0, 180)}`;
-  }).join('\n\n');
+  const lines = matches.slice(0, 3).map((m, idx) => m.type === 'kb'
+    ? `${idx + 1}. ${m.ref.question}\n   → ${m.ref.answer}`
+    : `${idx + 1}. [${m.ref.code || 'Mục'}] ${m.ref.title}\n   → ${m.ref.summary || m.ref.detail.slice(0, 180)}`
+  ).join('\n\n');
 
   wrap.innerHTML = `
     <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px">${escapeHtml(notice)}</div>
-    <div class="ai-answer">${escapeHtml(summaryLines)}</div>
+    <div class="ai-answer">${escapeHtml(lines)}</div>
     ${renderSourceLinksFromMatches(matches)}
   `;
 }
@@ -1071,7 +1183,7 @@ function renderSourceLinksFromMatches(matches) {
   if (!itemMatches.length) return '';
   return `
     <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px">
-      ${itemMatches.map(m => `<button type="button" onclick="jumpToItem('${m.ref.id}')" class="btn btn-sm btn-outline">Xem mục: ${escapeHtml(m.ref.code || m.ref.title.slice(0, 28))}</button>`).join('')}
+      ${itemMatches.map(m => `<button type="button" onclick="jumpToItem('${escapeHtml(m.ref.id)}')" class="btn btn-sm btn-outline">Xem: ${escapeHtml(m.ref.code || m.ref.title.slice(0, 28))}</button>`).join('')}
     </div>
   `;
 }
@@ -1079,18 +1191,17 @@ function renderSourceLinksFromMatches(matches) {
 function jumpToItem(itemId) {
   const item = ITEMS.find(x => x.id === itemId);
   if (!item) return;
-  const tabObj = TABS.find(t => t.topics.some(tp => tp.id === item.topic));
+  const tabObj = getVisibleTabs().find(t => (t.topics || []).some(tp => tp.id === item.topic));
   if (tabObj) state.activeTab = tabObj.id;
   state.activeTopic = item.topic;
   state.mobileStage = 'items';
   state.expandedItems[item.id] = true;
   closeModal();
-  syncHash(item.id);
   render();
 }
 
 // =========================================================================
-// 8. QUẢN TRỊ (XÁC THỰC TOKEN, ĐĂNG BÀI, KỲ BÁO CÁO, ĐỐI SOÁT)
+// 8. QUẢN TRỊ: ĐĂNG NHẬP, CÀI ĐẶT GIAO DIỆN, TAB/DANH MỤC, GEMINI NĐ 30, BÁO CÁO
 // =========================================================================
 function openModal(html, large = false) {
   const root = document.getElementById('modal-root');
@@ -1109,7 +1220,7 @@ function closeModal() {
 
 function openLoginModal() {
   if (!SITE_CONFIG.API_URL) {
-    showToast('Chưa gắn API_URL (Google Apps Script) trong tệp app.js');
+    showToast('Chưa cấu hình API_URL (Secret GAS_API_URL trong GitHub)');
     return;
   }
   openModal(`
@@ -1117,7 +1228,7 @@ function openLoginModal() {
       <div class="modal-head">
         <div>
           <h2 class="modal-title">Đăng nhập quản trị</h2>
-          <p class="modal-sub">Xác thực bằng token phiên từ Google Apps Script.</p>
+          <p class="modal-sub">Xác thực bằng token phiên từ Portal Google Apps Script.</p>
         </div>
         <button type="button" onclick="closeModal()" class="modal-close">&times;</button>
       </div>
@@ -1146,7 +1257,7 @@ async function handleLogin(e) {
     const data = await callApi({ action: 'verify', password: pass });
     state.isAdmin = true;
     state.adminToken = data.token;
-    state.adminFeatures = data.features || { ai: false, githubSync: false, driveUpload: true };
+    state.adminFeatures = data.features || state.adminFeatures;
     try {
       sessionStorage.setItem(SESSION_KEY, JSON.stringify({
         token: data.token,
@@ -1166,75 +1277,387 @@ async function handleLogin(e) {
 function logoutAdmin(silent = false) {
   state.isAdmin = false;
   state.adminToken = '';
-  state.adminFeatures = { ai: false, githubSync: false, driveUpload: false };
+  state.adminFeatures = { ai: false, githubSync: false, driveUpload: false, reportFolderRead: false };
   try { sessionStorage.removeItem(SESSION_KEY); } catch {}
   render();
   if (!silent) showToast('Đã đăng xuất');
 }
 
-function openPostModal(editId = '') {
-  const existing = editId ? ITEMS.find(x => x.id === editId) : null;
-  const initTabId = existing
-    ? (TABS.find(t => t.topics.some(tp => tp.id === existing.topic))?.id || state.activeTab)
-    : state.activeTab;
-  const initTopicId = existing ? existing.topic : state.activeTopic;
-  const initLinks = existing && existing.links.length ? existing.links : [{ label: '', url: '' }];
-  const initTargets = existing ? (existing.targetCodes || []) : [];
+function openReportAdminLauncher() {
+  if (!SITE_CONFIG.REPORT_APP_URL) {
+    showToast('Chưa cấu hình Secret/Variable REPORT_APP_URL (link hệ thống báo cáo của bạn)');
+    return;
+  }
+  window.open(SITE_CONFIG.REPORT_APP_URL, '_blank', 'noopener,noreferrer');
+}
 
+// ---------- CÀI ĐẶT GIAO DIỆN & TIÊU ĐỀ (TÙY CHỈNH TOÀN BỘ) ----------
+function openSiteSettingsModal() {
+  const s = SITE_SETTINGS;
   openModal(`
     <div class="anim-in modal-card">
       <div class="modal-head">
         <div>
-          <h2 class="modal-title">${existing ? 'Cập nhật bài đăng' : 'Đăng bài thông tin mới'}</h2>
-          <p class="modal-sub">Lưu trực tiếp vào Google Sheets &amp; tự đồng bộ data.json lên GitHub (nếu đã cấu hình GITHUB_TOKEN).</p>
+          <h2 class="modal-title">Cài đặt Tiêu đề &amp; Giao diện Website</h2>
+          <p class="modal-sub">Tùy chỉnh toàn bộ tên đơn vị, tiêu đề, màu chủ đạo và thông báo nổi bật.</p>
+        </div>
+        <button type="button" onclick="closeModal()" class="modal-close">&times;</button>
+      </div>
+      <form onsubmit="handleSaveSiteSettings(event)" class="form-stack">
+        <div class="form-grid-2">
+          <div>
+            <label class="field-label">Cơ quan chủ quản (dòng nhỏ phía trên)</label>
+            <input id="ss-org" type="text" value="${escapeHtml(s.orgParent)}" class="field-input" />
+          </div>
+          <div>
+            <label class="field-label">Chữ viết tắt logo (2–4 ký tự)</label>
+            <input id="ss-logo" type="text" maxlength="5" value="${escapeHtml(s.logoShort)}" class="field-input" />
+          </div>
+        </div>
+        <div>
+          <label class="field-label">Tiêu đề chính Website *</label>
+          <input id="ss-title" type="text" required value="${escapeHtml(s.siteTitle)}" class="field-input" />
+        </div>
+        <div>
+          <label class="field-label">Mô tả ngắn dưới tiêu đề</label>
+          <input id="ss-sub" type="text" value="${escapeHtml(s.siteSubtitle)}" class="field-input" />
+        </div>
+        <div class="form-grid-2">
+          <div>
+            <label class="field-label">Màu chủ đạo (Hex)</label>
+            <input id="ss-color" type="color" value="${escapeHtml(sanitizeColor(s.themeColor, '#005C9C'))}" class="field-input" style="height:38px;padding:3px" />
+          </div>
+          <div>
+            <label class="field-label">Thông tin liên hệ / Chân trang phụ</label>
+            <input id="ss-contact" type="text" value="${escapeHtml(s.contactInfo)}" class="field-input" />
+          </div>
+        </div>
+        <div>
+          <label class="field-label">Chữ bản quyền chân trang</label>
+          <input id="ss-footer" type="text" value="${escapeHtml(s.footerText)}" class="field-input" />
+        </div>
+        <div class="links-editor-box">
+          <label class="check-pill" style="margin-bottom:8px;background:#FFF">
+            <input id="ss-notice-on" type="checkbox" ${s.noticeEnabled ? 'checked' : ''} />
+            <span>Bật dải thông báo đôn đốc phía trên nội dung</span>
+          </label>
+          <div class="form-grid-2">
+            <div>
+              <label class="field-label">Nhãn thông báo</label>
+              <input id="ss-notice-title" type="text" value="${escapeHtml(s.noticeTitle)}" class="field-input" style="background:#FFF" />
+            </div>
+            <div>
+              <label class="field-label">Nội dung thông báo</label>
+              <input id="ss-notice-text" type="text" value="${escapeHtml(s.noticeText)}" class="field-input" style="background:#FFF" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" onclick="closeModal()" class="btn btn-outline">Hủy</button>
+          <button id="ss-save-btn" type="submit" class="btn btn-primary">Lưu cài đặt</button>
+        </div>
+      </form>
+    </div>
+  `);
+}
+
+async function handleSaveSiteSettings(e) {
+  e.preventDefault();
+  const nextSettings = {
+    orgParent: document.getElementById('ss-org').value.trim(),
+    logoShort: document.getElementById('ss-logo').value.trim() || 'NVD',
+    siteTitle: document.getElementById('ss-title').value.trim(),
+    siteSubtitle: document.getElementById('ss-sub').value.trim(),
+    themeColor: sanitizeColor(document.getElementById('ss-color').value, '#005C9C'),
+    contactInfo: document.getElementById('ss-contact').value.trim(),
+    footerText: document.getElementById('ss-footer').value.trim(),
+    noticeEnabled: document.getElementById('ss-notice-on').checked,
+    noticeTitle: document.getElementById('ss-notice-title').value.trim(),
+    noticeText: document.getElementById('ss-notice-text').value.trim()
+  };
+  const btn = document.getElementById('ss-save-btn');
+  btn.disabled = true;
+  btn.textContent = 'Đang lưu...';
+  try {
+    await callApi({ action: 'saveSiteSettings', token: state.adminToken, siteSettings: nextSettings });
+    SITE_SETTINGS = nextSettings;
+    saveLocalDataCache();
+    closeModal();
+    render();
+    showToast('Đã cập nhật giao diện & đồng bộ Drive/GitHub');
+  } catch (err) {
+    showToast(err.message || 'Không lưu được cài đặt');
+    btn.disabled = false;
+    btn.textContent = 'Lưu cài đặt';
+  }
+}
+
+// ---------- QUẢN LÝ TAB & DANH MỤC (THÊM, BỚT, SẮP XẾP ĐỘNG) ----------
+let draftTabs = [];
+
+function openStructureManagerModal() {
+  draftTabs = structuredCloneSafe(TABS).sort((a, b) => (a.order || 99) - (b.order || 99));
+  renderStructureModalBody();
+}
+
+function renderStructureModalBody() {
+  openModal(`
+    <div class="anim-in modal-card modal-lg">
+      <div class="modal-head">
+        <div>
+          <h2 class="modal-title">Quản lý Tab &amp; Danh mục (Sơ đồ cổng thông tin)</h2>
+          <p class="modal-sub">Thêm, sửa, ẩn/hiện, sắp xếp Tab và Danh mục. Khi lưu sẽ tự cập nhật sơ đồ vào Google Sheet &amp; .xlsx trên Drive.</p>
+        </div>
+        <button type="button" onclick="closeModal()" class="modal-close">&times;</button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+        <span style="font-size:12px;color:var(--muted)">Hiện có ${draftTabs.length} Tab chính</span>
+        <button type="button" onclick="addDraftTab()" class="btn btn-sm btn-primary">+ Thêm Tab mới</button>
+      </div>
+      <div id="struct-tabs-wrap" style="max-height:420px;overflow-y:auto;padding-right:4px">
+        ${draftTabs.map((t, ti) => `
+          <div class="struct-tab-card">
+            <div class="form-grid-3" style="align-items:end">
+              <div>
+                <label class="field-label">Tên Tab * (Mã: ${escapeHtml(t.id)})</label>
+                <input type="text" value="${escapeHtml(t.label)}" onchange="draftTabs[${ti}].label=this.value.trim()" class="field-input" style="background:#FFF" />
+              </div>
+              <div style="display:flex;gap:6px">
+                <div style="flex:1">
+                  <label class="field-label">Icon</label>
+                  <select onchange="draftTabs[${ti}].iconKey=this.value" class="field-select" style="background:#FFF">
+                    ${ICON_OPTIONS.map(ic => `<option value="${ic.key}" ${t.iconKey === ic.key ? 'selected' : ''}>${ic.label}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label">Màu</label>
+                  <input type="color" value="${escapeHtml(sanitizeColor(t.color, '#005C9C'))}" onchange="draftTabs[${ti}].color=this.value" class="field-input" style="width:46px;height:36px;padding:2px;background:#FFF" />
+                </div>
+              </div>
+              <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end">
+                <label class="check-pill" style="background:#FFF">
+                  <input type="checkbox" ${t.visible !== false ? 'checked' : ''} onchange="draftTabs[${ti}].visible=this.checked" />
+                  <span>Hiện</span>
+                </label>
+                <button type="button" onclick="moveDraftTab(${ti}, -1)" class="btn btn-sm btn-outline" title="Lên">↑</button>
+                <button type="button" onclick="moveDraftTab(${ti}, 1)" class="btn btn-sm btn-outline" title="Xuống">↓</button>
+                <button type="button" onclick="removeDraftTab(${ti})" class="btn btn-sm btn-danger-soft">Xóa Tab</button>
+              </div>
+            </div>
+            <div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--border)">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <span class="field-label" style="margin:0">Danh mục trong "${escapeHtml(t.label)}" (${t.topics.length})</span>
+                <button type="button" onclick="addDraftTopic(${ti})" class="link-add-btn">+ Thêm danh mục</button>
+              </div>
+              ${t.topics.map((tp, pi) => {
+                const usedCount = ITEMS.filter(x => x.topic === tp.id).length;
+                return `
+                  <div class="struct-topic-row">
+                    <input type="text" value="${escapeHtml(tp.title)}" placeholder="Tên danh mục *" onchange="draftTabs[${ti}].topics[${pi}].title=this.value.trim()" class="field-input" />
+                    <input type="text" value="${escapeHtml(tp.desc)}" placeholder="Mô tả ngắn..." onchange="draftTabs[${ti}].topics[${pi}].desc=this.value.trim()" class="field-input" />
+                    <div style="display:flex;gap:4px;align-items:center">
+                      <span class="count-pill" title="Số bài hiện có">${usedCount} bài</span>
+                      <button type="button" onclick="moveDraftTopic(${ti}, ${pi}, -1)" class="btn btn-sm btn-outline">↑</button>
+                      <button type="button" onclick="moveDraftTopic(${ti}, ${pi}, 1)" class="btn btn-sm btn-outline">↓</button>
+                      <button type="button" onclick="removeDraftTopic(${ti}, ${pi})" class="btn btn-sm btn-danger-soft">&times;</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+      <div class="modal-foot">
+        <button type="button" onclick="closeModal()" class="btn btn-outline">Hủy</button>
+        <button id="struct-save-btn" type="button" onclick="saveDraftStructure()" class="btn btn-primary">Lưu sơ đồ Tab &amp; Danh mục</button>
+      </div>
+    </div>
+  `, true);
+}
+
+function addDraftTab() {
+  const name = prompt('Nhập tên Tab mới (VD: Thanh tra / Dược liệu):');
+  if (!name || !name.trim()) return;
+  const id = slugifyId(name) || `tab_${Date.now()}`;
+  draftTabs.push({
+    id: draftTabs.some(t => t.id === id) ? `${id}_${Date.now().toString().slice(-3)}` : id,
+    label: name.trim(),
+    color: '#005C9C',
+    iconKey: 'book',
+    order: draftTabs.length + 1,
+    visible: true,
+    topics: [{ id: `dm_${Date.now()}`, title: 'Nội dung chung', desc: '' }]
+  });
+  renderStructureModalBody();
+}
+
+function moveDraftTab(idx, delta) {
+  const next = idx + delta;
+  if (next < 0 || next >= draftTabs.length) return;
+  [draftTabs[idx], draftTabs[next]] = [draftTabs[next], draftTabs[idx]];
+  renderStructureModalBody();
+}
+
+function removeDraftTab(idx) {
+  const tab = draftTabs[idx];
+  const topicIds = new Set((tab.topics || []).map(tp => tp.id));
+  const used = ITEMS.filter(x => topicIds.has(x.topic)).length;
+  if (used > 0) {
+    showToast(`Tab "${tab.label}" đang có ${used} bài đăng. Hãy xóa/chuyển bài trước hoặc bỏ chọn "Hiện" để ẩn.`);
+    return;
+  }
+  if (!confirm(`Xóa Tab "${tab.label}"?`)) return;
+  draftTabs.splice(idx, 1);
+  renderStructureModalBody();
+}
+
+function addDraftTopic(tabIdx) {
+  const title = prompt('Nhập tên Danh mục mới:');
+  if (!title || !title.trim()) return;
+  const baseId = slugifyId(title) || `tp_${Date.now()}`;
+  const existingIds = new Set(draftTabs.flatMap(t => t.topics.map(tp => tp.id)));
+  const id = existingIds.has(baseId) ? `${baseId}_${Date.now().toString().slice(-3)}` : baseId;
+  draftTabs[tabIdx].topics.push({ id, title: title.trim(), desc: '' });
+  renderStructureModalBody();
+}
+
+function moveDraftTopic(tabIdx, topicIdx, delta) {
+  const arr = draftTabs[tabIdx].topics;
+  const next = topicIdx + delta;
+  if (next < 0 || next >= arr.length) return;
+  [arr[topicIdx], arr[next]] = [arr[next], arr[topicIdx]];
+  renderStructureModalBody();
+}
+
+function removeDraftTopic(tabIdx, topicIdx) {
+  const tp = draftTabs[tabIdx].topics[topicIdx];
+  const used = ITEMS.filter(x => x.topic === tp.id).length;
+  if (used > 0) {
+    showToast(`Danh mục "${tp.title}" đang có ${used} bài viết. Hãy chuyển bài sang danh mục khác trước khi xóa.`);
+    return;
+  }
+  draftTabs[tabIdx].topics.splice(topicIdx, 1);
+  renderStructureModalBody();
+}
+
+async function saveDraftStructure() {
+  draftTabs.forEach((t, i) => { t.order = i + 1; });
+  const btn = document.getElementById('struct-save-btn');
+  btn.disabled = true;
+  btn.textContent = 'Đang lưu & cập nhật sơ đồ...';
+  try {
+    await callApi({ action: 'saveStructure', token: state.adminToken, tabs: draftTabs });
+    TABS = normalizeTabs(draftTabs);
+    saveLocalDataCache();
+    closeModal();
+    render();
+    showToast('Đã lưu Tab/Danh mục & đồng bộ Sơ đồ Drive');
+  } catch (err) {
+    showToast(err.message || 'Không lưu được cấu trúc Tab');
+    btn.disabled = false;
+    btn.textContent = 'Lưu sơ đồ Tab & Danh mục';
+  }
+}
+
+// ---------- ĐĂNG BÀI + GEMINI TRÍCH XUẤT CHUẨN NĐ 30/2020/NĐ-CP ----------
+function openPostModal(editId = '') {
+  const existing = editId ? ITEMS.find(x => x.id === editId) : null;
+  const visibleTabs = getVisibleTabs();
+  const initTabId = existing
+    ? (visibleTabs.find(t => (t.topics || []).some(tp => tp.id === existing.topic))?.id || state.activeTab)
+    : state.activeTab;
+  const initTopicId = existing ? existing.topic : state.activeTopic;
+  const initLinks = existing && existing.links.length ? existing.links : [{ label: '', url: '' }];
+  const initTargets = existing ? (existing.targetCodes || []) : [];
+  state.lastAiReportReq = null;
+
+  openModal(`
+    <div class="anim-in modal-card modal-lg">
+      <div class="modal-head">
+        <div>
+          <h2 class="modal-title">${existing ? 'Cập nhật bài đăng' : 'Đăng văn bản / thông tin mới'}</h2>
+          <p class="modal-sub">Gửi Link hoặc Văn bản gốc hoặc PDF công văn để Gemini trích xuất chuẩn thể thức &amp; viện dẫn NĐ 30/2020/NĐ-CP.</p>
         </div>
         <button type="button" onclick="closeModal()" class="modal-close">&times;</button>
       </div>
 
       <div class="ai-box">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px">
-          <span class="field-label" style="margin:0;color:#5B21B6">✨ Trợ lý Gemini điền tự động từ văn bản thô</span>
-          <button type="button" id="ai-extract-btn" onclick="handleAiExtractPost()" class="btn btn-sm btn-violet">Phân tích &amp; điền form</button>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+          <span class="field-label" style="margin:0;color:#5B21B6">✨ Gemini AI · Trích xuất văn bản theo Nghị định 30/2020/NĐ-CP</span>
+          <button type="button" id="ai-extract-btn" onclick="handleAiExtractPost()" class="btn btn-sm btn-violet">Phân tích &amp; điền tự động</button>
         </div>
-        <textarea id="ai-raw-text" rows="2" placeholder="Dán trích yếu / nội dung công văn, thông báo thu hồi, thông tư... rồi bấm 'Phân tích & điền form'" class="field-textarea" style="background:#FFF"></textarea>
+        <div class="form-grid-2" style="margin-bottom:8px">
+          <div>
+            <input id="ai-source-url" type="url" placeholder="Dán Link văn bản (Google Drive / Docs / PDF / Website)..." class="field-input" style="background:#FFF" />
+          </div>
+          <div>
+            <input id="ai-source-file" type="file" accept=".pdf,.png,.jpg,.jpeg,.txt" class="field-input" style="background:#FFF;padding:5px 8px" title="Hoặc tải PDF/Ảnh để Gemini đọc" />
+          </div>
+        </div>
+        <textarea id="ai-raw-text" rows="2" placeholder="Hoặc dán toàn văn / trích yếu văn bản gốc vào đây..." class="field-textarea" style="background:#FFF"></textarea>
+        <div id="ai-report-hint" class="hidden" style="margin-top:8px;padding:8px 10px;border-radius:8px;background:#ECFDF5;border:1px solid #A7F3D0;color:#065F46;font-size:12px"></div>
       </div>
 
-      <form onsubmit="handleSavePost(event, '${editId}')" class="form-stack">
+      <form onsubmit="handleSavePost(event, '${escapeHtml(editId)}')" class="form-stack">
         <div class="form-grid-2">
           <div>
-            <label class="field-label">Danh mục chính</label>
+            <label class="field-label">Tab chính</label>
             <select id="pf-tab" onchange="updatePostTopicOptions()" class="field-select">
-              ${TABS.map(t => `<option value="${t.id}" ${t.id === initTabId ? 'selected' : ''}>${escapeHtml(t.label)}</option>`).join('')}
+              ${visibleTabs.map(t => `<option value="${escapeHtml(t.id)}" ${t.id === initTabId ? 'selected' : ''}>${escapeHtml(t.label)}</option>`).join('')}
             </select>
           </div>
           <div>
-            <label class="field-label">Đề mục *</label>
+            <label class="field-label">Danh mục *</label>
             <select id="pf-topic" required class="field-select"></select>
           </div>
         </div>
 
         <div>
-          <label class="field-label">Tiêu đề *</label>
-          <input id="pf-title" type="text" required value="${escapeHtml(existing?.title || '')}" placeholder="Tên văn bản, thông báo hoặc hướng dẫn..." class="field-input" />
+          <label class="field-label">Trích yếu / Tiêu đề văn bản *</label>
+          <input id="pf-title" type="text" required value="${escapeHtml(existing?.title || '')}" placeholder="Về việc..." class="field-input" />
         </div>
 
         <div class="form-grid-3">
           <div>
-            <label class="field-label">Mã / Số hiệu</label>
-            <input id="pf-code" type="text" value="${escapeHtml(existing?.code || '')}" placeholder="VD: TT 18/2026" class="field-input" />
+            <label class="field-label">Loại văn bản (NĐ 30)</label>
+            <input id="pf-doc-type" type="text" value="${escapeHtml(existing?.docType || '')}" placeholder="VD: Thông tư / Công văn / QĐ" class="field-input" />
           </div>
           <div>
-            <label class="field-label">Ngày / Hiệu lực</label>
-            <input id="pf-date" type="text" value="${escapeHtml(existing?.date || '')}" placeholder="VD: 15/01/2027" class="field-input" />
+            <label class="field-label">Số, ký hiệu (NĐ 30)</label>
+            <input id="pf-code" type="text" value="${escapeHtml(existing?.code || '')}" placeholder="VD: 123/SYT-NVD" class="field-input" />
           </div>
           <div>
-            <label class="field-label">Nhãn ngắn</label>
-            <input id="pf-tag" type="text" value="${escapeHtml(existing?.tag || '')}" placeholder="VD: Mới nhất" class="field-input" />
+            <label class="field-label">Cơ quan ban hành</label>
+            <input id="pf-issuer" type="text" value="${escapeHtml(existing?.issuer || '')}" placeholder="VD: Sở Y tế Thái Nguyên" class="field-input" />
+          </div>
+        </div>
+
+        <div class="form-grid-3">
+          <div>
+            <label class="field-label">Ngày ban hành</label>
+            <input id="pf-issued-date" type="text" value="${escapeHtml(existing?.issuedDate || '')}" placeholder="dd/mm/yyyy" class="field-input" />
+          </div>
+          <div>
+            <label class="field-label">Hiệu lực / Mốc hạn</label>
+            <input id="pf-date" type="text" value="${escapeHtml(existing?.date || '')}" placeholder="VD: Từ 15/01/2027" class="field-input" />
+          </div>
+          <div>
+            <label class="field-label">Nhãn ngắn &amp; Slug URL</label>
+            <div style="display:flex;gap:6px">
+              <input id="pf-tag" type="text" value="${escapeHtml(existing?.tag || '')}" placeholder="Nhãn" class="field-input" style="width:45%" />
+              <input id="pf-slug" type="text" value="${escapeHtml(existing?.slug || '')}" placeholder="slug-ngan" class="field-input" style="width:55%" />
+            </div>
           </div>
         </div>
 
         <div>
-          <label class="field-label">Đối tượng áp dụng (hiển thị chữ)</label>
+          <label class="field-label">Viện dẫn văn bản / Căn cứ pháp lý (theo NĐ 30)</label>
+          <textarea id="pf-citations" rows="2" placeholder="Căn cứ Luật Dược...; Nghị định...; Thông tư..." class="field-textarea">${escapeHtml(existing?.legalCitations || '')}</textarea>
+        </div>
+
+        <div>
+          <label class="field-label">Đối tượng áp dụng / Nơi nhận</label>
           <input id="pf-target" type="text" value="${escapeHtml(existing?.target || '')}" placeholder="VD: Nhà thuốc, CSKBCB, Cơ sở mỹ phẩm" class="field-input" />
         </div>
 
@@ -1252,12 +1675,12 @@ function openPostModal(editId = '') {
 
         <div>
           <label class="field-label">Tóm tắt ngắn</label>
-          <textarea id="pf-summary" rows="2" placeholder="1–2 câu tóm lược hiển thị ngoài danh sách..." class="field-textarea">${escapeHtml(existing?.summary || '')}</textarea>
+          <textarea id="pf-summary" rows="2" class="field-textarea">${escapeHtml(existing?.summary || '')}</textarea>
         </div>
 
         <div>
-          <label class="field-label">Nội dung chi tiết</label>
-          <textarea id="pf-detail" rows="3" placeholder="Điểm lưu ý chính..." class="field-textarea">${escapeHtml(existing?.detail || '')}</textarea>
+          <label class="field-label">Nội dung trọng tâm / Yêu cầu thực hiện</label>
+          <textarea id="pf-detail" rows="3" class="field-textarea">${escapeHtml(existing?.detail || '')}</textarea>
         </div>
 
         <div class="links-editor-box">
@@ -1268,7 +1691,7 @@ function openPostModal(editId = '') {
                 📎 Tải file lên Drive
                 <input type="file" id="pf-upload-doc" class="hidden" onchange="handleUploadPublicDoc(this)" />
               </label>
-              <button type="button" onclick="addLinkRow()" class="link-add-btn">+ Thêm dòng link</button>
+              <button type="button" onclick="addLinkRow()" class="link-add-btn">+ Thêm link</button>
             </div>
           </div>
           <div id="pf-links-wrap"></div>
@@ -1280,7 +1703,7 @@ function openPostModal(editId = '') {
         </div>
       </form>
     </div>
-  `);
+  `, true);
 
   updatePostTopicOptions(initTopicId);
   initLinks.forEach(l => addLinkRow(l.label, l.url));
@@ -1288,9 +1711,9 @@ function openPostModal(editId = '') {
 
 function updatePostTopicOptions(selectedTopicId = '') {
   const tabId = document.getElementById('pf-tab').value;
-  const tabObj = TABS.find(t => t.id === tabId) || TABS[0];
-  document.getElementById('pf-topic').innerHTML = tabObj.topics.map(tp =>
-    `<option value="${tp.id}" ${tp.id === selectedTopicId ? 'selected' : ''}>${escapeHtml(tp.title)}</option>`
+  const tabObj = getVisibleTabs().find(t => t.id === tabId) || getVisibleTabs()[0];
+  document.getElementById('pf-topic').innerHTML = (tabObj?.topics || []).map(tp =>
+    `<option value="${escapeHtml(tp.id)}" ${tp.id === selectedTopicId ? 'selected' : ''}>${escapeHtml(tp.title)}</option>`
   ).join('');
 }
 
@@ -1299,53 +1722,109 @@ function addLinkRow(label = '', url = '') {
   const div = document.createElement('div');
   div.className = 'link-row';
   div.innerHTML = `
-    <input type="text" data-lf="label" value="${escapeHtml(label)}" placeholder="Tên nút (VD: PDF Drive)" class="field-input" style="background:#FFF" />
-    <input type="url" data-lf="url" value="${escapeHtml(url)}" placeholder="https://drive.google.com/... hoặc https://..." class="field-input" style="background:#FFF" />
+    <input type="text" data-lf="label" value="${escapeHtml(label)}" placeholder="Tên nút (VD: PDF Công văn)" class="field-input" style="background:#FFF" />
+    <input type="url" data-lf="url" value="${escapeHtml(url)}" placeholder="https://..." class="field-input" style="background:#FFF" />
     <button type="button" onclick="this.parentElement.remove()" class="link-del-btn" title="Xóa dòng">&times;</button>
   `;
   wrap.appendChild(div);
 }
 
 async function handleAiExtractPost() {
+  const sourceUrl = document.getElementById('ai-source-url').value.trim();
   const rawText = document.getElementById('ai-raw-text').value.trim();
-  if (!rawText) {
-    showToast('Hãy dán nội dung văn bản vào ô phía trên trước');
+  const fileInput = document.getElementById('ai-source-file');
+  const file = fileInput?.files?.[0] || null;
+
+  if (!sourceUrl && !rawText && !file) {
+    showToast('Hãy dán Link, dán Văn bản gốc hoặc chọn file PDF/Ảnh trước');
     return;
   }
+
   const btn = document.getElementById('ai-extract-btn');
   btn.disabled = true;
-  btn.textContent = 'Đang trích xuất...';
+  btn.textContent = 'Đang đọc & trích xuất...';
 
   try {
+    let fileBase64 = '';
+    let fileMime = '';
+    let fileName = '';
+    if (file) {
+      if (file.size > SITE_CONFIG.MAX_UPLOAD_MB * 1024 * 1024) {
+        throw new Error(`Tệp vượt quá ${SITE_CONFIG.MAX_UPLOAD_MB} MB`);
+      }
+      fileBase64 = await readFileAsBase64(file);
+      fileMime = file.type || 'application/pdf';
+      fileName = file.name;
+    }
+
+    const availableTopics = getVisibleTabs().flatMap(t =>
+      (t.topics || []).map(tp => ({ tabId: t.id, topicId: tp.id, tabLabel: t.label, topicTitle: tp.title }))
+    );
+
     const data = await callApi({
       action: 'aiExtractPost',
       token: state.adminToken,
+      sourceUrl,
       rawText,
-      availableTopics: TABS.flatMap(t => t.topics.map(tp => ({ tabId: t.id, topicId: tp.id, title: tp.title })))
+      fileBase64,
+      fileMime,
+      fileName,
+      availableTopics
     });
+
     const ex = data.extracted || {};
-    if (ex.tabId && TABS.some(t => t.id === ex.tabId)) {
+    if (ex.tabId && getVisibleTabs().some(t => t.id === ex.tabId)) {
       document.getElementById('pf-tab').value = ex.tabId;
       updatePostTopicOptions(ex.topicId || '');
     }
     if (ex.title) document.getElementById('pf-title').value = ex.title;
+    if (ex.docType) document.getElementById('pf-doc-type').value = ex.docType;
     if (ex.code) document.getElementById('pf-code').value = ex.code;
-    if (ex.date) document.getElementById('pf-date').value = ex.date;
+    if (ex.issuer) document.getElementById('pf-issuer').value = ex.issuer;
+    if (ex.issuedDate) document.getElementById('pf-issued-date').value = ex.issuedDate;
+    if (ex.effectiveDate || ex.date) document.getElementById('pf-date').value = ex.effectiveDate || ex.date;
     if (ex.tag) document.getElementById('pf-tag').value = ex.tag;
+    if (ex.legalCitations) document.getElementById('pf-citations').value = ex.legalCitations;
     if (ex.target) document.getElementById('pf-target').value = ex.target;
     if (ex.summary) document.getElementById('pf-summary').value = ex.summary;
     if (ex.detail) document.getElementById('pf-detail').value = ex.detail;
+    if (ex.slug || ex.title) document.getElementById('pf-slug').value = slugifySlug(ex.slug || ex.code || ex.title);
     if (Array.isArray(ex.targetCodes)) {
       document.querySelectorAll('input[name="pf-tc"]').forEach(cb => {
         cb.checked = ex.targetCodes.includes(cb.value);
       });
     }
-    showToast('AI đã điền sẵn thông tin, vui lòng rà soát lại trước khi lưu');
+    if (sourceUrl) {
+      const firstUrlInput = document.querySelector('#pf-links-wrap [data-lf="url"]');
+      if (firstUrlInput && !firstUrlInput.value) {
+        firstUrlInput.value = sourceUrl;
+        const firstLbl = document.querySelector('#pf-links-wrap [data-lf="label"]');
+        if (firstLbl && !firstLbl.value) firstLbl.value = ex.code ? `Văn bản ${ex.code}` : 'Văn bản gốc';
+      }
+    }
+
+    const hintBox = document.getElementById('ai-report-hint');
+    if (ex.reportRequirement && ex.reportRequirement.hasRequirement) {
+      state.lastAiReportReq = ex.reportRequirement;
+      hintBox.classList.remove('hidden');
+      hintBox.innerHTML = `
+        <strong>Phát hiện yêu cầu báo cáo trong văn bản:</strong>
+        Tần suất: ${escapeHtml(ex.reportRequirement.frequency || 'Theo đợt')} ·
+        Hạn nộp: ${escapeHtml(ex.reportRequirement.deadline || 'Chưa rõ')}
+        <div style="margin-top:4px">${escapeHtml(ex.reportRequirement.instructions || '')}</div>
+        <div style="margin-top:4px;font-style:italic">Sau khi bấm Lưu bài đăng, bạn có thể nhấn "+ Đợt báo cáo" để ghép nhanh thông tin này.</div>
+      `;
+    } else {
+      state.lastAiReportReq = null;
+      hintBox.classList.add('hidden');
+    }
+
+    showToast('AI đã trích xuất chuẩn NĐ 30, vui lòng rà soát trước khi lưu');
   } catch (err) {
-    showToast(err.message || 'Không trích xuất được (kiểm tra GEMINI_API_KEY trong Code.gs)');
+    showToast(err.message || 'Không trích xuất được văn bản');
   } finally {
     btn.disabled = false;
-    btn.textContent = 'Phân tích & điền form';
+    btn.textContent = 'Phân tích & điền tự động';
   }
 }
 
@@ -1357,7 +1836,6 @@ async function handleUploadPublicDoc(input) {
     input.value = '';
     return;
   }
-
   showToast('Đang tải tài liệu lên Google Drive...');
   try {
     const base64Data = await readFileAsBase64(file);
@@ -1386,23 +1864,31 @@ async function handleSavePost(e, editId) {
     if (!rawUrl) continue;
     const cleanUrl = sanitizeUrl(rawUrl);
     if (!cleanUrl) {
-      showToast('Link tài liệu phải bắt đầu bằng https:// hoặc http://');
+      showToast('Link tài liệu phải hợp lệ (https://, http:// hoặc ./docs/...)');
       return;
     }
     links.push({ label: label || 'Mở tài liệu', url: cleanUrl });
   }
 
+  const titleVal = document.getElementById('pf-title').value.trim();
+  const rawSlug = document.getElementById('pf-slug').value.trim();
   const targetCodes = Array.from(document.querySelectorAll('input[name="pf-tc"]:checked')).map(cb => cb.value);
+
   const item = {
     id: editId || `p_${Date.now()}`,
+    slug: slugifySlug(rawSlug || titleVal),
     topic: document.getElementById('pf-topic').value,
+    docType: document.getElementById('pf-doc-type').value.trim(),
     code: document.getElementById('pf-code').value.trim(),
+    issuer: document.getElementById('pf-issuer').value.trim(),
+    issuedDate: document.getElementById('pf-issued-date').value.trim(),
     date: document.getElementById('pf-date').value.trim(),
     tag: document.getElementById('pf-tag').value.trim(),
-    title: document.getElementById('pf-title').value.trim(),
-    summary: document.getElementById('pf-summary').value.trim(),
+    title: titleVal,
+    legalCitations: document.getElementById('pf-citations').value.trim(),
     target: document.getElementById('pf-target').value.trim(),
     targetCodes,
+    summary: document.getElementById('pf-summary').value.trim(),
     detail: document.getElementById('pf-detail').value.trim(),
     links
   };
@@ -1410,7 +1896,6 @@ async function handleSavePost(e, editId) {
   const btn = document.getElementById('pf-save-btn');
   btn.disabled = true;
   btn.textContent = 'Đang lưu...';
-
   try {
     const data = await callApi({ action: 'upsert', token: state.adminToken, item });
     const idx = ITEMS.findIndex(x => x.id === item.id);
@@ -1421,7 +1906,6 @@ async function handleSavePost(e, editId) {
     state.activeTab = document.getElementById('pf-tab').value;
     state.activeTopic = item.topic;
     state.expandedItems[item.id] = true;
-    syncHash(item.id);
     closeModal();
     render();
     showToast(data.githubSynced ? 'Đã lưu & đồng bộ data.json lên GitHub' : 'Đã lưu lên Google Sheets');
@@ -1445,29 +1929,50 @@ async function deletePost(itemId) {
   }
 }
 
-// ---------- QUẢN LÝ KỲ BÁO CÁO ----------
+// ---------- QUẢN LÝ ĐỢT BÁO CÁO & QUÉT TỰ ĐỘNG TỪ HỆ THỐNG ĐÃ TRIỂN KHAI ----------
 function openPeriodModal(editId = '') {
   const existing = editId ? REPORT_PERIODS.find(p => p.id === editId) : null;
   const initTypes = existing ? existing.targetTypes : ['nha_thuoc'];
+  const postOptions = `<option value="">-- Không liên kết bài viết --</option>` +
+    ITEMS.map(it => `<option value="${escapeHtml(it.id)}" ${existing?.linkedPostId === it.id ? 'selected' : ''}>${escapeHtml(it.code ? `[${it.code}] ` : '')}${escapeHtml(it.title.slice(0, 75))}</option>`).join('');
 
   openModal(`
-    <div class="anim-in modal-card">
+    <div class="anim-in modal-card modal-lg">
       <div class="modal-head">
         <div>
-          <h2 class="modal-title">${existing ? 'Sửa kỳ báo cáo' : 'Tạo kỳ báo cáo mới'}</h2>
-          <p class="modal-sub">Kỳ báo cáo sẽ hiển thị ngay tại tab Báo cáo kèm đếm ngược hạn nộp.</p>
+          <h2 class="modal-title">${existing ? 'Cập nhật đợt báo cáo & văn bản đôn đốc' : 'Thêm / Ghép đợt báo cáo lên Website'}</h2>
+          <p class="modal-sub">Tự động quét các đợt đã tạo trên hệ thống báo cáo của bạn (Google Drive) hoặc nhập thủ công.</p>
         </div>
         <button type="button" onclick="closeModal()" class="modal-close">&times;</button>
       </div>
-      <form onsubmit="handleSavePeriod(event, '${editId}')" class="form-stack">
-        <div>
-          <label class="field-label">Tên kỳ báo cáo *</label>
-          <input id="pr-title" type="text" required value="${escapeHtml(existing?.title || '')}" placeholder="VD: Báo cáo KSĐB Quý I/2027" class="field-input" />
+
+      <div class="ai-box" style="background:var(--amber-soft);border-color:#FCD34D">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+          <span class="field-label" style="margin:0;color:#92400E">Kết nối tự động với Hệ thống Báo cáo đã triển khai (cùng tài khoản Google Drive)</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" id="discover-btn" onclick="handleDiscoverReportCycles()" class="btn btn-sm btn-amber">🔍 Quét các đợt từ Drive</button>
+            <button type="button" onclick="handleRefreshAllStats()" class="btn btn-sm btn-outline">🔄 Cập nhật tiến độ</button>
+          </div>
         </div>
+        <div id="discover-list" style="margin-top:8px"></div>
+      </div>
+
+      <form onsubmit="handleSavePeriod(event, '${escapeHtml(editId)}')" class="form-stack">
+        <div class="form-grid-2">
+          <div>
+            <label class="field-label">Tên đợt báo cáo *</label>
+            <input id="pr-title" type="text" required value="${escapeHtml(existing?.title || '')}" placeholder="VD: Báo cáo Mỹ phẩm năm 2026" class="field-input" />
+          </div>
+          <div>
+            <label class="field-label">Đường dẫn ngắn (Slug: /baocao/...) *</label>
+            <input id="pr-slug" type="text" required value="${escapeHtml(existing?.slug || '')}" placeholder="VD: myphamnam2026" class="field-input" />
+          </div>
+        </div>
+
         <div class="form-grid-3">
           <div>
             <label class="field-label">Tần suất</label>
-            <input id="pr-freq" type="text" value="${escapeHtml(existing?.frequency || 'Quý')}" placeholder="Tháng / Quý / Năm / Đột xuất" class="field-input" />
+            <input id="pr-freq" type="text" value="${escapeHtml(existing?.frequency || 'Hằng năm')}" placeholder="Tháng / Quý / Năm / Đột xuất" class="field-input" />
           </div>
           <div>
             <label class="field-label">Hạn nộp (YYYY-MM-DD)</label>
@@ -1481,8 +1986,9 @@ function openPeriodModal(editId = '') {
             </select>
           </div>
         </div>
+
         <div>
-          <label class="field-label">Đối tượng phải nộp</label>
+          <label class="field-label">Đối tượng thực hiện</label>
           <div class="checkbox-grid">
             ${ROLE_OPTIONS.filter(r => r.id !== 'all' && r.id !== 'qlnn').map(r => `
               <label class="check-pill">
@@ -1492,36 +1998,152 @@ function openPeriodModal(editId = '') {
             `).join('')}
           </div>
         </div>
-        <div>
-          <label class="field-label">Link tải biểu mẫu chuẩn (Google Drive / Website)</label>
-          <input id="pr-tpl" type="url" value="${escapeHtml(existing?.templateUrl || '')}" placeholder="https://..." class="field-input" />
+
+        <div class="links-editor-box">
+          <div class="field-label" style="margin-bottom:8px">Văn bản đôn đốc thực hiện đợt báo cáo</div>
+          <div class="form-grid-3">
+            <div>
+              <label class="field-label">Số hiệu công văn đôn đốc</label>
+              <input id="pr-disp-code" type="text" value="${escapeHtml(existing?.dispatchCode || '')}" placeholder="VD: 120/SYT-NVD" class="field-input" style="background:#FFF" />
+            </div>
+            <div>
+              <label class="field-label">Trích yếu công văn đôn đốc</label>
+              <input id="pr-disp-title" type="text" value="${escapeHtml(existing?.dispatchTitle || '')}" placeholder="V/v đôn đốc báo cáo..." class="field-input" style="background:#FFF" />
+            </div>
+            <div>
+              <label class="field-label">Liên kết bài văn bản đã đăng</label>
+              <select id="pr-linked-post" class="field-select" style="background:#FFF">${postOptions}</select>
+            </div>
+          </div>
+          <div style="margin-top:8px">
+            <label class="field-label">Link xem/tải Công văn đôn đốc (Drive / PDF)</label>
+            <input id="pr-disp-url" type="url" value="${escapeHtml(existing?.dispatchUrl || '')}" placeholder="https://drive.google.com/..." class="field-input" style="background:#FFF" />
+          </div>
         </div>
-        <div>
-          <label class="field-label">Hướng dẫn ngắn</label>
-          <textarea id="pr-desc" rows="2" class="field-textarea">${escapeHtml(existing?.description || '')}</textarea>
+
+        <div class="form-grid-2">
+          <div>
+            <label class="field-label">ID Sheet "Theo dõi tiến độ" (Hệ thống BC)</label>
+            <input id="pr-sheet-id" type="text" value="${escapeHtml(existing?.reportSheetId || '')}" placeholder="Tự điền khi quét Drive..." class="field-input" />
+          </div>
+          <div>
+            <label class="field-label">Link đăng ký đợt (?isReporter=true&amp;sheetId=...)</label>
+            <input id="pr-reporter-url" type="url" value="${escapeHtml(existing?.reporterUrl || '')}" placeholder="https://script.google.com/macros/s/.../exec?isReporter=true&sheetId=..." class="field-input" />
+          </div>
         </div>
+
+        <div>
+          <label class="field-label">Hướng dẫn thực hiện (hiển thị trên thẻ)</label>
+          <textarea id="pr-inst" rows="3" class="field-textarea">${escapeHtml(existing?.instructions || '')}</textarea>
+        </div>
+
         <div class="modal-foot">
-          ${existing ? `<button type="button" onclick="deletePeriod('${existing.id}')" class="btn btn-danger-soft" style="margin-right:auto">Xóa kỳ này</button>` : ''}
+          ${existing ? `<button type="button" onclick="deletePeriod('${escapeHtml(existing.id)}')" class="btn btn-danger-soft" style="margin-right:auto">Xóa đợt này</button>` : ''}
           <button type="button" onclick="closeModal()" class="btn btn-outline">Hủy</button>
-          <button id="pr-save-btn" type="submit" class="btn btn-amber">${existing ? 'Lưu cập nhật' : 'Tạo kỳ báo cáo'}</button>
+          <button id="pr-save-btn" type="submit" class="btn btn-amber">${existing ? 'Lưu cập nhật' : 'Lưu đợt báo cáo'}</button>
         </div>
       </form>
     </div>
-  `);
+  `, true);
+}
+
+let discoveredCyclesCache = [];
+
+async function handleDiscoverReportCycles() {
+  const listEl = document.getElementById('discover-list');
+  const btn = document.getElementById('discover-btn');
+  btn.disabled = true;
+  btn.textContent = 'Đang quét Drive...';
+  listEl.innerHTML = `<div style="font-size:12px;color:var(--muted)">Đang đọc các thư mục đợt báo cáo trong REPORT_PARENT_FOLDER_ID...</div>`;
+
+  try {
+    const data = await callApi({ action: 'discoverReportCycles', token: state.adminToken });
+    discoveredCyclesCache = data.cycles || [];
+    if (!discoveredCyclesCache.length) {
+      listEl.innerHTML = `<div style="font-size:12px;color:var(--muted)">Chưa tìm thấy bảng "Theo dõi tiến độ" nào trong thư mục gốc.</div>`;
+      return;
+    }
+    listEl.innerHTML = `
+      <div class="table-wrap" style="max-height:180px;overflow-y:auto;background:#FFF">
+        <table class="data-table">
+          <thead><tr><th>Tên đợt báo cáo (từ Drive)</th><th>Trạng thái</th><th>Tiến độ</th><th></th></tr></thead>
+          <tbody>
+            ${discoveredCyclesCache.map((c, idx) => `
+              <tr>
+                <td><strong>${escapeHtml(c.reportName)}</strong><br><small style="color:var(--muted)">${escapeHtml(c.folderName)}</small></td>
+                <td><span class="badge ${c.isLocked ? 'badge-due-urgent' : 'badge-due-ok'}">${c.isLocked ? 'ĐÃ KHÓA' : 'Đang mở'}</span></td>
+                <td class="tabular">${c.registered} ĐK / ${c.completed} xong</td>
+                <td><button type="button" onclick="pickDiscoveredCycle(${idx})" class="btn btn-sm btn-primary">Chọn ghép</button></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  } catch (err) {
+    listEl.innerHTML = `<div style="font-size:12px;color:var(--danger)">${escapeHtml(err.message || 'Không quét được thư mục báo cáo')}</div>`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🔍 Quét các đợt từ Drive';
+  }
+}
+
+function pickDiscoveredCycle(idx) {
+  const c = discoveredCyclesCache[idx];
+  if (!c) return;
+  document.getElementById('pr-title').value = c.reportName || '';
+  if (!document.getElementById('pr-slug').value.trim()) {
+    document.getElementById('pr-slug').value = slugifySlug(c.reportName).replace(/-/g, '').slice(0, 24);
+  }
+  document.getElementById('pr-status').value = c.isLocked ? 'closed' : 'open';
+  document.getElementById('pr-sheet-id').value = c.sheetId || '';
+  document.getElementById('pr-reporter-url').value = c.reporterUrl || '';
+  if (c.requestDocUrl && !document.getElementById('pr-disp-url').value.trim()) {
+    document.getElementById('pr-disp-url').value = c.requestDocUrl;
+  }
+  if (c.instructions && !document.getElementById('pr-inst').value.trim()) {
+    document.getElementById('pr-inst').value = c.instructions;
+  }
+  showToast('Đã điền thông tin từ đợt báo cáo trên Drive');
+}
+
+async function handleRefreshAllStats() {
+  try {
+    const data = await callApi({ action: 'refreshReportStats', token: state.adminToken });
+    if (Array.isArray(data.reportPeriods)) {
+      REPORT_PERIODS = normalizePeriods(data.reportPeriods);
+      saveLocalDataCache();
+      render();
+    }
+    showToast('Đã cập nhật số liệu tiến độ mới nhất từ Drive');
+  } catch (err) {
+    showToast(err.message || 'Không cập nhật được tiến độ');
+  }
 }
 
 async function handleSavePeriod(e, editId) {
   e.preventDefault();
   const targetTypes = Array.from(document.querySelectorAll('input[name="pr-tt"]:checked')).map(cb => cb.value);
+  const title = document.getElementById('pr-title').value.trim();
+  const slug = slugifySlug(document.getElementById('pr-slug').value.trim() || title).replace(/-/g, '');
+  const existing = editId ? REPORT_PERIODS.find(p => p.id === editId) : null;
+
   const period = {
     id: editId || `bc_${Date.now()}`,
-    title: document.getElementById('pr-title').value.trim(),
+    slug: slug || `dot${Date.now()}`,
+    title,
     frequency: document.getElementById('pr-freq').value.trim() || 'Định kỳ',
     deadline: document.getElementById('pr-deadline').value,
     status: document.getElementById('pr-status').value,
     targetTypes,
-    templateUrl: sanitizeUrl(document.getElementById('pr-tpl').value),
-    description: document.getElementById('pr-desc').value.trim()
+    dispatchCode: document.getElementById('pr-disp-code').value.trim(),
+    dispatchTitle: document.getElementById('pr-disp-title').value.trim(),
+    dispatchUrl: sanitizeUrl(document.getElementById('pr-disp-url').value),
+    linkedPostId: document.getElementById('pr-linked-post').value,
+    reportSheetId: document.getElementById('pr-sheet-id').value.trim(),
+    reporterUrl: sanitizeUrl(document.getElementById('pr-reporter-url').value),
+    instructions: document.getElementById('pr-inst').value.trim(),
+    stats: existing?.stats || { registered: 0, completed: 0 }
   };
 
   const btn = document.getElementById('pr-save-btn');
@@ -1536,143 +2158,64 @@ async function handleSavePeriod(e, editId) {
     state.activeTab = 'baocao';
     closeModal();
     render();
-    showToast('Đã lưu kỳ báo cáo');
+    showToast(`Đã lưu đợt báo cáo · Link ngắn: /baocao/${period.slug}`);
   } catch (err) {
-    showToast(err.message || 'Không thể lưu kỳ báo cáo');
+    showToast(err.message || 'Không lưu được đợt báo cáo');
     btn.disabled = false;
-    btn.textContent = editId ? 'Lưu cập nhật' : 'Tạo kỳ báo cáo';
+    btn.textContent = editId ? 'Lưu cập nhật' : 'Lưu đợt báo cáo';
   }
 }
 
 async function deletePeriod(periodId) {
-  if (!confirm('Xóa kỳ báo cáo này?')) return;
+  if (!confirm('Xóa đợt báo cáo này khỏi trang web (không xóa dữ liệu trên Drive)?')) return;
   try {
     await callApi({ action: 'deletePeriod', token: state.adminToken, id: periodId });
     REPORT_PERIODS = REPORT_PERIODS.filter(p => p.id !== periodId);
     saveLocalDataCache();
     closeModal();
     render();
-    showToast('Đã xóa kỳ báo cáo');
+    showToast('Đã xóa đợt báo cáo khỏi trang');
   } catch (err) {
-    showToast(err.message || 'Lỗi xóa kỳ báo cáo');
+    showToast(err.message || 'Lỗi xóa đợt báo cáo');
   }
 }
 
-// ---------- ĐỐI SOÁT & DUYỆT BÁO CÁO (ADMIN) ----------
-async function openAdminReportsModal() {
+// ---------- LƯU TRỮ SƠ ĐỒ LÊN GOOGLE SHEET & XLSX TRÊN DRIVE ----------
+async function triggerArchiveDiagram() {
   if (!SITE_CONFIG.API_URL) {
     showToast('Chưa cấu hình API_URL');
     return;
   }
-  const periodOptions = `<option value="">-- Tất cả kỳ báo cáo --</option>` +
-    REPORT_PERIODS.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.title)}</option>`).join('');
-
-  openModal(`
-    <div class="anim-in modal-card modal-lg">
-      <div class="modal-head">
-        <div>
-          <h2 class="modal-title">Đối soát tình hình nộp báo cáo</h2>
-          <p class="modal-sub">Xem danh sách cơ sở đã nộp, mở file Drive, duyệt/yêu cầu bổ sung và gửi email nhắc hạn cơ sở chưa nộp.</p>
-        </div>
-        <button type="button" onclick="closeModal()" class="modal-close">&times;</button>
-      </div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px">
-        <select id="adm-period-filter" onchange="loadAdminSubmissions()" class="field-select" style="max-width:360px">${periodOptions}</select>
-        <button type="button" onclick="loadAdminSubmissions()" class="btn btn-sm btn-outline">Tải lại</button>
-        <button type="button" onclick="handleSendReminders()" class="btn btn-sm btn-amber">📧 Gửi email nhắc hạn chưa nộp</button>
-      </div>
-      <div id="adm-reports-body"><div class="empty-box"><div class="spinner"></div>Đang tải dữ liệu từ Google Sheets...</div></div>
-    </div>
-  `, true);
-
-  await loadAdminSubmissions();
-}
-
-async function loadAdminSubmissions() {
-  const body = document.getElementById('adm-reports-body');
-  const periodId = document.getElementById('adm-period-filter')?.value || '';
-  if (!body) return;
-  body.innerHTML = `<div class="empty-box"><div class="spinner"></div>Đang tải danh sách báo cáo...</div>`;
-
+  showToast('Đang tổng hợp sơ đồ & xuất bản .xlsx lên Drive...');
   try {
-    const data = await callApi({ action: 'listAdminSubmissions', token: state.adminToken, periodId });
-    const subs = data.submissions || [];
-    const missing = data.missingEntities || [];
-
-    body.innerHTML = `
-      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;font-size:12px">
-        <span class="badge badge-due-ok">Đã nộp: ${subs.length}</span>
-        <span class="badge badge-due-urgent">Chưa nộp (theo danh bạ): ${missing.length}</span>
-      </div>
-      <div class="table-wrap" style="max-height:360px;overflow-y:auto">
-        <table class="data-table">
-          <thead>
-            <tr><th>Mã biên nhận</th><th>Cơ sở</th><th>Kỳ báo cáo</th><th>Tệp Drive</th><th>Trạng thái &amp; Duyệt</th></tr>
-          </thead>
-          <tbody>
-            ${subs.length ? subs.map(s => `
-              <tr>
-                <td><strong>${escapeHtml(s.receiptId)}</strong><br><small style="color:var(--muted)">${escapeHtml(s.submittedAt)}</small></td>
-                <td><strong>${escapeHtml(s.entityName)}</strong><br><small>${escapeHtml(s.entityId)} · ${escapeHtml(s.phone || '')}</small>${s.note ? `<div style="font-size:11px;color:var(--muted);margin-top:2px">${escapeHtml(s.note)}</div>` : ''}</td>
-                <td>${escapeHtml(s.periodTitle)}</td>
-                <td>${s.driveFileUrl ? `<a href="${escapeHtml(s.driveFileUrl)}" target="_blank" rel="noopener noreferrer" class="doc-link is-drive">Mở file</a>` : 'Không có'}</td>
-                <td>
-                  <select onchange="handleReviewSubmission('${escapeHtml(s.receiptId)}', this.value)" class="field-select" style="padding:4px 8px;font-size:11.5px">
-                    ${['Đã tiếp nhận', 'Đã duyệt', 'Yêu cầu bổ sung'].map(st => `<option value="${st}" ${s.reviewStatus === st ? 'selected' : ''}>${st}</option>`).join('')}
-                  </select>
-                </td>
-              </tr>
-            `).join('') : `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:18px">Chưa có báo cáo nào được nộp trong kỳ đã chọn.</td></tr>`}
-          </tbody>
-        </table>
-      </div>
-      ${missing.length ? `
-        <div style="margin-top:12px">
-          <div class="field-label">Cơ sở trong danh bạ (sheet Entities) chưa nộp kỳ này:</div>
-          <div style="font-size:11.5px;color:var(--ink-2);background:var(--surface-soft);padding:10px;border-radius:10px;border:1px solid var(--border)">
-            ${missing.map(m => `${escapeHtml(m.name)} (${escapeHtml(m.entityId)}${m.email ? ' · ' + escapeHtml(m.email) : ''})`).join(' · ')}
+    const data = await callApi({ action: 'archiveDiagram', token: state.adminToken });
+    openModal(`
+      <div class="anim-in modal-card modal-sm">
+        <div class="modal-head">
+          <div>
+            <h2 class="modal-title">Đã lưu trữ sơ đồ lên Google Drive</h2>
+            <p class="modal-sub">Tạo bản sao .xlsx theo ngày giờ thành công.</p>
           </div>
+          <button type="button" onclick="closeModal()" class="modal-close">&times;</button>
         </div>
-      ` : ''}
-    `;
+        <div class="form-stack">
+          ${data.sheetUrl ? `<a href="${escapeHtml(data.sheetUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Mở Google Sheet sơ đồ</a>` : ''}
+          ${data.xlsxUrl ? `<a href="${escapeHtml(data.xlsxUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-emerald">Mở tệp .xlsx (${escapeHtml(data.xlsxName || '')})</a>` : ''}
+          ${data.folderUrl ? `<a href="${escapeHtml(data.folderUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline">Mở thư mục lưu trữ trên Drive</a>` : ''}
+        </div>
+      </div>
+    `);
   } catch (err) {
-    body.innerHTML = `<div class="empty-box">${escapeHtml(err.message || 'Không tải được dữ liệu đối soát')}</div>`;
-  }
-}
-
-async function handleReviewSubmission(receiptId, reviewStatus) {
-  let adminNote = '';
-  if (reviewStatus === 'Yêu cầu bổ sung') {
-    adminNote = prompt('Nhập lý do / nội dung cần cơ sở bổ sung:') || '';
-  }
-  try {
-    await callApi({ action: 'reviewSubmission', token: state.adminToken, receiptId, reviewStatus, adminNote });
-    showToast(`Đã cập nhật ${receiptId}: ${reviewStatus}`);
-  } catch (err) {
-    showToast(err.message || 'Không thể cập nhật trạng thái');
-  }
-}
-
-async function handleSendReminders() {
-  const periodId = document.getElementById('adm-period-filter')?.value || '';
-  if (!periodId) {
-    showToast('Vui lòng chọn 1 kỳ báo cáo cụ thể để gửi email nhắc hạn');
-    return;
-  }
-  if (!confirm('Gửi email nhắc nộp báo cáo tới các cơ sở trong danh bạ chưa nộp kỳ này?')) return;
-  try {
-    const data = await callApi({ action: 'sendDeadlineReminders', token: state.adminToken, periodId });
-    showToast(`Đã gửi email nhắc hạn tới ${data.sentCount || 0} cơ sở`);
-  } catch (err) {
-    showToast(err.message || 'Lỗi gửi email nhắc hạn');
+    showToast(err.message || 'Lỗi lưu sơ đồ lên Drive');
   }
 }
 
 function exportDataJsonFile() {
   const payload = {
-    version: '2.0',
+    version: '3.0',
     updatedAt: new Date().toISOString(),
-    meta: SITE_META,
+    siteSettings: SITE_SETTINGS,
+    tabs: TABS,
     items: ITEMS,
     reportPeriods: REPORT_PERIODS,
     aiKnowledge: AI_KNOWLEDGE
@@ -1687,7 +2230,7 @@ function exportDataJsonFile() {
 }
 
 // =========================================================================
-// 9. TIỆN ÍCH API & HỖ TRỢ
+// 9. TIỆN ÍCH CHUNG
 // =========================================================================
 async function callApi(payload) {
   if (!SITE_CONFIG.API_URL) throw new Error('Chưa cấu hình API_URL');
@@ -1720,6 +2263,14 @@ function readFileAsBase64(file) {
   });
 }
 
+function copyTextWithToast(text, msg) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => showToast(msg)).catch(() => prompt('Sao chép đường dẫn:', text));
+  } else {
+    prompt('Sao chép đường dẫn:', text);
+  }
+}
+
 function formatDateVN(isoDate) {
   const parts = String(isoDate || '').split('-');
   return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : isoDate;
@@ -1730,6 +2281,43 @@ function sanitizeUrl(url) {
   if (/^https?:\/\/.+/i.test(s)) return s;
   if (/^\.?\/docs\/[^\s<>"'`]+$/i.test(s)) return s;
   return '';
+}
+
+function sanitizeColor(hex, fallback = '#005C9C') {
+  const s = String(hex || '').trim();
+  return /^#[0-9a-fA-F]{6}$/.test(s) ? s : fallback;
+}
+
+function shadeHex(hex, percent) {
+  const num = parseInt(hex.slice(1), 16);
+  const amt = Math.round(2.55 * percent);
+  const R = Math.max(0, Math.min(255, (num >> 16) + amt));
+  const G = Math.max(0, Math.min(255, ((num >> 8) & 0x00FF) + amt));
+  const B = Math.max(0, Math.min(255, (num & 0x0000FF) + amt));
+  return `#${(0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1)}`;
+}
+
+function slugifyId(str) {
+  return String(str || '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[đĐ]/g, 'd').toLowerCase()
+    .replace(/[^a-z0-9_]+/g, '_').replace(/^_+|_+$/g, '');
+}
+
+function slugifySlug(str) {
+  return String(str || '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[đĐ]/g, 'd').toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
+}
+
+function structuredCloneSafe(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
+
+function setText(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = val || '';
 }
 
 function escapeHtml(str) {
@@ -1745,14 +2333,15 @@ function showToast(msg) {
   setTimeout(() => {
     el.style.opacity = '0';
     setTimeout(() => el.remove(), 220);
-  }, 2800);
+  }, 3000);
 }
 
 // =========================================================================
 // 10. KHỞI TẠO ỨNG DỤNG
 // =========================================================================
-document.addEventListener('DOMContentLoaded', () => {
-  applyRouteFromHash();
+document.addEventListener('DOMContentLoaded', async () => {
+  captureIncomingRoute();
+  await loadRuntimeConfig();
 
   try {
     const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
@@ -1764,25 +2353,23 @@ document.addEventListener('DOMContentLoaded', () => {
   } catch {}
 
   render();
-  loadData(false);
+  await loadData(false);
 
-  const params = new URLSearchParams(location.search);
+  const params = new URLSearchParams(window.location.search);
   if (params.get('admin') === '1' && !state.isAdmin) {
     openLoginModal();
   }
 
   window.addEventListener('hashchange', () => {
-    applyRouteFromHash();
+    state.pendingRoute = window.location.hash;
+    applyIncomingRoute();
     render();
   });
 
   document.addEventListener('keydown', e => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
-      const inp = window.innerWidth >= 768
-        ? document.getElementById('search-desktop')
-        : document.getElementById('search-mobile');
-      if (inp) inp.focus();
+      document.getElementById('search-input')?.focus();
     }
     if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'l') {
       e.preventDefault();

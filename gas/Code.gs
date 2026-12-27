@@ -1,8 +1,10 @@
 /**
  * ============================================================================
- * GOOGLE APPS SCRIPT BACKEND CHO CỔNG QUẢN LÝ DƯỢC & MỸ PHẨM
- * Kết hợp: Google Sheets (CSDL) + Google Drive (Kho lưu trữ)
- *          + GitHub API (Auto-sync data.json) + Gemini API (Trợ lý AI)
+ * PORTAL GOOGLE APPS SCRIPT - CỔNG THÔNG TIN NGHIỆP VỤ DƯỢC SỞ Y TẾ THÁI NGUYÊN
+ * - Kết nối chỉ đọc tới thư mục Hệ thống Báo cáo sẵn có (REPORT_PARENT_FOLDER_ID)
+ * - Quản lý động: Tiêu đề/Giao diện (Settings), Tab & Danh mục (Structure), Bài đăng, Đợt báo cáo
+ * - Tự động cập nhật Sơ đồ Google Sheet & xuất bản sao .xlsx theo ngày giờ lên Drive
+ * - Tích hợp Gemini NĐ 30/2020/NĐ-CP từ Link / Văn bản gốc / PDF + Đồng bộ data.json lên GitHub
  * ============================================================================
  */
 
@@ -13,35 +15,35 @@ const CONFIG_KEYS = {
   GITHUB_TOKEN: 'GITHUB_TOKEN',
   GITHUB_REPO: 'GITHUB_REPO',   // Mặc định: quanlyduoc19/quanlyduoc19.github.io
   GITHUB_BRANCH: 'GITHUB_BRANCH', // Mặc định: main
+  SPREADSHEET_ID: 'SPREADSHEET_ID',
   ROOT_FOLDER_ID: 'ROOT_FOLDER_ID',
   PUBLIC_FOLDER_ID: 'PUBLIC_FOLDER_ID',
-  REPORTS_FOLDER_ID: 'REPORTS_FOLDER_ID',
-  SPREADSHEET_ID: 'SPREADSHEET_ID'
+  ARCHIVE_FOLDER_ID: 'ARCHIVE_FOLDER_ID',
+  DIAGRAM_SHEET_ID: 'DIAGRAM_SHEET_ID',
+  REPORT_PARENT_FOLDER_ID: 'REPORT_PARENT_FOLDER_ID' // ID thư mục gốc chứa các đợt báo cáo đang chạy
 };
 
 const SHEET_NAMES = {
+  SETTINGS: 'Settings',
+  STRUCTURE: 'Structure',
   POSTS: 'Posts',
   PERIODS: 'ReportPeriods',
-  ENTITIES: 'Entities',
-  SUBMISSIONS: 'Submissions',
   AI_KB: 'AIKnowledge',
   LOGS: 'AuditLogs'
 };
 
 const HEADERS = {
-  [SHEET_NAMES.POSTS]: ['id', 'topic', 'code', 'date', 'tag', 'title', 'summary', 'target', 'targetCodes', 'detail', 'linksJson', 'updatedAt'],
-  [SHEET_NAMES.PERIODS]: ['id', 'title', 'frequency', 'targetTypes', 'deadline', 'legalRef', 'templateUrl', 'description', 'status', 'updatedAt'],
-  [SHEET_NAMES.ENTITIES]: ['entityId', 'name', 'type', 'licenseNo', 'address', 'email', 'phone', 'status'],
-  [SHEET_NAMES.SUBMISSIONS]: ['receiptId', 'periodId', 'periodTitle', 'entityId', 'entityType', 'entityName', 'contactName', 'phone', 'email', 'note', 'driveFileUrl', 'submittedAt', 'reviewStatus', 'adminNote'],
+  [SHEET_NAMES.SETTINGS]: ['key', 'value'],
+  [SHEET_NAMES.STRUCTURE]: ['tabId', 'tabLabel', 'tabColor', 'iconKey', 'tabOrder', 'visible', 'topicsJson'],
+  [SHEET_NAMES.POSTS]: ['id', 'slug', 'topic', 'docType', 'code', 'issuer', 'issuedDate', 'date', 'tag', 'title', 'legalCitations', 'summary', 'target', 'targetCodes', 'detail', 'linksJson', 'updatedAt'],
+  [SHEET_NAMES.PERIODS]: ['id', 'slug', 'title', 'frequency', 'targetTypes', 'deadline', 'dispatchCode', 'dispatchTitle', 'dispatchUrl', 'linkedPostId', 'reportSheetId', 'reporterUrl', 'templateUrl', 'instructions', 'status', 'registeredCount', 'completedCount', 'updatedAt'],
   [SHEET_NAMES.AI_KB]: ['id', 'topic', 'question', 'answer', 'sourceRef'],
   [SHEET_NAMES.LOGS]: ['timestamp', 'actor', 'action', 'detail']
 };
 
 /**
- * CHẠY HÀM NÀY 1 LẦN ĐẦU TIÊN TRONG APPS SCRIPT EDITOR:
- * - Tự tạo các Sheet chuẩn nếu chưa có
- * - Tự tạo thư mục trên Google Drive (01_TaiLieu_CongKhai & 02_BaoCao_CoSo_Nop)
- * - Nạp dữ liệu khởi tạo từ data.json trên GitHub (nếu sheet đang trống)
+ * CHẠY 1 LẦN ĐẦU TIÊN TRONG APPS SCRIPT EDITOR:
+ * Tạo Google Sheets CSDL, các thư mục Drive và nạp dữ liệu khởi tạo từ data.json.
  */
 function setupDatabase() {
   const props = PropertiesService.getScriptProperties();
@@ -72,12 +74,9 @@ function setupDatabase() {
   }
 
   seedFromRemoteDataJsonIfEmpty_();
-  Logger.log('Khởi tạo hoàn tất! Spreadsheet ID: ' + ss.getId());
+  Logger.log('Khởi tạo Portal thành công! Spreadsheet ID: ' + ss.getId());
 }
 
-/**
- * Xử lý GET: ?action=data trả JSON toàn bộ dữ liệu công khai
- */
 function doGet(e) {
   const action = (e && e.parameter && e.parameter.action) || 'data';
   if (action === 'ping') {
@@ -89,9 +88,6 @@ function doGet(e) {
   return jsonResponse_({ ok: false, error: 'Unsupported GET action' });
 }
 
-/**
- * Xử lý POST: nhận text/plain hoặc application/json để tránh CORS preflight
- */
 function doPost(e) {
   try {
     const raw = (e && e.postData && e.postData.contents) || '{}';
@@ -102,16 +98,21 @@ function doPost(e) {
       case 'verify':
         return jsonResponse_(handleVerify_(body));
 
-      case 'submitReport':
-        return jsonResponse_(handleSubmitReport_(body));
-
-      case 'lookupReport':
-        return jsonResponse_(handleLookupReport_(body));
+      case 'checkReportUnitStatus':
+        return jsonResponse_(handleCheckReportUnitStatus_(body));
 
       case 'askAI':
         return jsonResponse_(handleAskAI_(body));
 
-      // Các action cần quyền quản trị (token)
+      // Các tác vụ quản trị
+      case 'saveSiteSettings':
+        requireAdmin_(body.token);
+        return jsonResponse_(handleSaveSiteSettings_(body.siteSettings));
+
+      case 'saveStructure':
+        requireAdmin_(body.token);
+        return jsonResponse_(handleSaveStructure_(body.tabs));
+
       case 'upsert':
         requireAdmin_(body.token);
         return jsonResponse_(handleUpsertPost_(body.item));
@@ -128,6 +129,14 @@ function doPost(e) {
         requireAdmin_(body.token);
         return jsonResponse_(handleDeletePeriod_(body.id));
 
+      case 'discoverReportCycles':
+        requireAdmin_(body.token);
+        return jsonResponse_(handleDiscoverReportCycles_());
+
+      case 'refreshReportStats':
+        requireAdmin_(body.token);
+        return jsonResponse_(handleRefreshReportStats_());
+
       case 'uploadPublicDoc':
         requireAdmin_(body.token);
         return jsonResponse_(handleUploadPublicDoc_(body));
@@ -136,21 +145,9 @@ function doPost(e) {
         requireAdmin_(body.token);
         return jsonResponse_(handleAiExtractPost_(body));
 
-      case 'listAdminSubmissions':
+      case 'archiveDiagram':
         requireAdmin_(body.token);
-        return jsonResponse_(handleListAdminSubmissions_(body));
-
-      case 'reviewSubmission':
-        requireAdmin_(body.token);
-        return jsonResponse_(handleReviewSubmission_(body));
-
-      case 'sendDeadlineReminders':
-        requireAdmin_(body.token);
-        return jsonResponse_(handleSendDeadlineReminders_(body));
-
-      case 'syncGitHub':
-        requireAdmin_(body.token);
-        return jsonResponse_({ ok: true, githubSynced: syncDataJsonToGitHub_() });
+        return jsonResponse_(handleArchiveDiagram_(true));
 
       default:
         return jsonResponse_({ ok: false, error: 'Hành động không hợp lệ: ' + action });
@@ -164,17 +161,17 @@ function doPost(e) {
 }
 
 // ============================================================================
-// XÁC THỰC ADMIN BẰNG TOKEN NGẮN HẠN (KHÔNG GIỮ MẬT KHẨU Ở TRÌNH DUYỆT)
+// 1. XÁC THỰC TOKEN NGẮN HẠN
 // ============================================================================
 function handleVerify_(body) {
   const props = PropertiesService.getScriptProperties();
   const savedPass = props.getProperty(CONFIG_KEYS.ADMIN_PASSWORD);
   if (!savedPass) {
-    throw new Error('Chưa cài ADMIN_PASSWORD trong Script Properties của Google Apps Script.');
+    throw new Error('Chưa cài ADMIN_PASSWORD trong Script Properties.');
   }
   const inputPass = String(body.password || '');
   if (!constantTimeEqual_(inputPass, savedPass)) {
-    writeAuditLog_('anonymous', 'login_failed', 'Sai mật khẩu quản trị');
+    writeAuditLog_('anonymous', 'login_failed', 'Sai mật khẩu');
     throw new Error('Mật khẩu quản trị không đúng.');
   }
 
@@ -188,7 +185,8 @@ function handleVerify_(body) {
     features: {
       ai: !!props.getProperty(CONFIG_KEYS.GEMINI_API_KEY),
       githubSync: !!props.getProperty(CONFIG_KEYS.GITHUB_TOKEN),
-      driveUpload: true
+      driveUpload: true,
+      reportFolderRead: !!props.getProperty(CONFIG_KEYS.REPORT_PARENT_FOLDER_ID)
     }
   };
 }
@@ -213,7 +211,70 @@ function constantTimeEqual_(a, b) {
 }
 
 // ============================================================================
-// CRUD BÀI ĐĂNG & KỲ BÁO CÁO
+// 2. CÀI ĐẶT GIAO DIỆN & QUẢN LÝ TAB / DANH MỤC ĐỘNG
+// ============================================================================
+function handleSaveSiteSettings_(siteSettings) {
+  if (!siteSettings || !siteSettings.siteTitle) {
+    throw new Error('Thiếu tiêu đề website.');
+  }
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const sh = getSheet_(SHEET_NAMES.SETTINGS);
+    sh.clearContents();
+    sh.appendRow(HEADERS[SHEET_NAMES.SETTINGS]);
+    sh.getRange(1, 1, 1, 2).setFontWeight('bold').setBackground('#EFF6FF');
+
+    const rows = Object.keys(siteSettings).map(k => [k, String(siteSettings[k] ?? '')]);
+    if (rows.length) {
+      sh.getRange(2, 1, rows.length, 2).setValues(rows);
+    }
+    writeAuditLog_('admin', 'save_settings', siteSettings.siteTitle);
+  } finally {
+    lock.releaseLock();
+  }
+
+  try { handleArchiveDiagram_(false); } catch (e) { Logger.log('Archive skip: ' + e); }
+  const githubSynced = syncDataJsonToGitHub_();
+  return { ok: true, githubSynced };
+}
+
+function handleSaveStructure_(tabs) {
+  if (!Array.isArray(tabs) || !tabs.length) {
+    throw new Error('Danh sách Tab không được rỗng.');
+  }
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const sh = getSheet_(SHEET_NAMES.STRUCTURE);
+    sh.clearContents();
+    sh.appendRow(HEADERS[SHEET_NAMES.STRUCTURE]);
+    sh.getRange(1, 1, 1, HEADERS[SHEET_NAMES.STRUCTURE].length).setFontWeight('bold').setBackground('#EFF6FF');
+
+    const rows = tabs.map((t, idx) => [
+      String(t.id),
+      String(t.label || ''),
+      String(t.color || '#005C9C'),
+      String(t.iconKey || 'book'),
+      Number(t.order) || (idx + 1),
+      t.visible !== false ? 'TRUE' : 'FALSE',
+      JSON.stringify(Array.isArray(t.topics) ? t.topics : [])
+    ]);
+    if (rows.length) {
+      sh.getRange(2, 1, rows.length, HEADERS[SHEET_NAMES.STRUCTURE].length).setValues(rows);
+    }
+    writeAuditLog_('admin', 'save_structure', tabs.length + ' tabs');
+  } finally {
+    lock.releaseLock();
+  }
+
+  try { handleArchiveDiagram_(true); } catch (e) { Logger.log('Archive error: ' + e); }
+  const githubSynced = syncDataJsonToGitHub_();
+  return { ok: true, githubSynced };
+}
+
+// ============================================================================
+// 3. CRUD BÀI ĐĂNG (NĐ 30) & ĐỢT BÁO CÁO
 // ============================================================================
 function handleUpsertPost_(item) {
   if (!item || !item.id || !item.title || !item.topic) {
@@ -226,11 +287,16 @@ function handleUpsertPost_(item) {
     const now = new Date().toISOString();
     const rowData = [
       String(item.id),
+      String(item.slug || ''),
       String(item.topic || ''),
+      String(item.docType || ''),
       String(item.code || ''),
+      String(item.issuer || ''),
+      String(item.issuedDate || ''),
       String(item.date || ''),
       String(item.tag || ''),
       String(item.title || ''),
+      String(item.legalCitations || ''),
       String(item.summary || ''),
       String(item.target || ''),
       Array.isArray(item.targetCodes) ? item.targetCodes.join(',') : String(item.targetCodes || ''),
@@ -243,6 +309,7 @@ function handleUpsertPost_(item) {
   } finally {
     lock.releaseLock();
   }
+  try { handleArchiveDiagram_(false); } catch (e) { Logger.log('Archive skip: ' + e); }
   const githubSynced = syncDataJsonToGitHub_();
   return { ok: true, githubSynced };
 }
@@ -253,34 +320,43 @@ function handleDeletePost_(id) {
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
   try {
-    const sh = getSheet_(SHEET_NAMES.POSTS);
-    deleteRowById_(sh, 1, targetId);
+    deleteRowById_(getSheet_(SHEET_NAMES.POSTS), 1, targetId);
     writeAuditLog_('admin', 'delete_post', targetId);
   } finally {
     lock.releaseLock();
   }
+  try { handleArchiveDiagram_(false); } catch (e) { Logger.log('Archive skip: ' + e); }
   const githubSynced = syncDataJsonToGitHub_();
   return { ok: true, githubSynced };
 }
 
 function handleUpsertPeriod_(period) {
   if (!period || !period.id || !period.title) {
-    throw new Error('Thiếu thông tin kỳ báo cáo.');
+    throw new Error('Thiếu thông tin đợt báo cáo.');
   }
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
   try {
     const sh = getSheet_(SHEET_NAMES.PERIODS);
+    const stats = period.stats || { registered: 0, completed: 0 };
     const rowData = [
       String(period.id),
+      String(period.slug || period.id),
       String(period.title || ''),
       String(period.frequency || 'Định kỳ'),
       Array.isArray(period.targetTypes) ? period.targetTypes.join(',') : String(period.targetTypes || ''),
       String(period.deadline || ''),
-      String(period.legalRef || ''),
+      String(period.dispatchCode || ''),
+      String(period.dispatchTitle || ''),
+      String(period.dispatchUrl || ''),
+      String(period.linkedPostId || ''),
+      String(period.reportSheetId || ''),
+      String(period.reporterUrl || ''),
       String(period.templateUrl || ''),
-      String(period.description || ''),
+      String(period.instructions || ''),
       String(period.status || 'open'),
+      Number(stats.registered || 0),
+      Number(stats.completed || 0),
       new Date().toISOString()
     ];
     upsertRowById_(sh, 1, String(period.id), rowData);
@@ -288,13 +364,14 @@ function handleUpsertPeriod_(period) {
   } finally {
     lock.releaseLock();
   }
+  try { handleArchiveDiagram_(false); } catch (e) { Logger.log('Archive skip: ' + e); }
   const githubSynced = syncDataJsonToGitHub_();
   return { ok: true, githubSynced };
 }
 
 function handleDeletePeriod_(id) {
   const targetId = String(id || '').trim();
-  if (!targetId) throw new Error('Thiếu ID kỳ báo cáo.');
+  if (!targetId) throw new Error('Thiếu ID đợt báo cáo.');
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
   try {
@@ -303,12 +380,276 @@ function handleDeletePeriod_(id) {
   } finally {
     lock.releaseLock();
   }
+  try { handleArchiveDiagram_(false); } catch (e) { Logger.log('Archive skip: ' + e); }
   const githubSynced = syncDataJsonToGitHub_();
   return { ok: true, githubSynced };
 }
 
 // ============================================================================
-// TẢI TÀI LIỆU CÔNG KHAI LÊN DRIVE (ADMIN)
+// 4. KẾT NỐI CHỈ ĐỌC VỚI HỆ THỐNG BÁO CÁO ĐANG CHẠY (REPORT_PARENT_FOLDER_ID)
+// ============================================================================
+function handleDiscoverReportCycles_() {
+  const props = PropertiesService.getScriptProperties();
+  const parentId = props.getProperty(CONFIG_KEYS.REPORT_PARENT_FOLDER_ID);
+  if (!parentId) {
+    throw new Error('Chưa cài REPORT_PARENT_FOLDER_ID trong Script Properties.');
+  }
+
+  const parentFolder = DriveApp.getFolderById(parentId);
+  const folders = parentFolder.getFolders();
+  const cycles = [];
+
+  while (folders.hasNext()) {
+    const sub = folders.next();
+    if (sub.isTrashed()) continue;
+    const files = sub.getFilesByType(MimeType.GOOGLE_SHEETS);
+    while (files.hasNext()) {
+      const f = files.next();
+      if (f.isTrashed() || f.getName().indexOf('Theo dõi tiến độ') === -1) continue;
+      try {
+        const info = inspectTrackingSheet_(f.getId(), sub.getName());
+        cycles.push(info);
+      } catch (e) {
+        Logger.log('Bỏ qua sheet ' + f.getName() + ': ' + e);
+      }
+    }
+  }
+
+  cycles.sort((a, b) => (a.isLocked === b.isLocked ? 0 : (a.isLocked ? 1 : -1)));
+  return { ok: true, cycles };
+}
+
+function inspectTrackingSheet_(sheetId, folderName) {
+  const ss = SpreadsheetApp.openById(sheetId);
+  const ws = ss.getActiveSheet();
+  const pairs = ws.getRange('Y1:Z9').getValues();
+  const getMeta = (kw, fallbackIdx) => {
+    for (let i = 0; i < pairs.length; i++) {
+      if (String(pairs[i][0] || '').toLowerCase().indexOf(kw) !== -1) return pairs[i][1];
+    }
+    return pairs[fallbackIdx] ? pairs[fallbackIdx][1] : '';
+  };
+
+  const reporterUrl = String(getMeta('link đăng ký', 0) || '').trim();
+  const reportName = String(getMeta('tên đợt báo cáo', 1) || folderName).trim();
+  const hasInst = String(getMeta('áp dụng hướng dẫn', 2) || '').toLowerCase().trim() === 'có';
+  const instructions = hasInst ? String(getMeta('nội dung hướng dẫn', 3) || '').trim() : '';
+  const statusFlag = String(getMeta('trạng thái', 5) || '').trim();
+  const reqIds = String(getMeta('id văn bản yêu cầu', 7) || '').split(',').map(s => s.trim()).filter(Boolean);
+
+  let requestDocUrl = '';
+  if (reqIds.length) {
+    try { requestDocUrl = DriveApp.getFileById(reqIds[0]).getUrl(); } catch {}
+  }
+
+  const lastRow = ws.getLastRow();
+  let registered = 0;
+  let completed = 0;
+  if (lastRow >= 2) {
+    const rows = ws.getRange(2, 1, lastRow - 1, 8).getValues();
+    rows.forEach(r => {
+      const org = String(r[1] || '').trim();
+      const st = String(r[7] || '').trim();
+      if (!org && !st) return;
+      registered++;
+      if (st.indexOf('Đã hoàn thành') === 0) completed++;
+    });
+  }
+
+  return {
+    sheetId,
+    folderName: folderName || '',
+    reportName,
+    reporterUrl,
+    instructions,
+    requestDocUrl,
+    isLocked: statusFlag.toUpperCase() === 'ĐÃ KHÓA',
+    registered,
+    completed
+  };
+}
+
+function handleRefreshReportStats_() {
+  const sh = getSheet_(SHEET_NAMES.PERIODS);
+  const periods = readSheetObjects_(SHEET_NAMES.PERIODS);
+  periods.forEach((p, idx) => {
+    if (!p.reportSheetId) return;
+    try {
+      const info = inspectTrackingSheet_(String(p.reportSheetId).trim(), p.title);
+      const rowNum = idx + 2;
+      sh.getRange(rowNum, 15).setValue(info.isLocked ? 'closed' : 'open');
+      sh.getRange(rowNum, 16).setValue(info.registered);
+      sh.getRange(rowNum, 17).setValue(info.completed);
+      sh.getRange(rowNum, 18).setValue(new Date().toISOString());
+    } catch (e) {
+      Logger.log('Lỗi đọc tiến độ sheet ' + p.reportSheetId + ': ' + e);
+    }
+  });
+
+  try { handleArchiveDiagram_(false); } catch {}
+  syncDataJsonToGitHub_();
+  return { ok: true, reportPeriods: buildPublicPayload_().reportPeriods };
+}
+
+/**
+ * Tra cứu công khai đơn vị đã đăng ký / hoàn thành trong sheet Theo dõi tiến độ
+ * Bảo mật: Chỉ cho phép truy vấn các sheetId nằm trong bảng ReportPeriods và CHỈ trả Tên đơn vị + Trạng thái.
+ */
+function handleCheckReportUnitStatus_(body) {
+  const sheetId = String(body.sheetId || '').trim();
+  const query = normalizeCompare_(body.query || '');
+  if (!sheetId || query.length < 3) {
+    throw new Error('Vui lòng nhập ít nhất 3 ký tự tên đơn vị.');
+  }
+
+  const allowedPeriods = readSheetObjects_(SHEET_NAMES.PERIODS);
+  const isAllowed = allowedPeriods.some(p => String(p.reportSheetId || '').trim() === sheetId);
+  if (!isAllowed) {
+    throw new Error('Sheet báo cáo không nằm trong danh sách đợt đang quản lý.');
+  }
+
+  const ss = SpreadsheetApp.openById(sheetId);
+  const ws = ss.getActiveSheet();
+  const lastRow = ws.getLastRow();
+  if (lastRow < 2) return { ok: true, results: [] };
+
+  const rows = ws.getRange(2, 1, lastRow - 1, 9).getValues();
+  const matched = [];
+  for (let i = 0; i < rows.length; i++) {
+    const orgName = String(rows[i][1] || '').trim();
+    if (!orgName) continue;
+    if (normalizeCompare_(orgName).indexOf(query) !== -1) {
+      matched.push({
+        orgName,
+        regTime: formatCellValue_(rows[i][0]),
+        status: String(rows[i][7] || 'Chưa nộp bản ký'),
+        submitTime: formatCellValue_(rows[i][8])
+      });
+      if (matched.length >= 15) break;
+    }
+  }
+  return { ok: true, results: matched };
+}
+
+// ============================================================================
+// 5. LƯU TRỮ SƠ ĐỒ HỆ THỐNG LÊN GOOGLE SHEET & BẢN SAO .XLSX THEO NGÀY GIỜ
+// ============================================================================
+function handleArchiveDiagram_(exportXlsxCopy) {
+  const props = PropertiesService.getScriptProperties();
+  const folders = ensureDriveFolders_();
+  const archiveFolder = DriveApp.getFolderById(folders.archiveFolderId);
+
+  let diagramId = props.getProperty(CONFIG_KEYS.DIAGRAM_SHEET_ID);
+  let ss;
+  if (diagramId) {
+    try { ss = SpreadsheetApp.openById(diagramId); } catch {}
+  }
+  if (!ss) {
+    ss = SpreadsheetApp.create('SoDo_HeThong_QLD_ThaiNguyen');
+    diagramId = ss.getId();
+    props.setProperty(CONFIG_KEYS.DIAGRAM_SHEET_ID, diagramId);
+    DriveApp.getFileById(diagramId).moveTo(archiveFolder);
+  }
+
+  const payload = buildPublicPayload_();
+  const tabs = payload.tabs || [];
+  const items = payload.items || [];
+  const periods = payload.reportPeriods || [];
+
+  // Sheet 1: Sơ đồ cây Tab -> Danh mục
+  const shTree = getOrInitSheet_(ss, 'SoDo_CayDanhMuc', ['STT', 'Mã Tab', 'Tên Tab', 'Hiển thị', 'Mã Danh mục', 'Tên Danh mục', 'Mô tả danh mục', 'Số bài viết']);
+  const treeRows = [];
+  let stt = 1;
+  tabs.forEach(t => {
+    const tTopics = t.topics || [];
+    if (!tTopics.length) {
+      treeRows.push([stt++, t.id, t.label, t.visible ? 'Hiện' : 'Ẩn', '', '(Chưa có danh mục)', '', 0]);
+    } else {
+      tTopics.forEach(tp => {
+        const count = items.filter(x => x.topic === tp.id).length;
+        treeRows.push([stt++, t.id, t.label, t.visible ? 'Hiện' : 'Ẩn', tp.id, tp.title, tp.desc || '', count]);
+      });
+    }
+  });
+  replaceSheetRows_(shTree, treeRows);
+
+  // Sheet 2: Danh sách văn bản / bài đăng
+  const shPosts = getOrInitSheet_(ss, 'DanhSach_VanBan', ['ID', 'Slug', 'Tab / Danh mục', 'Loại VB', 'Số hiệu', 'Cơ quan BH', 'Ngày BH', 'Hiệu lực', 'Trích yếu', 'Viện dẫn NĐ 30', 'Đối tượng', 'Links']);
+  const topicLookup = {};
+  tabs.forEach(t => (t.topics || []).forEach(tp => { topicLookup[tp.id] = t.label + ' > ' + tp.title; }));
+  const postRows = items.map(it => [
+    it.id, it.slug, topicLookup[it.topic] || it.topic, it.docType, it.code,
+    it.issuer, it.issuedDate, it.date, it.title, it.legalCitations,
+    it.target, (it.links || []).map(l => l.label + ': ' + l.url).join('\n')
+  ]);
+  replaceSheetRows_(shPosts, postRows);
+
+  // Sheet 3: Tổng hợp đợt báo cáo
+  const shPeriods = getOrInitSheet_(ss, 'TongHop_DotBaoCao', ['ID', 'Slug ngắn', 'Tên đợt báo cáo', 'Tần suất', 'Hạn nộp', 'Công văn đôn đốc', 'Trạng thái', 'Đã ĐK', 'Hoàn thành', 'Sheet theo dõi', 'Link đăng ký']);
+  const periodRows = periods.map(p => [
+    p.id, '/baocao/' + p.slug, p.title, p.frequency, p.deadline,
+    (p.dispatchCode ? p.dispatchCode + ' - ' : '') + (p.dispatchTitle || ''),
+    p.status === 'closed' ? 'Đã đóng' : 'Đang mở',
+    p.stats ? p.stats.registered : 0,
+    p.stats ? p.stats.completed : 0,
+    p.reportSheetId || '',
+    p.reporterUrl || ''
+  ]);
+  replaceSheetRows_(shPeriods, periodRows);
+
+  SpreadsheetApp.flush();
+
+  let xlsxUrl = '';
+  let xlsxName = '';
+  if (exportXlsxCopy) {
+    const stamp = Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'yyyy-MM-dd_HHmmss');
+    xlsxName = 'SoDo_HeThong_QLD_' + stamp + '.xlsx';
+    const exportUrl = 'https://docs.google.com/spreadsheets/d/' + diagramId + '/export?format=xlsx';
+    const res = UrlFetchApp.fetch(exportUrl, {
+      headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
+      muteHttpExceptions: true
+    });
+    if (res.getResponseCode() === 200) {
+      const blob = res.getBlob().setName(xlsxName);
+      const xlsxFile = archiveFolder.createFile(blob);
+      xlsxUrl = xlsxFile.getUrl();
+    } else {
+      Logger.log('Export XLSX HTTP ' + res.getResponseCode());
+    }
+  }
+
+  return {
+    ok: true,
+    sheetUrl: ss.getUrl(),
+    xlsxUrl,
+    xlsxName,
+    folderUrl: archiveFolder.getUrl()
+  };
+}
+
+function getOrInitSheet_(ss, name, headers) {
+  let sh = ss.getSheetByName(name);
+  if (!sh) {
+    sh = ss.insertSheet(name);
+    sh.appendRow(headers);
+    sh.getRange(1, 1, 1, headers.length).setFontWeight('bold').setBackground('#DBEAFE');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function replaceSheetRows_(sh, rows) {
+  const lastRow = sh.getLastRow();
+  if (lastRow > 1) {
+    sh.getRange(2, 1, lastRow - 1, sh.getLastColumn()).clearContent();
+  }
+  if (rows && rows.length) {
+    sh.getRange(2, 1, rows.length, rows[0].length).setValues(rows);
+  }
+}
+
+// ============================================================================
+// 6. TẢI TÀI LIỆU & GEMINI TRÍCH XUẤT CHUẨN NĐ 30/2020/NĐ-CP (LINK / TEXT / PDF)
 // ============================================================================
 function handleUploadPublicDoc_(body) {
   if (!body.fileBase64 || !body.fileName) {
@@ -325,265 +666,127 @@ function handleUploadPublicDoc_(body) {
   return { ok: true, url: file.getUrl(), fileId: file.getId() };
 }
 
-// ============================================================================
-// CỔNG TIẾP NHẬN BÁO CÁO TỪ CƠ SỞ -> LƯU DRIVE RIÊNG TƯ + CẤP MÃ BIÊN NHẬN
-// ============================================================================
-function handleSubmitReport_(body) {
-  const r = body.report || {};
-  if (!r.periodId || !r.entityId || !r.entityName || !r.fileBase64 || !r.fileName) {
-    throw new Error('Vui lòng nhập đầy đủ kỳ báo cáo, mã cơ sở, tên cơ sở và tệp đính kèm.');
-  }
-
-  const bytes = Utilities.base64Decode(r.fileBase64);
-  if (bytes.length > 15 * 1024 * 1024) {
-    throw new Error('Dung lượng tệp vượt quá giới hạn 15 MB.');
-  }
-
-  const folders = ensureDriveFolders_();
-  const reportsRoot = DriveApp.getFolderById(folders.reportsFolderId);
-  const yearStr = Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'yyyy');
-  const yearFolder = getOrCreateSubfolder_(reportsRoot, yearStr);
-  const periodFolder = getOrCreateSubfolder_(yearFolder, sanitizeFileName_(r.periodId));
-
-  const stamp = Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'yyyyMMdd_HHmmss');
-  const extMatch = String(r.fileName).match(/(\.[a-zA-Z0-9]+)$/);
-  const ext = extMatch ? extMatch[1] : '';
-  const storedName = sanitizeFileName_(r.entityId) + '_' + sanitizeFileName_(r.entityName).slice(0, 40) + '_' + stamp + ext;
-
-  const blob = Utilities.newBlob(bytes, r.mimeType || 'application/octet-stream', storedName);
-  const file = periodFolder.createFile(blob);
-  // Bảo mật: Tuyệt đối giữ quyền riêng tư trên Drive (chỉ chủ sở hữu / cơ quan quản lý mở được)
-  file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);
-
-  const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
-  let receiptId = '';
-  let submittedAt = '';
-  try {
-    const now = new Date();
-    receiptId = 'QLD-' + Utilities.formatDate(now, 'Asia/Ho_Chi_Minh', 'yyyyMMdd') + '-' + Math.floor(1000 + Math.random() * 9000);
-    submittedAt = Utilities.formatDate(now, 'Asia/Ho_Chi_Minh', 'dd/MM/yyyy HH:mm');
-
-    const sh = getSheet_(SHEET_NAMES.SUBMISSIONS);
-    sh.appendRow([
-      receiptId,
-      String(r.periodId),
-      String(r.periodTitle || r.periodId),
-      String(r.entityId).trim(),
-      String(r.entityType || ''),
-      String(r.entityName).trim(),
-      String(r.contactName || '').trim(),
-      String(r.phone || '').trim(),
-      String(r.email || '').trim(),
-      String(r.note || '').trim(),
-      file.getUrl(),
-      submittedAt,
-      'Đã tiếp nhận',
-      ''
-    ]);
-  } finally {
-    lock.releaseLock();
-  }
-
-  if (r.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.email)) {
-    try {
-      MailApp.sendEmail({
-        to: r.email,
-        subject: '[Xác nhận nộp báo cáo] Mã biên nhận ' + receiptId,
-        body:
-          'Kính gửi: ' + r.entityName + ' (' + r.entityId + ')\n\n' +
-          'Hệ thống đã tiếp nhận báo cáo trực tuyến của đơn vị.\n' +
-          '- Kỳ báo cáo: ' + (r.periodTitle || r.periodId) + '\n' +
-          '- Mã biên nhận điện tử: ' + receiptId + '\n' +
-          '- Thời gian tiếp nhận: ' + submittedAt + '\n' +
-          '- Tệp đã gửi: ' + r.fileName + '\n\n' +
-          'Vui lòng lưu lại Mã biên nhận này để tra cứu và đối chiếu khi kiểm tra/hậu kiểm.\n' +
-          'Trân trọng.'
-      });
-    } catch (mailErr) {
-      Logger.log('Không gửi được email xác nhận: ' + mailErr);
-    }
-  }
-
-  return { ok: true, receiptId, submittedAt };
-}
-
-/**
- * Tra cứu biên nhận công khai: CHỈ khớp chính xác Mã biên nhận hoặc Mã cơ sở,
- * không trả về link Drive hay SĐT/Email cá nhân để bảo vệ dữ liệu cơ sở.
- */
-function handleLookupReport_(body) {
-  const q = String(body.query || '').trim().toLowerCase();
-  if (!q || q.length < 3) {
-    throw new Error('Vui lòng nhập đầy đủ Mã biên nhận hoặc Mã cơ sở (tối thiểu 3 ký tự).');
-  }
-  const rows = readSheetObjects_(SHEET_NAMES.SUBMISSIONS);
-  const matched = rows
-    .filter(row =>
-      String(row.receiptId || '').trim().toLowerCase() === q ||
-      String(row.entityId || '').trim().toLowerCase() === q
-    )
-    .reverse()
-    .slice(0, 30)
-    .map(row => ({
-      receiptId: row.receiptId,
-      periodId: row.periodId,
-      periodTitle: row.periodTitle,
-      entityId: row.entityId,
-      entityName: row.entityName,
-      submittedAt: row.submittedAt,
-      reviewStatus: row.reviewStatus || 'Đã tiếp nhận',
-      adminNote: row.adminNote || ''
-    }));
-
-  return { ok: true, results: matched };
-}
-
-// ============================================================================
-// ĐỐI SOÁT BÁO CÁO & GỬI EMAIL NHẮC HẠN (ADMIN)
-// ============================================================================
-function handleListAdminSubmissions_(body) {
-  const periodId = String(body.periodId || '').trim();
-  const subs = readSheetObjects_(SHEET_NAMES.SUBMISSIONS)
-    .filter(s => !periodId || s.periodId === periodId)
-    .reverse();
-
-  const submittedIds = {};
-  subs.forEach(s => {
-    submittedIds[String(s.entityId || '').trim().toLowerCase()] = true;
-  });
-
-  let targetTypesFilter = null;
-  if (periodId) {
-    const periods = readSheetObjects_(SHEET_NAMES.PERIODS);
-    const p = periods.find(x => x.id === periodId);
-    if (p && p.targetTypes) {
-      targetTypesFilter = String(p.targetTypes).split(',').map(x => x.trim()).filter(Boolean);
-    }
-  }
-
-  const entities = readSheetObjects_(SHEET_NAMES.ENTITIES);
-  const missingEntities = entities.filter(ent => {
-    if (String(ent.status || '').toLowerCase() === 'inactive') return false;
-    if (targetTypesFilter && targetTypesFilter.length && ent.type && !targetTypesFilter.includes(ent.type)) {
-      return false;
-    }
-    const idKey = String(ent.entityId || '').trim().toLowerCase();
-    return idKey && !submittedIds[idKey];
-  });
-
-  return { ok: true, submissions: subs, missingEntities };
-}
-
-function handleReviewSubmission_(body) {
-  const receiptId = String(body.receiptId || '').trim();
-  const reviewStatus = String(body.reviewStatus || '').trim();
-  const adminNote = String(body.adminNote || '').trim();
-  if (!receiptId || !reviewStatus) throw new Error('Thiếu mã biên nhận hoặc trạng thái.');
-
-  const sh = getSheet_(SHEET_NAMES.SUBMISSIONS);
-  const values = sh.getDataRange().getValues();
-  let foundEmail = '';
-  let foundName = '';
-  let foundPeriod = '';
-
-  for (let i = 1; i < values.length; i++) {
-    if (String(values[i][0]).trim() === receiptId) {
-      sh.getRange(i + 1, 13).setValue(reviewStatus);
-      sh.getRange(i + 1, 14).setValue(adminNote);
-      foundEmail = String(values[i][8] || '').trim();
-      foundName = String(values[i][5] || '').trim();
-      foundPeriod = String(values[i][2] || '').trim();
-      break;
-    }
-  }
-
-  writeAuditLog_('admin', 'review_submission', receiptId + ' -> ' + reviewStatus);
-
-  if (reviewStatus === 'Yêu cầu bổ sung' && foundEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(foundEmail)) {
-    try {
-      MailApp.sendEmail({
-        to: foundEmail,
-        subject: '[Yêu cầu bổ sung báo cáo] ' + receiptId,
-        body:
-          'Kính gửi: ' + foundName + '\n\n' +
-          'Báo cáo (' + foundPeriod + ', Mã biên nhận: ' + receiptId + ') cần bổ sung/chỉnh sửa:\n' +
-          'Nội dung ghi chú của cán bộ kiểm tra: ' + (adminNote || 'Vui lòng rà soát lại biểu mẫu và gửi lại qua cổng trực tuyến.') + '\n\n' +
-          'Trân trọng.'
-      });
-    } catch (e) {
-      Logger.log('Lỗi gửi email yêu cầu bổ sung: ' + e);
-    }
-  }
-
-  return { ok: true };
-}
-
-function handleSendDeadlineReminders_(body) {
-  const periodId = String(body.periodId || '').trim();
-  if (!periodId) throw new Error('Chưa chọn kỳ báo cáo.');
-  const periods = readSheetObjects_(SHEET_NAMES.PERIODS);
-  const period = periods.find(p => p.id === periodId);
-  if (!period) throw new Error('Không tìm thấy kỳ báo cáo.');
-
-  const data = handleListAdminSubmissions_({ periodId });
-  const sentCount = sendReminderEmailsForPeriod_(period, data.missingEntities);
-  writeAuditLog_('admin', 'send_reminders', periodId + ' -> ' + sentCount + ' email');
-  return { ok: true, sentCount };
-}
-
-/**
- * Trigger chạy tự động hằng ngày (cài trong Triggers của Apps Script):
- * Tự gửi email nhắc trước 3 ngày & 1 ngày cho các cơ sở trong danh bạ chưa nộp.
- */
-function dailyDeadlineReminderTrigger() {
-  const periods = readSheetObjects_(SHEET_NAMES.PERIODS).filter(p => p.status !== 'closed' && p.deadline);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+function handleAiExtractPost_(body) {
   const props = PropertiesService.getScriptProperties();
+  const apiKey = props.getProperty(CONFIG_KEYS.GEMINI_API_KEY);
+  if (!apiKey) {
+    throw new Error('Chưa cấu hình GEMINI_API_KEY trong Script Properties.');
+  }
+  const model = props.getProperty(CONFIG_KEYS.GEMINI_MODEL) || 'gemini-2.5-flash';
+  const parts = [];
 
-  periods.forEach(p => {
-    const due = new Date(p.deadline + 'T00:00:00');
-    if (isNaN(due.getTime())) return;
-    const diffDays = Math.ceil((due.getTime() - today.getTime()) / 86400000);
-    if (diffDays !== 3 && diffDays !== 1) return;
+  const promptHeader = [
+    'Bạn là chuyên viên văn thư & quản lý nhà nước ngành Dược - Mỹ phẩm tại Việt Nam.',
+    'Hãy phân tích tài liệu được cung cấp và trích xuất thành ĐÚNG 1 JSON OBJECT theo chuẩn thể thức Nghị định 30/2020/NĐ-CP với các khóa sau:',
+    '- tabId: chọn 1 tabId phù hợp nhất từ danh sách: ' + JSON.stringify(body.availableTopics || []),
+    '- topicId: chọn 1 topicId phù hợp nhất trong danh sách trên',
+    '- docType: Loại văn bản (VD: Luật, Nghị định, Thông tư, Quyết định, Công văn, Thông báo, Hướng dẫn)',
+    '- code: Số và ký hiệu chuẩn NĐ 30 (VD: 163/2025/NĐ-CP, 120/SYT-NVD)',
+    '- issuer: Tên cơ quan ban hành văn bản',
+    '- issuedDate: Ngày ban hành (dd/mm/yyyy)',
+    '- effectiveDate: Ngày có hiệu lực hoặc mốc hạn xử lý',
+    '- tag: Nhãn ngắn 1-3 từ (VD: Đôn đốc, Khẩn, Mới nhất, Thu hồi)',
+    '- slug: chuỗi không dấu viết thường dùng cho URL ngắn (VD: cong-van-120-syt-nvd)',
+    '- title: Trích yếu nội dung văn bản chuẩn hành chính (VD: Về việc...)',
+    '- legalCitations: Viện dẫn các văn bản căn cứ pháp lý và văn bản liên quan (sửa đổi, bổ sung, thay thế) theo NĐ 30',
+    '- target: Đối tượng áp dụng / Nơi nhận (VD: Các cơ sở kinh doanh dược, CSKBCB, Cơ sở mỹ phẩm)',
+    '- targetCodes: mảng các mã phù hợp trong ["nha_thuoc", "ban_buon", "cskbcb", "my_pham", "qlnn"]',
+    '- summary: 1-2 câu tóm tắt nội dung chính',
+    '- detail: Các điểm yêu cầu thực hiện trọng tâm, chia gạch đầu dòng rõ ràng (chỉ lấy thông tin có trong văn bản)',
+    '- reportRequirement: object gồm { hasRequirement: boolean, frequency: string, deadline: string (YYYY-MM-DD hoặc rỗng), instructions: string } nếu văn bản có yêu cầu/đôn đốc nộp báo cáo.',
+    '',
+    'Chỉ trả về JSON hợp lệ. Tuyệt đối KHÔNG tự bịa số hiệu hoặc nội dung không có trong tài liệu.'
+  ].join('\n');
 
-    const sentKey = 'REMIND_' + p.id + '_' + diffDays;
-    if (props.getProperty(sentKey)) return;
+  parts.push({ text: promptHeader });
 
-    const data = handleListAdminSubmissions_({ periodId: p.id });
-    const count = sendReminderEmailsForPeriod_(p, data.missingEntities);
-    props.setProperty(sentKey, new Date().toISOString() + ' (' + count + ')');
-  });
-}
+  // Đính kèm tệp trực tiếp nếu Admin tải PDF/Ảnh lên
+  if (body.fileBase64) {
+    parts.push({
+      inlineData: {
+        mimeType: body.fileMime || 'application/pdf',
+        data: body.fileBase64
+      }
+    });
+  }
 
-function sendReminderEmailsForPeriod_(period, missingEntities) {
-  let count = 0;
-  (missingEntities || []).forEach(ent => {
-    const email = String(ent.email || '').trim();
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
-    try {
-      MailApp.sendEmail({
-        to: email,
-        subject: '[Nhắc hạn báo cáo] ' + period.title + ' (Hạn: ' + period.deadline + ')',
-        body:
-          'Kính gửi: ' + ent.name + ' (' + ent.entityId + ')\n\n' +
-          'Hệ thống ghi nhận đơn vị chưa nộp: ' + period.title + '\n' +
-          '- Hạn cuối nộp: ' + period.deadline + '\n' +
-          '- Cổng nộp trực tuyến: https://quanlyduoc19.github.io/#baocao\n\n' +
-          'Đề nghị đơn vị khẩn trương thực hiện báo cáo đúng quy định.\nTrân trọng.'
-      });
-      count++;
-    } catch (e) {
-      Logger.log('Không gửi được nhắc hạn cho ' + email + ': ' + e);
+  // Đọc từ URL (Drive / Docs / Web công khai) nếu Admin gửi Link
+  const sourceUrl = String(body.sourceUrl || '').trim();
+  if (sourceUrl) {
+    const fetched = fetchSourceFromUrl_(sourceUrl);
+    if (fetched.inlineData) {
+      parts.push({ inlineData: fetched.inlineData });
+    } else if (fetched.text) {
+      parts.push({ text: '\nNỘI DUNG ĐỌC TỪ LINK (' + sourceUrl + '):\n' + fetched.text });
     }
-  });
-  return count;
+  }
+
+  if (body.rawText) {
+    parts.push({ text: '\nVĂN BẢN GỐC ĐƯỢC DÁN:\n' + String(body.rawText).slice(0, 40000) });
+  }
+
+  const jsonText = callGeminiParts_(apiKey, model, parts, true);
+  const extracted = JSON.parse(jsonText);
+  return { ok: true, extracted };
 }
 
-// ============================================================================
-// TÍCH HỢP GEMINI API (CHỈ GỌI TỪ SERVER, ĐỌC KEY TỪ SCRIPT PROPERTIES)
-// ============================================================================
+function fetchSourceFromUrl_(url) {
+  // 1. Nhận diện link Google Docs / Sheets / Drive
+  const driveIdMatch = url.match(/\/d\/([a-zA-Z0-9_-]{20,})/) || url.match(/[?&]id=([a-zA-Z0-9_-]{20,})/);
+  if (/docs\.google\.com\/document/i.test(url) && driveIdMatch) {
+    const docText = DocumentApp.openById(driveIdMatch[1]).getBody().getText();
+    return { text: docText.slice(0, 40000) };
+  }
+  if (/drive\.google\.com/i.test(url) && driveIdMatch) {
+    const file = DriveApp.getFileById(driveIdMatch[1]);
+    const mime = file.getMimeType();
+    if (mime === 'application/vnd.google-apps.document') {
+      return { text: DocumentApp.openById(driveIdMatch[1]).getBody().getText().slice(0, 40000) };
+    }
+    if (mime === 'application/pdf' || mime.indexOf('image/') === 0) {
+      const bytes = file.getBlob().getBytes();
+      if (bytes.length > 15 * 1024 * 1024) {
+        throw new Error('File PDF trên Drive vượt quá 15 MB để gửi trực tiếp vào Gemini.');
+      }
+      return { inlineData: { mimeType: mime, data: Utilities.base64Encode(bytes) } };
+    }
+    return { text: file.getBlob().getDataAsString('UTF-8').slice(0, 40000) };
+  }
+
+  // 2. Link Website công khai hoặc link PDF trực tiếp
+  const res = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true });
+  const code = res.getResponseCode();
+  if (code < 200 || code >= 300) {
+    throw new Error('Không truy cập được link (HTTP ' + code + '). Hãy tải file PDF hoặc dán văn bản gốc.');
+  }
+  const headers = res.getAllHeaders();
+  const contentType = String(headers['Content-Type'] || headers['content-type'] || '').toLowerCase();
+  if (contentType.indexOf('application/pdf') !== -1 || contentType.indexOf('image/') === 0) {
+    const bytes = res.getContent();
+    if (bytes.length > 15 * 1024 * 1024) {
+      throw new Error('File PDF từ link vượt quá 15 MB.');
+    }
+    return {
+      inlineData: {
+        mimeType: contentType.split(';')[0].trim(),
+        data: Utilities.base64Encode(bytes)
+      }
+    };
+  }
+  const rawHtml = res.getContentText('UTF-8') || '';
+  const stripped = rawHtml
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!stripped || stripped.length < 40) {
+    throw new Error('Trang web không có nội dung văn bản đọc trực tiếp được (có thể dùng JS hoặc chặn bot). Hãy dán văn bản hoặc tải PDF.');
+  }
+  return { text: stripped.slice(0, 40000) };
+}
+
 function handleAskAI_(body) {
   const props = PropertiesService.getScriptProperties();
   const apiKey = props.getProperty(CONFIG_KEYS.GEMINI_API_KEY);
@@ -595,65 +798,29 @@ function handleAskAI_(body) {
 
   const model = props.getProperty(CONFIG_KEYS.GEMINI_MODEL) || 'gemini-2.5-flash';
   const prompt = [
-    'Bạn là Trợ lý hướng dẫn nghiệp vụ Dược, Mỹ phẩm và Chế độ báo cáo của Cổng thông tin quản lý nhà nước.',
-    'NGUYÊN TẮC BẮT BUỘC:',
-    '1. Chỉ trả lời dựa trên TÀI LIỆU NỘI BỘ và KỲ BÁO CÁO ĐANG MỞ được cung cấp dưới đây. Tuyệt đối KHÔNG tự bịa số hiệu luật/thông tư/nghị định không có trong ngữ cảnh.',
-    '2. Nếu ngữ cảnh chưa đủ để kết luận chắc chắn, nêu rõ phần đã có trong cổng và khuyên người dùng liên hệ cán bộ phụ trách hoặc xem mục liên quan.',
-    '3. Trả lời ngắn gọn, chia gạch đầu dòng rõ ràng bằng tiếng Việt.',
+    'Bạn là Trợ lý hướng dẫn nghiệp vụ Dược - Mỹ phẩm và Chế độ báo cáo của Sở Y tế tỉnh Thái Nguyên.',
+    '1. Chỉ trả lời dựa trên TÀI LIỆU và ĐỢT BÁO CÁO ĐANG MỞ được cung cấp bên dưới. Không bịa đặt số hiệu văn bản.',
+    '2. Trình bày ngắn gọn, rõ ràng bằng tiếng Việt.',
     '',
     'CÂU HỎI: ' + question,
-    'ĐỐI TƯỢNG ĐANG CHỌN: ' + (body.roleFilter || 'all'),
-    'KỲ BÁO CÁO ĐANG MỞ: ' + JSON.stringify(body.openPeriods || []),
-    'TÀI LIỆU LIÊN QUAN TRÊN CỔNG: ' + JSON.stringify(body.contextDocs || [])
+    'ĐỐI TƯỢNG: ' + (body.roleFilter || 'all'),
+    'ĐỢT BÁO CÁO ĐANG MỞ: ' + JSON.stringify(body.openPeriods || []),
+    'VĂN BẢN LIÊN QUAN: ' + JSON.stringify(body.contextDocs || [])
   ].join('\n');
 
-  const answer = callGeminiText_(apiKey, model, prompt, false);
+  const answer = callGeminiParts_(apiKey, model, [{ text: prompt }], false);
   return { ok: true, answer };
 }
 
-function handleAiExtractPost_(body) {
-  const props = PropertiesService.getScriptProperties();
-  const apiKey = props.getProperty(CONFIG_KEYS.GEMINI_API_KEY);
-  if (!apiKey) {
-    throw new Error('Chưa cấu hình GEMINI_API_KEY trong Script Properties của Apps Script.');
-  }
-  const rawText = String(body.rawText || '').trim();
-  if (!rawText) throw new Error('Chưa có văn bản đầu vào.');
-
-  const model = props.getProperty(CONFIG_KEYS.GEMINI_MODEL) || 'gemini-2.5-flash';
-  const prompt = [
-    'Hãy trích xuất thông tin từ văn bản pháp luật / thông báo chuyên ngành Dược hoặc Mỹ phẩm dưới đây thành đúng 1 JSON object với các khóa:',
-    '- tabId: chọn 1 trong ["duoc", "mypham", "baocao", "vanban"]',
-    '- topicId: chọn 1 topicId phù hợp nhất trong danh sách: ' + JSON.stringify(body.availableTopics || []),
-    '- title: tiêu đề ngắn gọn, chuẩn hành chính',
-    '- code: số hiệu văn bản hoặc mã ngắn (VD: "TT 18/2026" hoặc "THU HỒI")',
-    '- date: ngày ban hành / hiệu lực / mốc xử lý nếu có',
-    '- tag: nhãn 1-3 từ (VD: "Mới nhất", "Khẩn", "Mỹ phẩm")',
-    '- target: chuỗi mô tả đối tượng áp dụng',
-    '- targetCodes: mảng gồm các giá trị phù hợp trong ["nha_thuoc", "ban_buon", "cskbcb", "my_pham", "qlnn"]',
-    '- summary: 1-2 câu tóm tắt ngắn gọn',
-    '- detail: các điểm lưu ý chính chia gạch đầu dòng (chỉ lấy thông tin có trong văn bản gốc)',
-    '',
-    'VĂN BẢN GỐC:\n' + rawText
-  ].join('\n');
-
-  const jsonText = callGeminiText_(apiKey, model, prompt, true);
-  const extracted = JSON.parse(jsonText);
-  return { ok: true, extracted };
-}
-
-function callGeminiText_(apiKey, model, promptText, asJson) {
+function callGeminiParts_(apiKey, model, parts, asJson) {
   const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(apiKey);
   const payload = {
-    contents: [{ parts: [{ text: promptText }] }],
-    generationConfig: {
-      temperature: asJson ? 0.1 : 0.2
-    }
+    contents: [{ parts }],
+    generationConfig: { temperature: asJson ? 0.1 : 0.2 }
   };
   if (asJson) {
     payload.generationConfig.responseMimeType = 'application/json';
   }
-
   const res = UrlFetchApp.fetch(url, {
     method: 'post',
     contentType: 'application/json',
@@ -665,13 +832,13 @@ function callGeminiText_(apiKey, model, promptText, asJson) {
   if (code < 200 || code >= 300) {
     throw new Error((data.error && data.error.message) || ('Gemini API lỗi HTTP ' + code));
   }
-  const text = data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
+  const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
   if (!text) throw new Error('Gemini không trả về nội dung.');
   return text;
 }
 
 // ============================================================================
-// ĐỒNG BỘ TỰ ĐỘNG data.json LÊN GITHUB PAGES
+// 7. ĐỒNG BỘ data.json LÊN GITHUB & DỰNG PAYLOAD CÔNG KHAI
 // ============================================================================
 function syncDataJsonToGitHub_() {
   const props = PropertiesService.getScriptProperties();
@@ -685,7 +852,7 @@ function syncDataJsonToGitHub_() {
   const headers = {
     Authorization: 'Bearer ' + token,
     Accept: 'application/vnd.github+json',
-    'User-Agent': 'QLD19-AppsScript'
+    'User-Agent': 'QLD19-Portal'
   };
 
   let existingSha = '';
@@ -698,12 +865,11 @@ function syncDataJsonToGitHub_() {
     existingSha = JSON.parse(getRes.getContentText()).sha || '';
   }
 
-  const payloadObj = buildPublicPayload_();
-  const jsonStr = JSON.stringify(payloadObj, null, 2);
+  const jsonStr = JSON.stringify(buildPublicPayload_(), null, 2);
   const contentB64 = Utilities.base64Encode(Utilities.newBlob(jsonStr, 'application/json', 'data.json').getBytes());
 
   const putBody = {
-    message: 'chore: sync data.json from Google Sheets',
+    message: 'chore: sync data.json from Portal Sheets',
     content: contentB64,
     branch
   };
@@ -720,16 +886,44 @@ function syncDataJsonToGitHub_() {
 }
 
 function buildPublicPayload_() {
-  const posts = readSheetObjects_(SHEET_NAMES.POSTS).map(r => {
+  const settingsRows = readSheetObjects_(SHEET_NAMES.SETTINGS);
+  const siteSettings = {};
+  settingsRows.forEach(r => {
+    if (!r.key) return;
+    siteSettings[r.key] = r.key === 'noticeEnabled'
+      ? String(r.value).toLowerCase() !== 'false'
+      : r.value;
+  });
+
+  const tabs = readSheetObjects_(SHEET_NAMES.STRUCTURE).map(t => {
+    let topics = [];
+    try { topics = JSON.parse(t.topicsJson || '[]'); } catch {}
+    return {
+      id: t.tabId,
+      label: t.tabLabel,
+      color: t.tabColor || '#005C9C',
+      iconKey: t.iconKey || 'book',
+      order: Number(t.tabOrder) || 1,
+      visible: String(t.visible).toUpperCase() !== 'FALSE',
+      topics
+    };
+  });
+
+  const items = readSheetObjects_(SHEET_NAMES.POSTS).map(r => {
     let links = [];
     try { links = JSON.parse(r.linksJson || '[]'); } catch {}
     return {
       id: r.id,
+      slug: r.slug,
       topic: r.topic,
+      docType: r.docType,
       code: r.code,
+      issuer: r.issuer,
+      issuedDate: r.issuedDate,
       date: r.date,
       tag: r.tag,
       title: r.title,
+      legalCitations: r.legalCitations,
       summary: r.summary,
       target: r.target,
       targetCodes: String(r.targetCodes || '').split(',').map(s => s.trim()).filter(Boolean),
@@ -740,14 +934,24 @@ function buildPublicPayload_() {
 
   const reportPeriods = readSheetObjects_(SHEET_NAMES.PERIODS).map(p => ({
     id: p.id,
+    slug: p.slug || p.id,
     title: p.title,
     frequency: p.frequency,
     targetTypes: String(p.targetTypes || '').split(',').map(s => s.trim()).filter(Boolean),
     deadline: p.deadline,
-    legalRef: p.legalRef,
+    dispatchCode: p.dispatchCode,
+    dispatchTitle: p.dispatchTitle,
+    dispatchUrl: p.dispatchUrl,
+    linkedPostId: p.linkedPostId,
+    reportSheetId: p.reportSheetId,
+    reporterUrl: p.reporterUrl,
     templateUrl: p.templateUrl,
-    description: p.description,
-    status: p.status || 'open'
+    instructions: p.instructions,
+    status: p.status || 'open',
+    stats: {
+      registered: Number(p.registeredCount || 0),
+      completed: Number(p.completedCount || 0)
+    }
   }));
 
   const aiKnowledge = readSheetObjects_(SHEET_NAMES.AI_KB).map(k => ({
@@ -759,30 +963,31 @@ function buildPublicPayload_() {
   }));
 
   return {
-    version: '2.0',
+    version: '3.0',
     updatedAt: new Date().toISOString(),
-    meta: { unitName: 'Cổng Quản lý Dược & Mỹ phẩm' },
-    items: posts,
+    siteSettings,
+    tabs,
+    items,
     reportPeriods,
     aiKnowledge
   };
 }
 
 // ============================================================================
-// TIỆN ÍCH SHEET & GOOGLE DRIVE
+// 8. TIỆN ÍCH SHEET, DRIVE & SEED DỮ LIỆU
 // ============================================================================
 function getSpreadsheet_() {
   const props = PropertiesService.getScriptProperties();
   const savedId = props.getProperty(CONFIG_KEYS.SPREADSHEET_ID);
   if (savedId) {
-    return SpreadsheetApp.openById(savedId);
+    try { return SpreadsheetApp.openById(savedId); } catch {}
   }
   const active = SpreadsheetApp.getActiveSpreadsheet();
   if (active) {
     props.setProperty(CONFIG_KEYS.SPREADSHEET_ID, active.getId());
     return active;
   }
-  const created = SpreadsheetApp.create('CSDL_QuanLyDuoc_MyPham');
+  const created = SpreadsheetApp.create('CSDL_CongThongTin_NghiepVuDuoc');
   props.setProperty(CONFIG_KEYS.SPREADSHEET_ID, created.getId());
   return created;
 }
@@ -847,25 +1052,29 @@ function ensureDriveFolders_() {
     try { rootFolder = DriveApp.getFolderById(rootId); } catch {}
   }
   if (!rootFolder) {
-    rootFolder = DriveApp.createFolder('QLD_MyPham_Portal');
+    rootFolder = DriveApp.createFolder('QLD_ThaiNguyen_Portal');
     props.setProperty(CONFIG_KEYS.ROOT_FOLDER_ID, rootFolder.getId());
   }
 
   let pubId = props.getProperty(CONFIG_KEYS.PUBLIC_FOLDER_ID);
+  if (pubId) {
+    try { DriveApp.getFolderById(pubId); } catch { pubId = ''; }
+  }
   if (!pubId) {
-    const pub = getOrCreateSubfolder_(rootFolder, '01_TaiLieu_CongKhai');
-    pubId = pub.getId();
+    pubId = getOrCreateSubfolder_(rootFolder, '01_TaiLieu_CongKhai').getId();
     props.setProperty(CONFIG_KEYS.PUBLIC_FOLDER_ID, pubId);
   }
 
-  let repId = props.getProperty(CONFIG_KEYS.REPORTS_FOLDER_ID);
-  if (!repId) {
-    const rep = getOrCreateSubfolder_(rootFolder, '02_BaoCao_CoSo_Nop');
-    repId = rep.getId();
-    props.setProperty(CONFIG_KEYS.REPORTS_FOLDER_ID, repId);
+  let archId = props.getProperty(CONFIG_KEYS.ARCHIVE_FOLDER_ID);
+  if (archId) {
+    try { DriveApp.getFolderById(archId); } catch { archId = ''; }
+  }
+  if (!archId) {
+    archId = getOrCreateSubfolder_(rootFolder, '02_SoDo_LuuTru_XLSX').getId();
+    props.setProperty(CONFIG_KEYS.ARCHIVE_FOLDER_ID, archId);
   }
 
-  return { rootFolderId: rootFolder.getId(), publicFolderId: pubId, reportsFolderId: repId };
+  return { rootFolderId: rootFolder.getId(), publicFolderId: pubId, archiveFolderId: archId };
 }
 
 function getOrCreateSubfolder_(parentFolder, name) {
@@ -875,9 +1084,9 @@ function getOrCreateSubfolder_(parentFolder, name) {
 }
 
 function seedFromRemoteDataJsonIfEmpty_() {
+  const structSh = getSheet_(SHEET_NAMES.STRUCTURE);
   const postSh = getSheet_(SHEET_NAMES.POSTS);
-  const periodSh = getSheet_(SHEET_NAMES.PERIODS);
-  if (postSh.getLastRow() > 1 || periodSh.getLastRow() > 1) return;
+  if (structSh.getLastRow() > 1 || postSh.getLastRow() > 1) return;
 
   try {
     const res = UrlFetchApp.fetch('https://quanlyduoc19.github.io/data.json', { muteHttpExceptions: true });
@@ -885,40 +1094,56 @@ function seedFromRemoteDataJsonIfEmpty_() {
     const data = JSON.parse(res.getContentText());
     const now = new Date().toISOString();
 
+    if (data.siteSettings) {
+      const setSh = getSheet_(SHEET_NAMES.SETTINGS);
+      Object.keys(data.siteSettings).forEach(k => setSh.appendRow([k, String(data.siteSettings[k])]));
+    }
+    (data.tabs || []).forEach((t, idx) => {
+      structSh.appendRow([t.id, t.label, t.color || '#005C9C', t.iconKey || 'book', t.order || (idx + 1), t.visible !== false ? 'TRUE' : 'FALSE', JSON.stringify(t.topics || [])]);
+    });
     (data.items || []).forEach(it => {
       postSh.appendRow([
-        it.id, it.topic, it.code || '', it.date || '', it.tag || '',
-        it.title, it.summary || '', it.target || '',
-        Array.isArray(it.targetCodes) ? it.targetCodes.join(',') : '',
+        it.id, it.slug || it.id, it.topic, it.docType || '', it.code || '', it.issuer || '',
+        it.issuedDate || '', it.date || '', it.tag || '', it.title, it.legalCitations || '',
+        it.summary || '', it.target || '', Array.isArray(it.targetCodes) ? it.targetCodes.join(',') : '',
         it.detail || '', JSON.stringify(it.links || []), now
       ]);
     });
-
+    const periodSh = getSheet_(SHEET_NAMES.PERIODS);
     (data.reportPeriods || []).forEach(p => {
       periodSh.appendRow([
-        p.id, p.title, p.frequency || 'Định kỳ',
+        p.id, p.slug || p.id, p.title, p.frequency || 'Định kỳ',
         Array.isArray(p.targetTypes) ? p.targetTypes.join(',') : '',
-        p.deadline || '', p.legalRef || '', p.templateUrl || '',
-        p.description || '', p.status || 'open', now
+        p.deadline || '', p.dispatchCode || '', p.dispatchTitle || '', p.dispatchUrl || '',
+        p.linkedPostId || '', p.reportSheetId || '', p.reporterUrl || '', p.templateUrl || '',
+        p.instructions || '', p.status || 'open', p.stats?.registered || 0, p.stats?.completed || 0, now
       ]);
     });
-
     const kbSh = getSheet_(SHEET_NAMES.AI_KB);
-    if (kbSh.getLastRow() <= 1) {
-      (data.aiKnowledge || []).forEach(k => {
-        kbSh.appendRow([k.id, k.topic || '', k.question, k.answer, k.sourceRef || '']);
-      });
-    }
+    (data.aiKnowledge || []).forEach(k => {
+      kbSh.appendRow([k.id, k.topic || '', k.question, k.answer, k.sourceRef || '']);
+    });
   } catch (e) {
-    Logger.log('Bỏ qua nạp mẫu từ GitHub (chưa có data.json): ' + e);
+    Logger.log('Bỏ qua nạp mẫu từ GitHub: ' + e);
   }
 }
 
 function writeAuditLog_(actor, action, detail) {
   try {
-    const sh = getSheet_(SHEET_NAMES.LOGS);
-    sh.appendRow([new Date().toISOString(), actor, action, String(detail || '').slice(0, 500)]);
+    getSheet_(SHEET_NAMES.LOGS).appendRow([new Date().toISOString(), actor, action, String(detail || '').slice(0, 500)]);
   } catch {}
+}
+
+function normalizeCompare_(str) {
+  return String(str || '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[đĐ]/g, 'd').toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function formatCellValue_(val) {
+  if (val instanceof Date) return Utilities.formatDate(val, 'Asia/Ho_Chi_Minh', 'dd/MM/yyyy HH:mm');
+  return String(val || '');
 }
 
 function sanitizeFileName_(name) {

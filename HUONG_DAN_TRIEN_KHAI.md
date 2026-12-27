@@ -1,149 +1,110 @@
-# Hướng dẫn chi tiết triển khai & vận hành Cổng Quản lý Dược · Mỹ phẩm · Báo cáo
+# Hướng dẫn triển khai & vận hành Cổng Nghiệp vụ Dược - Sở Y tế tỉnh Thái Nguyên
 
-Tài liệu này hướng dẫn đầy đủ **trước – trong – sau** khi đưa hệ thống lên `https://quanlyduoc19.github.io`, kết hợp **GitHub Pages + Google Apps Script + Google Sheets/Drive + Gemini API** cùng với 2 secret bạn đã chuẩn bị sẵn (`RCLONE_CONF`, `NOTEBOOKLM_AUTH_STORAGE_B64`).
+Tài liệu hướng dẫn đầy đủ **trước – trong – sau** khi triển khai cổng `https://quanlyduoc19.github.io`, kết nối liền mạch với **Hệ thống Báo cáo đang chạy** của bạn (không cần làm lại), quản lý toàn bộ cấu hình qua **Secrets**, hỗ trợ **tùy chỉnh giao diện/Tab/Danh mục**, **lưu sơ đồ Drive (.xlsx theo ngày giờ)**, **Gemini trích xuất chuẩn NĐ 30/2020/NĐ-CP** và **đường dẫn ngắn `/baocao/<slug>`**.
 
 ---
 
-## 1. Cấu trúc bộ mã nguồn trong thư mục `D:\cong-viec\qld19`
+## 1. Cấu trúc mã nguồn tại `D:\cong-viec\qld19`
 
-| Tệp / Thư mục | Vai trò |
+| Tệp / Thư mục | Chức năng |
 | :--- | :--- |
-| `index.html`, `styles.css`, `app.js` | Giao diện web công khai + cổng nộp báo cáo + tra cứu biên nhận + trợ lý AI + CMS quản trị (`?admin=1`). |
-| `data.json` | Dữ liệu tĩnh (`items`, `reportPeriods`, `aiKnowledge`) giúp trang tải tức thì dưới 0,3 giây. |
-| `gas/Code.gs` | Mã nguồn Google Apps Script (CSDL Google Sheets, lưu file Drive, cấp mã biên nhận, đối soát, nhắc hạn email, gọi Gemini API, đồng bộ ngược `data.json` lên GitHub). |
-| `scripts/sync_drive_index.py` | Quét thư mục `./docs` sau khi `rclone` tải từ Drive, tạo `./docs/manifest.json` và tự gắn link tải về vào `data.json`. |
-| `scripts/sync_notebooklm.py` | Dùng `NOTEBOOKLM_AUTH_STORAGE_B64` hỏi tổng hợp tri thức từ NotebookLM để làm giàu `aiKnowledge` trong `data.json`. |
-| `.github/workflows/sync-drive-and-notebooklm.yml` | GitHub Actions tự động hóa `rclone` + `NotebookLM` và đẩy thay đổi vào nhánh `main`. |
+| `index.html`, `styles.css`, `app.js`, `404.html` | Giao diện 5 khu vực rõ nét, tự vừa màn hình điện thoại (không mất chữ tab), hỗ trợ đường dẫn ngắn `/baocao/<slug>`. |
+| `config.json` | Chứa `apiUrl` (Portal Apps Script) và `reportAppUrl` (Hệ thống Báo cáo đang chạy) — **tự nạp từ GitHub Secrets**, khi thay thế file code không phải sửa tay. |
+| `data.json` | Dữ liệu toàn cổng (`siteSettings`, `tabs`, `items`, `reportPeriods`, `aiKnowledge`). |
+| `gas/Code.gs` & `gas/appsscript.json` | Backend Portal Apps Script mới (cùng tài khoản Google sở hữu `PARENTFOLDERID` để đọc tự động danh sách đợt báo cáo, không đụng vào Web App báo cáo đang chạy). |
+| `scripts/generate_short_links.py` | Tự động sinh trang tĩnh HTTP 200 cho đường dẫn ngắn (VD: `baocao/myphamnam2026/index.html`) kèm thẻ OpenGraph để chia sẻ đẹp trên Zalo/Facebook. |
+| `scripts/sync_drive_index.py` | Quét `./docs/` sau khi `rclone` đồng bộ Drive và gắn link tài liệu vào `data.json`. |
+| `scripts/sync_notebooklm.py` | Dùng `NOTEBOOKLM_AUTH_STORAGE_B64` đồng bộ tri thức từ NotebookLM vào `aiKnowledge`. |
+| `.github/workflows/deploy-config-and-links.yml` | Tự bơm `config.json` từ Secrets và cập nhật toàn bộ đường dẫn ngắn mỗi khi đẩy code hoặc sửa `data.json`. |
+| `.github/workflows/sync-drive-and-notebooklm.yml` | Đồng bộ Google Drive (`RCLONE_CONF`) & NotebookLM (`NOTEBOOKLM_AUTH_STORAGE_B64`). |
 
 ---
 
-## 2. Giai đoạn TRƯỚC KHI ĐƯA LÊN MẠNG (Chuẩn bị & Kiểm thử cục bộ)
+## 2. Giai đoạn TRƯỚC KHI ĐƯA LÊN MẠNG
 
 ### Bước 2.1. Chạy thử giao diện trên máy cá nhân
-Trình duyệt chặn lệnh `fetch('./data.json')` nếu mở trực tiếp bằng đường dẫn `file://`. Trên máy hiện đã cài sẵn Python 3, hãy mở PowerShell tại `D:\cong-viec\qld19` và chạy:
-
+Mở PowerShell tại `D:\cong-viec\qld19` và chạy:
 ```powershell
 py -m http.server 8000
 ```
+Mở trình duyệt vào `http://localhost:8000` (hoặc thử ngay đường dẫn ngắn `http://localhost:8000/baocao/myphamnam2026/`).
 
-Sau đó mở trình duyệt vào địa chỉ `http://localhost:8000` để kiểm tra giao diện, bộ lọc đối tượng, tab Báo cáo và tra cứu mẫu.
+### Bước 2.2. Triển khai Portal Google Apps Script (`gas/Code.gs`)
+> **Lưu ý:** Dùng **cùng tài khoản Google đang sở hữu thư mục `PARENTFOLDERID` (`1Td7O8BU-UY6B8JRP-nCRJk8UDImP9Y0E`)** của hệ thống báo cáo đang hoạt động. Bạn **không cần sửa hay deploy lại** dự án Web App báo cáo cũ.
 
-### Bước 2.2. Chuẩn bị Google Sheets, Google Drive & Triển khai `gas/Code.gs`
-1. Truy cập `https://script.google.com/` → **Dự án mới (New project)** → đặt tên (ví dụ: `QLD19_Backend`).
-2. Xóa toàn bộ nội dung mặc định trong `Code.gs`, copy toàn bộ nội dung tệp `gas/Code.gs` dán vào và bấm **Lưu (Ctrl+S)**.
-3. Chọn hàm **`setupDatabase`** trên thanh công cụ → bấm **Chạy (Run)** → cấp quyền Google Sheets, Google Drive và Gmail cho tài khoản Google của cơ quan quản lý.
-   - Hàm này tự tạo file Google Sheets `CSDL_QuanLyDuoc_MyPham` (gồm 6 sheet: `Posts`, `ReportPeriods`, `Entities`, `Submissions`, `AIKnowledge`, `AuditLogs`) và thư mục Drive `QLD_MyPham_Portal` gồm 2 thư mục con:
-     - `01_TaiLieu_CongKhai` (chứa biểu mẫu, văn bản công khai)
-     - `02_BaoCao_CoSo_Nop` (lưu riêng tư toàn bộ báo cáo các cơ sở gửi lên)
-   - Mở xem **Nhật ký thực thi (Execution log)** để lấy **Spreadsheet ID** vừa tạo, vào Google Drive mở file Sheet đó để nhập danh bạ cơ sở vào sheet **`Entities`**.
-4. Vào **Cài đặt dự án (Project Settings)** → mục **Thuộc tính tập lệnh (Script Properties)** → thêm các khóa sau:
-   - `ADMIN_PASSWORD` *(Bắt buộc)*: Mật khẩu đăng nhập trang quản trị (đặt mật khẩu mạnh).
-   - `GEMINI_API_KEY` *(Khuyên dùng)*: Tạo miễn phí/trả phí tại `https://aistudio.google.com/apikey` để bật Trợ lý AI hỏi đáp & tự động điền form văn bản.
-   - `GEMINI_MODEL` *(Tùy chọn)*: Mặc định `gemini-2.5-flash`.
-   - `GITHUB_TOKEN` *(Khuyên dùng)*: Tạo Fine-grained Personal Access Token trên GitHub (chỉ cấp quyền **Contents: Read & write** cho đúng repo `quanlyduoc19.github.io`) để mỗi khi Admin đăng/sửa bài, Apps Script tự cập nhật thẳng tệp `data.json` trên GitHub.
-5. Bấm **Triển khai (Deploy)** → **Tùy chọn triển khai mới (New deployment)** → chọn loại **Ứng dụng web (Web app)**:
-   - **Execute as (Thực thi dưới dạng):** `Me` (tài khoản của bạn — bắt buộc để ghi Drive/Sheets dù người nộp không đăng nhập Google).
-   - **Who has access (Ai có quyền truy cập):** `Anyone` (Bất kỳ ai).
-6. Copy đường dẫn Web App có đuôi `.../exec`.
-
-> **Lưu ý quan trọng khi cập nhật `Code.gs` về sau:** Mỗi lần sửa `Code.gs`, phải chọn **Deploy → Manage deployments → biểu tượng cây bút (Edit) → Version: New version → Deploy** thì thay đổi mới có hiệu lực trên URL `.../exec`.
-
-### Bước 2.3. Gắn `API_URL` vào `app.js`
-Mở tệp `app.js`, dán đường dẫn `.../exec` vừa copy vào dòng `API_URL`:
-
-```javascript
-const SITE_CONFIG = {
-  DATA_URL: './data.json',
-  API_URL: 'https://script.google.com/macros/s/MA_CUA_BAN/exec',
-  SHOW_FOOTER_LOGIN: true,
-  MAX_UPLOAD_MB: 12
-};
-```
-
-### Bước 2.4. Bật Trigger nhắc hạn báo cáo tự động (tùy chọn)
-Trong Apps Script Editor → biểu tượng đồng hồ **Triggers (Trình kích hoạt)** → **Add Trigger**:
-- Function: `dailyDeadlineReminderTrigger`
-- Event source: `Time-driven` → `Day timer` → `8am to 9am`.
-Hệ thống sẽ tự động kiểm tra trước hạn 3 ngày và 1 ngày, gửi email nhắc các cơ sở trong sheet `Entities` chưa nộp báo cáo.
+1. Vào `https://script.google.com/` → **Dự án mới (New project)** → đặt tên `QLD_ThaiNguyen_Portal`.
+2. Trong phần **Cài đặt dự án (Project Settings)**, tích chọn **"Hiển thị tệp kê khai 'appsscript.json' trong trình chỉnh sửa"** → mở `appsscript.json` và thay bằng nội dung của `gas/appsscript.json`.
+3. Mở `Code.gs`, dán toàn bộ nội dung của `gas/Code.gs` vào và bấm **Lưu (Ctrl+S)**.
+4. Vào **Project Settings → Script Properties (Thuộc tính tập lệnh)** và thêm các khóa bí mật sau:
+   - `ADMIN_PASSWORD` *(Bắt buộc)*: Mật khẩu đăng nhập quản trị (`?admin=1`).
+   - `REPORT_PARENT_FOLDER_ID` *(Bắt buộc để đọc đợt báo cáo)*: Dán ID thư mục gốc chứa các đợt báo cáo hiện nay (`1Td7O8BU-UY6B8JRP-nCRJk8UDImP9Y0E`).
+   - `GEMINI_API_KEY` *(Khuyên dùng)*: API Key từ Google AI Studio (`https://aistudio.google.com/apikey`).
+   - `GITHUB_TOKEN` *(Khuyên dùng)*: Fine-grained PAT trên GitHub cấp quyền **Contents: Read & write** cho repo `quanlyduoc19.github.io` để tự đồng bộ `data.json`.
+   - `ARCHIVE_FOLDER_ID` *(Tùy chọn)*: Nếu muốn lưu Sơ đồ Google Sheet & bản sao `.xlsx` vào 1 thư mục Drive có sẵn thì dán ID vào đây; nếu bỏ trống, hàm `setupDatabase` sẽ tự tạo thư mục `QLD_ThaiNguyen_Portal/02_SoDo_LuuTru_XLSX`.
+5. Chọn hàm **`setupDatabase`** trên thanh công cụ → bấm **Chạy (Run)** → cấp quyền Drive, Sheets, Docs, External Request.
+6. Bấm **Deploy (Triển khai) → New deployment → Web app**:
+   - **Execute as:** `Me`
+   - **Who has access:** `Anyone`
+7. Copy URL Web App mới vừa nhận được (có đuôi `.../exec`).
 
 ---
 
-## 3. Đẩy mã nguồn lên GitHub (`quanlyduoc19/quanlyduoc19.github.io`)
+## 3. Cấu hình GitHub Secrets & Đẩy mã nguồn lên GitHub
 
-Hiện máy Windows chưa cài `git`, bạn có **1 trong 2 cách**:
+### Bước 3.1. Khai báo Secrets & Variables trên GitHub
+Vào `https://github.com/quanlyduoc19/quanlyduoc19.github.io/settings/secrets/actions`:
 
-### Cách A: Cài Git cho Windows (Khuyên dùng để cập nhật nhanh về sau)
-Chạy lệnh sau trong PowerShell:
-```powershell
-winget install --id Git.Git -e --source winget
-```
-Sau đó khởi tạo & đẩy từ `D:\cong-viec\qld19` (hoặc dùng **GitHub Desktop** cho trực quan).
+**Tab Secrets:**
+- `GAS_API_URL`: Dán URL Portal Apps Script vừa triển khai ở Bước 2.2.
+- `REPORT_APP_URL`: Dán URL Web App của **hệ thống báo cáo đang chạy** của bạn (link `.../exec` cũ đang dùng để mở `Admin.html`).
+- `RCLONE_CONF`: *(Đã có sẵn)* Chấp nhận cả text thuần lẫn base64.
+- `NOTEBOOKLM_AUTH_STORAGE_B64`: *(Đã có sẵn)* Chuỗi base64 `storage_state.json`.
 
-### Cách B: Tải trực tiếp qua giao diện Web GitHub
-1. Truy cập `https://github.com/quanlyduoc19/quanlyduoc19.github.io`.
-2. Chọn **Add file → Upload files**.
-3. Kéo thả toàn bộ các tệp trong `D:\cong-viec\qld19` (`index.html`, `styles.css`, `app.js`, `data.json`, `HUONG_DAN_TRIEN_KHAI.md`, thư mục `gas/`, `scripts/`, `.github/`) vào trang upload và bấm **Commit changes**.
-   - *Lưu ý:* Khi upload qua web, hãy đảm bảo thư mục `.github/workflows/sync-drive-and-notebooklm.yml` giữ đúng đường dẫn thư mục; nếu trình duyệt ẩn thư mục dấu chấm `.github`, bạn có thể tạo file mới trực tiếp trên GitHub với tên `.github/workflows/sync-drive-and-notebooklm.yml` rồi dán nội dung vào.
+**Tab Variables (tùy chọn bổ sung cho `rclone` & `NotebookLM`):**
+- `GDRIVE_PUBLIC_PATH`: Đường dẫn thư mục tài liệu công khai trên Drive (VD: `gdrive:QLD_ThaiNguyen_Portal/01_TaiLieu_CongKhai`).
+- `NOTEBOOKLM_ID`: ID Notebook trên NotebookLM.
+- `AI_SYNC_QUESTIONS`: Danh sách câu hỏi (mỗi dòng 1 câu) để đồng bộ vào `aiKnowledge`.
 
----
+> Nhờ workflow `deploy-config-and-links.yml`, mỗi khi bạn thay thế/cập nhật bất kỳ file nào (`index.html`, `app.js`, `styles.css`, `data.json`), GitHub Actions sẽ **tự nạp `config.json` từ `GAS_API_URL` & `REPORT_APP_URL`** và **tự sinh lại toàn bộ đường dẫn ngắn** (`/baocao/...`) mà không phải sửa tay code!
 
-## 4. Cấu hình tích hợp sẵn `RCLONE_CONF` & `NOTEBOOKLM_AUTH_STORAGE_B64`
-
-Bạn đã có sẵn 2 secret trên GitHub. Để workflow `.github/workflows/sync-drive-and-notebooklm.yml` hoạt động trơn tru mà không lỗi:
-
-### Bước 4.1. Kiểm tra Secrets & Thêm Variables trên GitHub
-Vào Repo `quanlyduoc19.github.io` → **Settings → Secrets and variables → Actions**:
-
-1. **Tab Secrets (kiểm tra đã có):**
-   - `RCLONE_CONF`: Chấp nhận cả 2 định dạng (văn bản thuần `[ten_remote] ...` hoặc chuỗi đã mã hóa base64 — workflow tự nhận diện).
-   - `NOTEBOOKLM_AUTH_STORAGE_B64`: Chuỗi base64 của tệp `storage_state.json`.
-2. **Tab Variables (tạo mới tùy nhu cầu):**
-   - `GDRIVE_PUBLIC_PATH`: Đường dẫn rclone tới thư mục tài liệu công khai trên Drive. Ví dụ nếu trong `RCLONE_CONF` tên remote là `gdrive` thì đặt:
-     `gdrive:QLD_MyPham_Portal/01_TaiLieu_CongKhai`
-   - `NOTEBOOKLM_ID`: ID của Notebook trên NotebookLM chứa bộ tài liệu Luật Dược, Nghị định, Thông tư, Mỹ phẩm của bạn (chuỗi ID nằm trên URL `https://notebooklm.google.com/notebook/<NOTEBOOKLM_ID>`).
-   - `AI_SYNC_QUESTIONS` *(Tùy chọn)*: Danh sách câu hỏi (mỗi dòng 1 câu hoặc JSON) để workflow tự hỏi NotebookLM và ghi kết quả vào mục `aiKnowledge` trong `data.json`.
-
-### Bước 4.2. Chạy thử Workflow
-Vào tab **Actions** trên GitHub → chọn **`Sync Google Drive & NotebookLM to Portal`** → bấm **Run workflow**:
-- Tích `sync_drive` để kéo toàn bộ PDF/Excel/Word từ `01_TaiLieu_CongKhai` trên Drive về `./docs/`, tự sinh link tải về trong `data.json` mục **Biểu mẫu & Cổng nộp trực tuyến (`bc_03`)** và **Quyết định & Sổ tay (`vb_03`)**.
-- Tích `sync_notebooklm` khi muốn cập nhật tri thức hỏi đáp từ NotebookLM vào `data.json`.
-
-> **Khuyến nghị tối ưu giữa NotebookLM và Gemini API:**
-> - Cookie đăng nhập trong `NOTEBOOKLM_AUTH_STORAGE_B64` sẽ hết hạn theo chu kỳ bảo mật của Google. Vì vậy hãy dùng NotebookLM cho việc **tổng hợp tri thức định kỳ hoặc thủ công** qua GitHub Actions (`aiKnowledge` lưu tĩnh vào `data.json`).
-> - Tính năng **Hỏi đáp AI thời gian thực** cho cơ sở và **Tự động điền form văn bản** cho cán bộ trên web nên chạy qua **`GEMINI_API_KEY` trong `gas/Code.gs`** vì API Key ổn định 24/7, không hết hạn cookie và hỗ trợ JSON Schema chuẩn xác.
+### Bước 3.2. Đẩy mã nguồn từ `D:\cong-viec\qld19` lên GitHub
+- Nếu dùng Web GitHub: Vào **Add file → Upload files**, kéo thả toàn bộ tệp/thư mục trong `D:\cong-viec\qld19` lên nhánh `main` (lưu ý kiểm tra thư mục `.github/workflows/` đã lên đủ 2 tệp `.yml`).
+- Hoặc cài Git trên Windows: `winget install --id Git.Git -e --source winget` để `git push` trực tiếp.
 
 ---
 
-## 5. Giai đoạn SAU KHI ĐƯA VÀO VẬN HÀNH
+## 4. Giai đoạn VẬN HÀNH & SỬ DỤNG HÀNG NGÀY
 
-### 5.1. Hướng dẫn cho Cán bộ Quản lý nhà nước
-1. **Đăng nhập:** Truy cập `https://quanlyduoc19.github.io/?admin=1` (hoặc bấm `Quản trị` ở chân trang / `Ctrl+Shift+L`) → nhập `ADMIN_PASSWORD`.
-2. **Đăng văn bản / thông báo thu hồi mới nhanh bằng AI:**
-   - Bấm **`+ Đăng bài`** → dán nội dung trích yếu công văn/thông báo vào ô **"Trợ lý Gemini điền tự động"** → bấm **Phân tích & điền form**.
-   - Kiểm tra lại số hiệu, mốc hiệu lực, gắn nhóm **Đối tượng áp dụng** (Nhà thuốc, Bán buôn, CSKBCB, Mỹ phẩm).
-   - Bấm **📎 Tải file lên Drive** để upload trực tiếp PDF/Word lên Drive công khai và gắn nút tải vào bài, rồi bấm **Đăng bài**.
-3. **Mở kỳ báo cáo mới:** Bấm **`+ Kỳ báo cáo`** → nhập tên kỳ, hạn nộp, đối tượng phải nộp và link biểu mẫu chuẩn.
-4. **Đối soát & nhắc hạn:** Bấm **`Đối soát báo cáo`** để:
-   - Xem danh sách cơ sở đã nộp, mở file đính kèm (chỉ tài khoản Google của cơ quan quản lý mới xem được).
-   - Chuyển trạng thái **`Đã duyệt`** hoặc **`Yêu cầu bổ sung`** (hệ thống tự gửi email thông báo lý do cho cơ sở).
-   - Xem danh sách cơ sở trong `Entities` chưa nộp và bấm **`Gửi email nhắc hạn chưa nộp`**.
+### 4.1. Tùy chỉnh Tiêu đề, Giao diện & Tab/Danh mục (Admin `?admin=1`)
+1. Truy cập `https://quanlyduoc19.github.io/?admin=1` (hoặc bấm **Quản trị** ở chân trang / `Ctrl+Shift+L`).
+2. **Đổi tiêu đề, đơn vị, màu sắc, thông báo:** Bấm **`Cài đặt giao diện`** → chỉnh toàn bộ Cơ quan chủ quản (`SỞ Y TẾ TỈNH THÁI NGUYÊN`), Tiêu đề chính (`Nghiệp vụ Dược - Sở Y tế tỉnh Thái Nguyên`), chữ logo, màu chủ đạo, chân trang, dải thông báo đôn đốc → bấm **Lưu cài đặt**.
+3. **Thêm/bớt/sắp xếp Tab & Danh mục:** Bấm **`Tab & Danh mục`** → thêm Tab mới, chọn màu & icon, thêm/sửa/ẩn/sắp xếp Danh mục con → bấm **Lưu sơ đồ Tab & Danh mục**. Hệ thống tự cập nhật `data.json` và xuất lưu sơ đồ lên Drive.
+4. **Lưu trữ Sơ đồ lên Drive (Google Sheet + bản sao `.xlsx` theo ngày giờ):** Bấm **`Lưu sơ đồ Drive`** bất kỳ lúc nào (hoặc tự động khi sửa cấu trúc) để cập nhật Google Sheet `SoDo_HeThong_QLD_ThaiNguyen` và tạo bản sao `SoDo_HeThong_QLD_yyyy-MM-dd_HHmmss.xlsx` trong thư mục lưu trữ trên Google Drive.
 
-### 5.2. Hướng dẫn cho Cơ sở Dược & Mỹ phẩm
-1. **Lọc đúng việc cần làm:** Chọn đúng loại hình của mình ở thanh **Đối tượng** trên cùng (ví dụ: `Nhà thuốc / Quầy thuốc` hoặc `Cơ sở Mỹ phẩm`).
-2. **Nộp báo cáo:** Vào tab **Báo cáo** → chọn đúng kỳ báo cáo (có đếm ngược số ngày còn lại) → tải biểu mẫu (nếu có) → bấm **`Nộp báo cáo`** → nhập Mã cơ sở, tên cơ sở, đính kèm file Excel/PDF/Ảnh ký đóng dấu (≤ 12 MB) → bấm **Gửi báo cáo**.
-3. **Lưu & tra cứu biên nhận:** Ghi lại mã **`QLD-YYYYMMDD-XXXX`** (hoặc kiểm tra email xác nhận). Khi cần đối chiếu hậu kiểm, bấm **`Tra cứu biên nhận`** dưới chân trang hoặc trong tab Báo cáo.
+### 4.2. Đăng văn bản mới bằng Gemini theo chuẩn Nghị định 30/2020/NĐ-CP
+1. Bấm **`+ Đăng bài (AI NĐ30)`**.
+2. Thực hiện **1 trong 3 cách**:
+   - Dán **Link** (Google Drive, Google Docs, PDF trực tuyến hoặc link trang web công khai), **hoặc**
+   - Dán **Văn bản gốc**, **hoặc**
+   - Chọn **tệp PDF/Ảnh** từ máy.
+3. Bấm **`Phân tích & điền tự động`**: Gemini tự bóc tách *Loại văn bản, Số ký hiệu, Cơ quan ban hành, Ngày ban hành, Hiệu lực, Trích yếu, Viện dẫn văn bản theo NĐ 30, Đối tượng áp dụng* và **nhận diện luôn Yêu cầu báo cáo (nếu là văn bản đôn đốc)**.
+4. Bấm **📎 Tải file lên Drive** (nếu cần đính kèm PDF lên Drive công khai) rồi bấm **Đăng bài**.
+
+### 4.3. Triển khai "Chế độ báo cáo định kỳ + Văn bản đôn đốc" gắn với hệ thống báo cáo đang chạy
+1. Khi có đợt báo cáo mới, cán bộ bấm **`Hệ thống BC`** trên thanh Admin (hoặc mở trang Tạo đợt báo cáo hiện tại của bạn) để khởi tạo đợt mới như bình thường.
+2. Quay lại Website Admin → bấm **`+ Đợt báo cáo`** → bấm **`🔍 Quét các đợt từ Drive`**:
+   - Hệ thống tự liệt kê các đợt mới từ thư mục `1Td7O8BU-UY6B8JRP-nCRJk8UDImP9Y0E` (kèm trạng thái Đang mở/ĐÃ KHÓA, link `reporterUrl`, file văn bản yêu cầu, số đơn vị đã ĐK/hoàn thành).
+   - Bấm **`Chọn ghép`** → chọn thêm Công văn đôn đốc / Đối tượng áp dụng / Slug đường dẫn ngắn (VD: `myphamnam2026`) → bấm **Lưu đợt báo cáo**.
+3. **Chia sẻ link ngắn gọn cho cơ sở (qua Zalo/Email):**
+   - Bấm **`🔗 Link ngắn`** trên thẻ đợt báo cáo để copy link dạng `https://quanlyduoc19.github.io/baocao/myphamnam2026`.
+   - Cơ sở bấm vào link sẽ thấy đúng công văn đôn đốc, hướng dẫn 3 bước, nút **`Đăng ký & Nhận biểu mẫu qua Gmail`** (mở thẳng trang đăng ký trên hệ thống báo cáo của bạn) và nút **`Kiểm tra đơn vị đã nộp chưa`**.
 
 ---
 
-## 6. Checklist kiểm thử & Xử lý sự cố thường gặp
+## 5. Checklist kiểm thử sau khi triển khai
 
-- [ ] Mở `https://quanlyduoc19.github.io` tải được đầy đủ 4 tab, không báo lỗi `DATA_URL`.
-- [ ] Gửi yêu cầu `?action=ping` tới URL `API_URL` của Apps Script trả về `{"ok":true,"status":"ready"}`.
-- [ ] Đăng nhập `?admin=1` thành công, badge hiển thị đúng các tích hợp đã bật (`Drive/Sheets`, `Auto-Sync GitHub`, `Gemini AI`).
-- [ ] Thử nộp 1 báo cáo mẫu từ tab Báo cáo → kiểm tra thư mục `02_BaoCao_CoSo_Nop` trên Drive có file, sheet `Submissions` có dòng mới, và tra cứu lại được bằng Mã biên nhận (nhưng người ngoài không thấy link Drive).
-
-**Lỗi thường gặp & cách xử lý:**
-1. **`Chưa cấu hình ADMIN_PASSWORD` / `UNAUTHORIZED`:** Chưa thêm `ADMIN_PASSWORD` trong *Project Settings → Script Properties* của Apps Script, hoặc token phiên 6 giờ đã hết hạn (đăng xuất rồi đăng nhập lại).
-2. **Lỗi khi upload file > 12–15 MB:** Giới hạn payload POST của Google Apps Script khoảng ~50 MB nhưng Base64 làm tăng ~33% kích thước. Khuyến nghị nén file PDF hoặc tách phụ lục lớn.
-3. **Admin lưu bài xong nhưng web chưa hiện ngay cho người khác:** Kiểm tra lại `GITHUB_TOKEN` trong Script Properties (token hết hạn hoặc thiếu quyền `Contents: Read and write`), hoặc tạm đổi `DATA_URL` trong `app.js` thành `https://script.google.com/macros/s/MA_CUA_BAN/exec?action=data` để đọc trực tiếp từ Google Sheets.
-4. **NotebookLM workflow báo lỗi xác thực:** Cookie trong `NOTEBOOKLM_AUTH_STORAGE_B64` đã hết hạn; cần xuất lại `storage_state.json`, mã hóa base64 và cập nhật lại vào GitHub Secret `NOTEBOOKLM_AUTH_STORAGE_B64`.
+- [ ] Mở `https://quanlyduoc19.github.io` trên máy tính & điện thoại: thấy rõ Tiêu đề **`Nghiệp vụ Dược - Sở Y tế tỉnh Thái Nguyên`**, ranh giới 5 khu vực rõ ràng, chữ các tab hiển thị đầy đủ trên điện thoại không bị cắt chữ.
+- [ ] Mở `https://quanlyduoc19.github.io/baocao/myphamnam2026`: mở đúng đợt báo cáo được chia sẻ.
+- [ ] Đăng nhập `?admin=1`, bấm **`Quét các đợt từ Drive`**: thấy đúng các đợt báo cáo hiện có trong `1Td7O8BU-UY6B8JRP-nCRJk8UDImP9Y0E`.
+- [ ] Bấm **`Lưu sơ đồ Drive`**: kiểm tra trong Drive xuất hiện file Google Sheet `SoDo_HeThong_QLD_ThaiNguyen` và file bản sao `SoDo_HeThong_QLD_YYYY-MM-DD_HHmmss.xlsx`.
+- [ ] Thử **`Phân tích & điền tự động`** trong `+ Đăng bài` với 1 link hoặc văn bản công văn để kiểm tra trích xuất NĐ 30.
