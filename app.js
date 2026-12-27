@@ -8,7 +8,7 @@ const SITE_CONFIG = {
 
   // Dán URL Google Apps Script Web App (.../exec) sau khi triển khai Code.gs.
   // Dùng cho: Đăng nhập quản trị, Nộp báo cáo lên Drive, Tra cứu biên nhận, Đối soát, Gemini AI.
-  API_URL: '',
+  API_URL: 'https://script.google.com/macros/s/AKfycbzgrkrm9uSnKR1NNcw56WksD389ce9EA_4VqRY8NA334W1KGHd92sGYm58Wf0hGmWo0Lw/exec',
 
   // Hiển thị nút "Quản trị" dưới chân trang (vẫn có thể mở bằng ?admin=1 hoặc Ctrl+Shift+L)
   SHOW_FOOTER_LOGIN: true,
