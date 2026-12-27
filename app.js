@@ -1,5 +1,5 @@
 // =========================================================================
-// 1. CẤU HÌNH NỀN TẢNG (TỰ ĐỌC TỪ config.json SINH BỞI GITHUB SECRETS)
+// 1. CẤU HÌNH NỀN TẢNG (TỰ ĐỌC TỪ 1 FILE config.json DUY NHẤT)
 // =========================================================================
 const APP_BASE_URL = (() => {
   const sheetHref = document.getElementById('main-stylesheet')?.getAttribute('href') || './styles.css';
@@ -19,7 +19,7 @@ const SITE_CONFIG = {
   MAX_UPLOAD_MB: 12
 };
 
-const CACHE_KEY = 'portal_qld_tn_cache_v5';
+const CACHE_KEY = 'portal_qld_tn_cache_v6';
 const SESSION_KEY = 'portal_qld_tn_admin_v5';
 const OVERRIDE_API_KEY = 'portal_qld_tn_override_api_v1';
 const OVERRIDE_REPORT_URL_KEY = 'portal_qld_tn_override_rep_v1';
@@ -61,32 +61,32 @@ const ROLE_OPTIONS = [
 const DEFAULT_SETTINGS = {
   orgParent: 'SỞ Y TẾ TỈNH THÁI NGUYÊN',
   siteTitle: 'Nghiệp vụ Dược - Sở Y tế tỉnh Thái Nguyên',
-  siteSubtitle: 'Cổng thông tin quản lý nhà nước về Dược, Mỹ phẩm và điều phối thực hiện chế độ báo cáo trực tuyến',
+  siteSubtitle: '',
   logoShort: 'NVD',
   themeColor: '#005C9C',
-  contactInfo: 'Phòng Nghiệp vụ Dược · Sở Y tế tỉnh Thái Nguyên',
-  noticeEnabled: true,
-  noticeTitle: 'Đôn đốc chế độ báo cáo',
-  noticeText: 'Các cơ sở mở tab Báo cáo để xem văn bản đôn đốc từng đợt và thực hiện đăng ký nhận biểu mẫu qua Gmail.',
-  footerText: 'Nghiệp vụ Dược - Sở Y tế tỉnh Thái Nguyên · Cổng Quản lý nhà nước & Tiếp nhận báo cáo'
+  contactInfo: '',
+  noticeEnabled: false,
+  noticeTitle: '',
+  noticeText: '',
+  footerText: 'Nghiệp vụ Dược - Sở Y tế tỉnh Thái Nguyên'
 };
 
 const DEFAULT_TABS = [
   {
     id: 'duoc', label: 'Dược', color: '#005C9C', iconKey: 'pill', order: 1, visible: true,
-    topics: [{ id: 'd_hanh_nghe', title: 'Hành nghề & Kinh doanh dược', desc: 'CCHND, GPP/GDP' }]
+    topics: [{ id: 'd_hanh_nghe', title: 'Hành nghề & Kinh doanh dược', desc: '' }]
   },
   {
     id: 'mypham', label: 'Mỹ phẩm', color: '#0D9488', iconKey: 'sparkle', order: 2, visible: true,
-    topics: [{ id: 'mp_cong_bo', title: 'Công bố sản phẩm & Hồ sơ PIF', desc: 'Phiếu công bố, PIF' }]
+    topics: [{ id: 'mp_cong_bo', title: 'Công bố sản phẩm & Hồ sơ PIF', desc: '' }]
   },
   {
     id: 'baocao', label: 'Báo cáo', color: '#D97706', iconKey: 'chart', order: 3, visible: true,
-    topics: [{ id: 'bc_dinh_ky', title: 'Chế độ báo cáo định kỳ', desc: 'Khung lịch & hướng dẫn' }]
+    topics: [{ id: 'bc_dinh_ky', title: 'Chế độ báo cáo định kỳ', desc: '' }]
   },
   {
     id: 'vanban', label: 'Văn bản', color: '#7C3AED', iconKey: 'book', order: 4, visible: true,
-    topics: [{ id: 'vb_luat_nd', title: 'Luật & Nghị định', desc: 'Văn bản quy phạm pháp luật' }]
+    topics: [{ id: 'vb_luat_nd', title: 'Luật & Nghị định', desc: '' }]
   }
 ];
 
@@ -117,7 +117,7 @@ const state = {
   loadError: '',
   isAdmin: false,
   adminToken: '',
-  adminFeatures: { ai: false, githubSync: false, driveUpload: false, reportFolderRead: false },
+  adminFeatures: { ai: false, aiKeyCount: 0, driveUpload: false, reportFolderRead: false },
   lastAiReportReq: null
 };
 
@@ -294,46 +294,64 @@ async function loadData(forceFresh = false) {
   if (window.location.protocol === 'file:' && !SITE_CONFIG.DATA_URL.startsWith('http')) {
     state.loading = false;
     if (!ITEMS.length) {
-      state.loadError = 'Trình duyệt chặn đọc file cục bộ (file://). Hãy mở qua GitHub Pages hoặc chạy lệnh: py -m http.server 8000 tại thư mục dự án rồi vào http://localhost:8000';
+      state.loadError = 'Trình duyệt chặn đọc file cục bộ (file://). Hãy nháy đúp file CHAY_WEB_NOI_BO.bat trong thư mục dự án để mở web nội bộ (http://localhost:8000).';
     }
     render();
     return;
   }
 
-  // Nếu vừa bấm "Làm mới" (forceFresh) và đã có QLD19_Backend API_URL -> ưu tiên đọc trực tiếp từ Google Sheets mới nhất
-  let fetchUrl = SITE_CONFIG.DATA_URL;
-  const hasRecentLocalDirty = cachedObj && cachedObj.localDirtyAt && (Date.now() - cachedObj.localDirtyAt < 10 * 60 * 1000);
-  if (SITE_CONFIG.API_URL && (forceFresh || hasRecentLocalDirty)) {
-    fetchUrl = `${SITE_CONFIG.API_URL}?action=data`;
+  // Nếu chưa có API_URL -> đọc thuần file data.json trong thư mục
+  if (!SITE_CONFIG.API_URL) {
+    try {
+      const res = await fetch(SITE_CONFIG.DATA_URL, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const text = await res.text();
+      const trimmed = text.trim();
+      let payload = {};
+      if (trimmed.startsWith('{')) payload = JSON.parse(trimmed);
+      else if (trimmed.startsWith('[')) payload = { items: JSON.parse(trimmed) };
+      else payload = { items: parseCSVToItems(text) };
+
+      applyPayloadToMemory(payload);
+      state.loadError = '';
+      state.loading = false;
+      saveLocalDataCache(false);
+      applyIncomingRoute();
+      render();
+      if (forceFresh) showToast(`Đã tải ${ITEMS.length} nội dung & ${REPORT_PERIODS.length} đợt báo cáo từ data.json`);
+    } catch (err) {
+      state.loading = false;
+      if (!ITEMS.length) {
+        state.loadError = 'Không thể tải dữ liệu từ file data.json và chưa cấu hình QLD19_Backend trong config.json.';
+      }
+      render();
+      if (forceFresh) showToast('Không thể tải dữ liệu từ data.json');
+    }
+    return;
+  }
+
+  // Nếu đã có QLD19_Backend (config.json): hiển thị nhanh bản data.json nền nếu chưa có cache, sau đó đồng bộ trực tiếp Google Sheets mới nhất
+  if (!forceFresh && !ITEMS.length) {
+    try {
+      const seedRes = await fetch(SITE_CONFIG.DATA_URL, { cache: 'no-store' });
+      if (seedRes.ok) {
+        const seedPayload = await seedRes.json();
+        if (seedPayload && typeof seedPayload === 'object') {
+          applyPayloadToMemory(seedPayload);
+          state.loading = false;
+          applyIncomingRoute();
+          render();
+        }
+      }
+    } catch {}
   }
 
   try {
-    const res = await fetch(fetchUrl, { cache: 'no-store' });
+    const res = await fetch(`${SITE_CONFIG.API_URL}?action=data`, { cache: 'no-store' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const text = await res.text();
-    const trimmed = text.trim();
-
-    let payload = {};
-    if (trimmed.startsWith('{')) {
-      payload = JSON.parse(trimmed);
-    } else if (trimmed.startsWith('[')) {
-      payload = { items: JSON.parse(trimmed) };
-    } else {
-      payload = { items: parseCSVToItems(text) };
-    }
-
-    // Tránh ghi đè bằng bản data.json cũ trên GitHub nếu máy vừa lưu bài mới chưa quá 10 phút
-    if (
-      !forceFresh &&
-      hasRecentLocalDirty &&
-      fetchUrl === SITE_CONFIG.DATA_URL &&
-      payload.updatedAt &&
-      cachedObj.updatedAt &&
-      String(payload.updatedAt) < String(cachedObj.updatedAt)
-    ) {
-      state.loading = false;
-      render();
-      return;
+    const payload = await res.json();
+    if (!payload || payload.error) {
+      throw new Error((payload && payload.error) || 'QLD19_Backend trả dữ liệu không hợp lệ');
     }
 
     applyPayloadToMemory(payload);
@@ -342,14 +360,30 @@ async function loadData(forceFresh = false) {
     saveLocalDataCache(false);
     applyIncomingRoute();
     render();
-    if (forceFresh) showToast(`Đã đồng bộ ${ITEMS.length} nội dung & ${REPORT_PERIODS.length} đợt báo cáo`);
+    if (forceFresh) showToast(`Đã đồng bộ ${ITEMS.length} nội dung & ${REPORT_PERIODS.length} đợt báo cáo từ QLD19_Backend`);
   } catch (err) {
-    state.loading = false;
+    // Fallback cuối cùng về data.json nếu chưa có dữ liệu nào trên màn hình
     if (!ITEMS.length) {
-      state.loadError = 'Không thể tải dữ liệu từ nguồn DATA_URL. Vui lòng kiểm tra file data.json hoặc kết nối mạng.';
+      try {
+        const fbRes = await fetch(SITE_CONFIG.DATA_URL, { cache: 'no-store' });
+        if (fbRes.ok) {
+          const fbPayload = await fbRes.json();
+          if (fbPayload && typeof fbPayload === 'object') {
+            applyPayloadToMemory(fbPayload);
+            state.loadError = '';
+            state.loading = false;
+            applyIncomingRoute();
+            render();
+            if (forceFresh) showToast('QLD19_Backend đang gián đoạn, tạm hiển thị data.json');
+            return;
+          }
+        }
+      } catch {}
+      state.loadError = `Không kết nối được QLD19_Backend (${err.message || 'Lỗi mạng'}). Kiểm tra lại url trong config.json hoặc quyền "Anyone" của Web App.`;
     }
+    state.loading = false;
     render();
-    if (forceFresh) showToast('Không thể kết nối nguồn dữ liệu');
+    if (forceFresh) showToast('Không thể kết nối QLD19_Backend');
   }
 }
 
@@ -535,10 +569,18 @@ function applySiteSettings() {
   document.title = s.siteTitle || DEFAULT_SETTINGS.siteTitle;
   setText('brand-org-parent', s.orgParent);
   setText('brand-site-title', s.siteTitle);
-  setText('brand-site-subtitle', s.siteSubtitle);
+  const subEl = document.getElementById('brand-site-subtitle');
+  if (subEl) {
+    subEl.textContent = s.siteSubtitle || '';
+    subEl.classList.toggle('hidden', !String(s.siteSubtitle || '').trim());
+  }
   setText('brand-logo-badge', s.logoShort || 'NVD');
   setText('footer-title', s.footerText || s.siteTitle);
-  setText('footer-contact', s.contactInfo || s.orgParent);
+  const contactEl = document.getElementById('footer-contact');
+  if (contactEl) {
+    contactEl.textContent = s.contactInfo || '';
+    contactEl.classList.toggle('hidden', !String(s.contactInfo || '').trim());
+  }
 
   const noticeEl = document.getElementById('notice-strip');
   if (!state.noticeDismissed && s.noticeEnabled && (s.noticeText || s.noticeTitle)) {
@@ -574,8 +616,10 @@ function updateChrome() {
     const flags = [];
     if (SITE_CONFIG.API_URL) flags.push('Portal API');
     if (SITE_CONFIG.REPORT_APP_URL) flags.push('Hệ thống BC');
-    if (state.adminFeatures.ai) flags.push('Gemini AI');
-    if (state.adminFeatures.githubSync) flags.push('Sync GitHub');
+    if (state.adminFeatures.ai) {
+      flags.push(state.adminFeatures.aiKeyCount > 1 ? `Gemini AI (${state.adminFeatures.aiKeyCount} key)` : 'Gemini AI');
+    }
+    if (state.adminFeatures.driveUpload) flags.push('Drive');
     badge.textContent = flags.length ? flags.join(' · ') : 'Phiên quản trị';
   } else {
     bar.classList.add('hidden');
@@ -588,7 +632,6 @@ function render() {
   applySiteSettings();
   updateChrome();
   renderTopTabs();
-  renderRoleBar();
   renderWorkspace();
 }
 
@@ -614,36 +657,8 @@ function dismissNotice() {
   applySiteSettings();
 }
 
-function renderRoleBar() {
-  const bar = document.getElementById('role-filter-bar');
-  bar.innerHTML = `
-    <div class="role-mobile-wrap">
-      <span class="role-label">Đối tượng:</span>
-      <select onchange="selectRoleFilter(this.value)" class="role-mobile-select" aria-label="Chọn đối tượng áp dụng">
-        ${ROLE_OPTIONS.map(r => `<option value="${r.id}" ${state.roleFilter === r.id ? 'selected' : ''}>${escapeHtml(r.label)}</option>`).join('')}
-      </select>
-    </div>
-    <div class="role-chips-desktop">
-      <span class="role-label">Đối tượng:</span>
-      ${ROLE_OPTIONS.map(r => `
-        <button type="button" onclick="selectRoleFilter('${r.id}')" class="role-chip ${state.roleFilter === r.id ? 'is-active' : ''}">
-          ${escapeHtml(r.label)}
-        </button>
-      `).join('')}
-    </div>
-  `;
-}
-
-function matchesRole(targetCodes = []) {
-  if (state.roleFilter === 'all') return true;
-  if (!targetCodes || !targetCodes.length) return true;
-  return targetCodes.includes(state.roleFilter);
-}
-
-function selectRoleFilter(roleId) {
-  state.roleFilter = roleId;
-  renderRoleBar();
-  renderWorkspace();
+function matchesRole() {
+  return true;
 }
 
 function selectTab(tabId) {
@@ -767,9 +782,8 @@ function renderReportHub() {
       <div class="report-hub-head">
         <div>
           <h2 class="report-hub-title">
-            ${isFocusedMode ? `Đợt báo cáo được chia sẻ: ${escapeHtml(periods[0].title)}` : `Đợt báo cáo &amp; Văn bản đôn đốc (${periods.length})`}
+            ${isFocusedMode ? `Đợt báo cáo: ${escapeHtml(periods[0].title)}` : `Đợt báo cáo (${periods.length})`}
           </h2>
-          <p class="report-hub-sub">Bấm <strong>Đăng ký Gmail</strong> để nhận biểu mẫu hoặc bấm <strong>Chi tiết ▾</strong> xem công văn đôn đốc &amp; tiến độ.</p>
         </div>
         <div class="report-hub-actions">
           ${isFocusedMode ? `<button type="button" onclick="clearFocusedPeriod()" class="btn btn-sm btn-outline">Xem tất cả</button>` : ''}
@@ -857,7 +871,7 @@ function renderReportHub() {
             </button>
           </div>
         ` : ''}
-      ` : `<div class="empty-box" style="padding:14px">Không có đợt báo cáo nào khớp bộ lọc hiện tại.</div>`)}
+      ` : `<div class="empty-box" style="padding:14px">Chưa có đợt báo cáo.</div>`)}
     </section>
   `;
 }
@@ -940,7 +954,6 @@ function renderWorkspace() {
           <div class="panel-head" style="border-top-color:${tabColor}">
             <div>
               <h2 class="panel-head-title">Danh mục · ${escapeHtml(tabObj.label)}</h2>
-              <p class="panel-head-sub">Chọn đề mục cần tra cứu</p>
             </div>
             <span class="panel-count tabular">${topics.length} mục</span>
           </div>
@@ -987,7 +1000,7 @@ function renderWorkspace() {
             </div>
 
             <div class="card-list">
-              ${shown.length ? shown.map(item => renderItemRow(item, tabObj.id)).join('') : `<div class="empty-box">Chưa có nội dung phù hợp bộ lọc hiện tại.</div>`}
+              ${shown.length ? shown.map(item => renderItemRow(item, tabObj.id)).join('') : `<div class="empty-box">Chưa có bài viết.</div>`}
             </div>
 
             ${all.length > 8 ? `
@@ -1105,7 +1118,7 @@ function openUnitStatusModal(periodId) {
         </div>
       </form>
       <div id="chk-org-result" style="margin-top:12px">
-        <div class="empty-box" style="padding:18px">Hệ thống chỉ hiển thị Tên đơn vị và Trạng thái nộp (ẩn Gmail, SĐT và tệp đính kèm để bảo mật).</div>
+        <div class="empty-box" style="padding:18px">Nhập tên đơn vị để tra cứu.</div>
       </div>
     </div>
   `);
@@ -1117,7 +1130,7 @@ async function handleCheckUnitStatus(e, reportSheetId) {
   const box = document.getElementById('chk-org-result');
   const btn = document.getElementById('chk-org-btn');
   if (!SITE_CONFIG.API_URL) {
-    showToast('Chưa cấu hình API_URL (Secret GAS_API_URL)');
+    showToast('Chưa cấu hình URL QLD19_Backend trong config.json');
     return;
   }
   btn.disabled = true;
@@ -1155,133 +1168,8 @@ async function handleCheckUnitStatus(e, reportSheetId) {
 }
 
 // =========================================================================
-// 7. TRỢ LÝ AI (GEMINI API + FALLBACK OFFLINE)
+// 7. ĐIỀU HƯỚNG NHANH ĐẾN BÀI VIẾT
 // =========================================================================
-function openAiAssistantModal() {
-  openModal(`
-    <div class="anim-in modal-card">
-      <div class="modal-head">
-        <div>
-          <h2 class="modal-title">Trợ lý Tra cứu · ${escapeHtml(SITE_SETTINGS.siteTitle)}</h2>
-          <p class="modal-sub">Chỉ trả lời dựa trên văn bản, quy trình và tri thức đã đăng tải trên cổng.</p>
-        </div>
-        <button type="button" onclick="closeModal()" class="modal-close">&times;</button>
-      </div>
-      <div class="ai-box">
-        <div class="field-label" style="margin-bottom:6px">Gợi ý câu hỏi nhanh:</div>
-        <div style="display:flex;flex-wrap:wrap;gap:6px">
-          <button type="button" onclick="askPresetQuestion('Quy trình 3 bước đăng ký và nộp bản ký đóng dấu báo cáo?')" class="role-chip">Cách nộp báo cáo 3 bước?</button>
-          <button type="button" onclick="askPresetQuestion('Khi nhận công văn thu hồi thuốc phải xử lý trong bao lâu?')" class="role-chip">Quy trình thu hồi thuốc?</button>
-          <button type="button" onclick="askPresetQuestion('Hồ sơ công bố và hồ sơ PIF mỹ phẩm cần lưu những gì?')" class="role-chip">Hồ sơ PIF mỹ phẩm?</button>
-        </div>
-      </div>
-      <form onsubmit="handleAskAI(event)" class="form-stack">
-        <div style="display:flex;gap:8px">
-          <input id="ai-question" type="text" required placeholder="Nhập câu hỏi về quy định hoặc cách thực hiện báo cáo..." class="field-input" />
-          <button id="ai-ask-btn" type="submit" class="btn btn-violet" style="white-space:nowrap">Hỏi AI</button>
-        </div>
-      </form>
-      <div id="ai-answer-wrap" style="margin-top:12px"></div>
-    </div>
-  `);
-}
-
-function askPresetQuestion(text) {
-  const input = document.getElementById('ai-question');
-  if (!input) return;
-  input.value = text;
-  input.form.requestSubmit();
-}
-
-function scoreLocalKnowledge(query) {
-  const words = query.toLowerCase().split(/\s+/).filter(w => w.length > 1);
-  const scoredItems = ITEMS.map(item => {
-    const hay = `${item.title} ${item.code} ${item.legalCitations} ${item.summary} ${item.detail} ${item.target}`.toLowerCase();
-    const score = words.reduce((acc, w) => acc + (hay.includes(w) ? 1 : 0), 0);
-    return { type: 'item', score, ref: item };
-  }).filter(x => x.score > 0);
-
-  const scoredKb = AI_KNOWLEDGE.map(kb => {
-    const hay = `${kb.question} ${kb.answer} ${kb.sourceRef || ''}`.toLowerCase();
-    const score = words.reduce((acc, w) => acc + (hay.includes(w) ? 1.5 : 0), 0);
-    return { type: 'kb', score, ref: kb };
-  }).filter(x => x.score > 0);
-
-  return [...scoredKb, ...scoredItems].sort((a, b) => b.score - a.score).slice(0, 6);
-}
-
-async function handleAskAI(e) {
-  e.preventDefault();
-  const q = document.getElementById('ai-question').value.trim();
-  const wrap = document.getElementById('ai-answer-wrap');
-  const btn = document.getElementById('ai-ask-btn');
-  const topMatches = scoreLocalKnowledge(q);
-
-  if (!SITE_CONFIG.API_URL) {
-    renderLocalAiFallback(wrap, q, topMatches, 'Chưa cấu hình API_URL — hiển thị kết quả tra cứu trực tiếp từ cổng:');
-    return;
-  }
-
-  btn.disabled = true;
-  btn.textContent = 'Đang phân tích...';
-  wrap.innerHTML = `<div class="empty-box" style="padding:18px"><div class="spinner"></div>Đang tổng hợp từ văn bản của cổng...</div>`;
-
-  try {
-    const contextDocs = topMatches.map(m => m.type === 'kb'
-      ? { id: m.ref.id, title: m.ref.question, detail: m.ref.answer, source: m.ref.sourceRef || 'FAQ' }
-      : { id: m.ref.id, code: m.ref.code, title: m.ref.title, citations: m.ref.legalCitations, target: m.ref.target, detail: `${m.ref.summary}\n${m.ref.detail}` }
-    );
-    const data = await callApi({
-      action: 'askAI',
-      question: q,
-      roleFilter: state.roleFilter,
-      contextDocs,
-      openPeriods: REPORT_PERIODS.filter(p => p.status !== 'closed').map(p => ({ title: p.title, deadline: p.deadline, frequency: p.frequency, dispatchCode: p.dispatchCode }))
-    });
-
-    if (data.fallback || !data.answer) {
-      renderLocalAiFallback(wrap, q, topMatches, data.notice || 'Gemini API chưa được bật — hiển thị kết quả từ cổng:');
-    } else {
-      wrap.innerHTML = `
-        <div class="ai-answer">${escapeHtml(data.answer)}</div>
-        ${renderSourceLinksFromMatches(topMatches)}
-      `;
-    }
-  } catch {
-    renderLocalAiFallback(wrap, q, topMatches, 'Không kết nối được dịch vụ AI — hiển thị kết quả tra cứu trực tiếp:');
-  } finally {
-    btn.disabled = false;
-    btn.textContent = 'Hỏi AI';
-  }
-}
-
-function renderLocalAiFallback(wrap, q, matches, notice) {
-  if (!matches.length) {
-    wrap.innerHTML = `<div class="ai-answer">${escapeHtml(notice)}\n\nChưa tìm thấy mục khớp với "${escapeHtml(q)}".</div>`;
-    return;
-  }
-  const lines = matches.slice(0, 3).map((m, idx) => m.type === 'kb'
-    ? `${idx + 1}. ${m.ref.question}\n   → ${m.ref.answer}`
-    : `${idx + 1}. [${m.ref.code || 'Mục'}] ${m.ref.title}\n   → ${m.ref.summary || m.ref.detail.slice(0, 180)}`
-  ).join('\n\n');
-
-  wrap.innerHTML = `
-    <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px">${escapeHtml(notice)}</div>
-    <div class="ai-answer">${escapeHtml(lines)}</div>
-    ${renderSourceLinksFromMatches(matches)}
-  `;
-}
-
-function renderSourceLinksFromMatches(matches) {
-  const itemMatches = matches.filter(m => m.type === 'item').slice(0, 3);
-  if (!itemMatches.length) return '';
-  return `
-    <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px">
-      ${itemMatches.map(m => `<button type="button" onclick="jumpToItem('${escapeHtml(m.ref.id)}')" class="btn btn-sm btn-outline">Xem: ${escapeHtml(m.ref.code || m.ref.title.slice(0, 28))}</button>`).join('')}
-    </div>
-  `;
-}
-
 function jumpToItem(itemId) {
   const item = ITEMS.find(x => x.id === itemId);
   if (!item) return;
@@ -1325,7 +1213,7 @@ function openLoginModal() {
       <form onsubmit="handleLogin(event)" class="form-stack">
         ${!SITE_CONFIG.API_URL ? `
           <div class="ai-box" style="background:var(--amber-soft);border-color:#FCD34D;color:#92400E;font-size:11.5px;margin-bottom:0">
-            <strong><code>config.json</code> trên GitHub chưa có URL</strong> (do chưa có thư mục <code>.github</code> hoặc chưa chạy đồng bộ). Dán URL <code>QLD19_Backend (.../exec)</code> bên dưới để đăng nhập ngay:
+            <strong>File <code>config.json</code> chưa có URL Backend.</strong> Dán URL <code>QLD19_Backend (.../exec)</code> bên dưới để kết nối trực tiếp Google Sheets &amp; lưu nhớ trên trình duyệt này:
           </div>
           <div>
             <label class="field-label" for="login-api-url">URL QLD19_Backend (.../exec) *</label>
@@ -1417,7 +1305,7 @@ async function handleLogin(e) {
 function logoutAdmin(silent = false) {
   state.isAdmin = false;
   state.adminToken = '';
-  state.adminFeatures = { ai: false, githubSync: false, driveUpload: false, reportFolderRead: false };
+  state.adminFeatures = { ai: false, aiKeyCount: 0, driveUpload: false, reportFolderRead: false };
   try { sessionStorage.removeItem(SESSION_KEY); } catch {}
   render();
   if (!silent) showToast('Đã đăng xuất');
@@ -1425,7 +1313,7 @@ function logoutAdmin(silent = false) {
 
 function openReportAdminLauncher() {
   if (!SITE_CONFIG.REPORT_APP_URL) {
-    showToast('Chưa cấu hình Secret/Variable REPORT_APP_URL (link hệ thống báo cáo của bạn)');
+    showToast('Chưa cấu hình URL Hệ thống Báo cáo (REPORT_APP_URL) trong config.json');
     return;
   }
   window.open(SITE_CONFIG.REPORT_APP_URL, '_blank', 'noopener,noreferrer');
@@ -1494,10 +1382,11 @@ function openSiteSettingsModal() {
         </div>
         <div class="links-editor-box">
           <div class="links-editor-head">
-            <span class="field-label" style="margin:0">Kết nối config.json (Đồng bộ trực tiếp lên GitHub)</span>
+            <span class="field-label" style="margin:0">Cấu hình 1 file duy nhất: config.json (Không cần GITHUB_TOKEN)</span>
             <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button type="button" onclick="saveLocalConfigFromModal()" class="btn btn-sm btn-emerald">✓ Áp dụng ngay</button>
+              <button type="button" onclick="downloadConfigJsonFile()" class="btn btn-sm btn-outline">⬇ Tải config.json</button>
               <button type="button" onclick="copyConfigJsonFromAdmin()" class="btn btn-sm btn-outline">📋 Copy config.json</button>
-              <button type="button" onclick="syncConfigToGitHubFromAdmin()" class="btn btn-sm btn-emerald">⚡ Đồng bộ config.json lên GitHub</button>
             </div>
           </div>
           <div class="form-grid-2">
@@ -1510,6 +1399,7 @@ function openSiteSettingsModal() {
               <input id="ss-rep-url" type="url" value="${escapeHtml(SITE_CONFIG.REPORT_APP_URL)}" placeholder="https://script.google.com/macros/s/.../exec" class="field-input" style="background:#FFF" />
             </div>
           </div>
+          <p style="font-size:11px;color:var(--muted);margin:6px 0 0">Dữ liệu &amp; bài đăng được đọc/lưu trực tiếp qua <strong>QLD19_Backend</strong>. Để dùng cố định cho mọi máy, dán hoặc ghi đè file <code>config.json</code> duy nhất trong thư mục web.</p>
         </div>
         <div class="modal-foot">
           <button type="button" onclick="closeModal()" class="btn btn-outline">Hủy</button>
@@ -1520,39 +1410,44 @@ function openSiteSettingsModal() {
   `);
 }
 
-function copyConfigJsonFromAdmin() {
+function readConfigInputsFromModal() {
   const apiUrl = sanitizeUrl(document.getElementById('ss-api-url')?.value || SITE_CONFIG.API_URL);
   const reportAppUrl = sanitizeUrl(document.getElementById('ss-rep-url')?.value || SITE_CONFIG.REPORT_APP_URL);
-  const txt = JSON.stringify({ apiUrl, reportAppUrl }, null, 2);
-  copyTextWithToast(txt, 'Đã copy nội dung config.json — dán vào GitHub để lưu');
+  return { apiUrl, reportAppUrl };
 }
 
-async function syncConfigToGitHubFromAdmin() {
-  const apiUrl = sanitizeUrl(document.getElementById('ss-api-url')?.value || SITE_CONFIG.API_URL);
-  const reportAppUrl = sanitizeUrl(document.getElementById('ss-rep-url')?.value || SITE_CONFIG.REPORT_APP_URL);
-  if (apiUrl) {
-    SITE_CONFIG.API_URL = apiUrl;
-    try { localStorage.setItem(OVERRIDE_API_KEY, apiUrl); } catch {}
-  }
-  if (reportAppUrl) {
-    SITE_CONFIG.REPORT_APP_URL = reportAppUrl;
-    try { localStorage.setItem(OVERRIDE_REPORT_URL_KEY, reportAppUrl); } catch {}
-  }
+function saveLocalConfigFromModal() {
+  const { apiUrl, reportAppUrl } = readConfigInputsFromModal();
+  SITE_CONFIG.API_URL = apiUrl;
+  SITE_CONFIG.REPORT_APP_URL = reportAppUrl;
   try {
-    const data = await callApi({
-      action: 'syncConfigGitHub',
-      token: state.adminToken,
-      apiUrl: SITE_CONFIG.API_URL,
-      reportAppUrl: SITE_CONFIG.REPORT_APP_URL
-    });
-    if (data.githubSynced) {
-      showToast('Đã đẩy config.json lên GitHub! Mọi thiết bị sẽ tự nhận kết nối.');
-    } else {
-      alert(data.githubError || 'Chưa đẩy được lên GitHub. Hãy kiểm tra GITHUB_TOKEN trong QLD19_Backend hoặc bấm "Copy config.json" để dán trực tiếp lên GitHub.');
-    }
-  } catch (err) {
-    showToast(err.message || 'Lỗi đồng bộ config.json');
-  }
+    if (apiUrl) localStorage.setItem(OVERRIDE_API_KEY, apiUrl);
+    else localStorage.removeItem(OVERRIDE_API_KEY);
+    if (reportAppUrl) localStorage.setItem(OVERRIDE_REPORT_URL_KEY, reportAppUrl);
+    else localStorage.removeItem(OVERRIDE_REPORT_URL_KEY);
+  } catch {}
+  updateChrome();
+  showToast('Đã lưu kết nối trên trình duyệt này. Tải config.json nếu muốn dùng chung mọi máy.');
+}
+
+function copyConfigJsonFromAdmin() {
+  const { apiUrl, reportAppUrl } = readConfigInputsFromModal();
+  const txt = JSON.stringify({ apiUrl, reportAppUrl }, null, 2);
+  copyTextWithToast(txt, 'Đã copy nội dung config.json — dán vào file config.json trong thư mục web');
+}
+
+function downloadConfigJsonFile() {
+  const { apiUrl, reportAppUrl } = readConfigInputsFromModal();
+  const txt = JSON.stringify({ apiUrl, reportAppUrl }, null, 2) + '\n';
+  const blob = new Blob([txt], { type: 'application/json;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'config.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(a.href);
+  showToast('Đã tải file config.json — chép đè vào thư mục gốc qld19');
 }
 
 async function handleSaveSiteSettings(e) {
@@ -1578,7 +1473,7 @@ async function handleSaveSiteSettings(e) {
     saveLocalDataCache(true);
     closeModal();
     render();
-    showToast('Đã cập nhật giao diện & đồng bộ Drive/GitHub');
+    showToast('Đã cập nhật giao diện & lưu lên Google Sheets');
   } catch (err) {
     showToast(err.message || 'Không lưu được cài đặt');
     btn.disabled = false;
@@ -1771,7 +1666,6 @@ function openPostModal(editId = '', draftOverride = null) {
       <div class="modal-head">
         <div>
           <h2 class="modal-title">${existing ? 'Cập nhật bài đăng' : 'Đăng văn bản / thông tin mới'}</h2>
-          <p class="modal-sub">Gửi Link hoặc Văn bản gốc hoặc PDF công văn để Gemini trích xuất chuẩn thể thức &amp; viện dẫn NĐ 30/2020/NĐ-CP.</p>
         </div>
         <button type="button" onclick="closeModal()" class="modal-close">&times;</button>
       </div>
@@ -1846,13 +1740,13 @@ function openPostModal(editId = '', draftOverride = null) {
         </div>
 
         <div>
-          <label class="field-label">Viện dẫn văn bản / Căn cứ pháp lý (theo NĐ 30)</label>
-          <textarea id="pf-citations" rows="2" placeholder="Căn cứ Luật Dược...; Nghị định...; Thông tư..." class="field-textarea">${escapeHtml(existing?.legalCitations || '')}</textarea>
+          <label class="field-label">Viện dẫn văn bản (NĐ 30) — trích nguyên văn từ tài liệu</label>
+          <textarea id="pf-citations" rows="2" placeholder="Chỉ lấy đúng các văn bản viện dẫn có trong văn bản gốc (để trống nếu không có)" class="field-textarea">${escapeHtml(existing?.legalCitations || '')}</textarea>
         </div>
 
         <div>
-          <label class="field-label">Đối tượng áp dụng / Nơi nhận</label>
-          <input id="pf-target" type="text" value="${escapeHtml(existing?.target || '')}" placeholder="VD: Nhà thuốc, CSKBCB, Cơ sở mỹ phẩm" class="field-input" />
+          <label class="field-label">Đối tượng áp dụng / Nơi nhận — trích nguyên văn từ tài liệu</label>
+          <input id="pf-target" type="text" value="${escapeHtml(existing?.target || '')}" placeholder="Chỉ lấy đúng Kính gửi / Nơi nhận có trong văn bản gốc (để trống nếu không có)" class="field-input" />
         </div>
 
         <div>
@@ -1971,23 +1865,22 @@ async function handleAiExtractPost() {
       document.getElementById('pf-tab').value = ex.tabId;
       updatePostTopicOptions(ex.topicId || '');
     }
-    if (ex.title) document.getElementById('pf-title').value = ex.title;
-    if (ex.docType) document.getElementById('pf-doc-type').value = ex.docType;
-    if (ex.code) document.getElementById('pf-code').value = ex.code;
-    if (ex.issuer) document.getElementById('pf-issuer').value = ex.issuer;
-    if (ex.issuedDate) document.getElementById('pf-issued-date').value = ex.issuedDate;
-    if (ex.effectiveDate || ex.date) document.getElementById('pf-date').value = ex.effectiveDate || ex.date;
-    if (ex.tag) document.getElementById('pf-tag').value = ex.tag;
-    if (ex.legalCitations) document.getElementById('pf-citations').value = ex.legalCitations;
-    if (ex.target) document.getElementById('pf-target').value = ex.target;
-    if (ex.summary) document.getElementById('pf-summary').value = ex.summary;
-    if (ex.detail) document.getElementById('pf-detail').value = ex.detail;
-    if (ex.slug || ex.title) document.getElementById('pf-slug').value = slugifySlug(ex.slug || ex.code || ex.title);
-    if (Array.isArray(ex.targetCodes)) {
-      document.querySelectorAll('input[name="pf-tc"]').forEach(cb => {
-        cb.checked = ex.targetCodes.includes(cb.value);
-      });
-    }
+    document.getElementById('pf-title').value = ex.title || '';
+    document.getElementById('pf-doc-type').value = ex.docType || '';
+    document.getElementById('pf-code').value = ex.code || '';
+    document.getElementById('pf-issuer').value = ex.issuer || '';
+    document.getElementById('pf-issued-date').value = ex.issuedDate || '';
+    document.getElementById('pf-date').value = ex.effectiveDate || ex.date || '';
+    document.getElementById('pf-tag').value = ex.tag || '';
+    document.getElementById('pf-citations').value = ex.legalCitations || '';
+    document.getElementById('pf-target').value = ex.target || '';
+    document.getElementById('pf-summary').value = ex.summary || '';
+    document.getElementById('pf-detail').value = ex.detail || '';
+    document.getElementById('pf-slug').value = (ex.slug || ex.code || ex.title) ? slugifySlug(ex.slug || ex.code || ex.title) : '';
+    const extractedCodes = Array.isArray(ex.targetCodes) ? ex.targetCodes : [];
+    document.querySelectorAll('input[name="pf-tc"]').forEach(cb => {
+      cb.checked = extractedCodes.includes(cb.value);
+    });
     if (sourceUrl) {
       const firstUrlInput = document.querySelector('#pf-links-wrap [data-lf="url"]');
       if (firstUrlInput && !firstUrlInput.value) {
@@ -2112,13 +2005,7 @@ async function handleSavePost(e, editId) {
     state.expandedItems[item.id] = true;
     closeModal();
     render();
-    if (data.githubSynced) {
-      showToast('Đã lưu & đồng bộ data.json lên GitHub');
-    } else if (data.githubError) {
-      showToast(`Đã lưu lên Google Sheets (GitHub chưa đồng bộ: ${data.githubError})`);
-    } else {
-      showToast('Đã lưu bài đăng lên Google Sheets');
-    }
+    showToast('Đã lưu bài đăng trực tiếp vào Google Sheets (QLD19_Backend)');
   } catch (err) {
     showToast(err.message || 'Không thể lưu bài đăng');
     btn.disabled = false;

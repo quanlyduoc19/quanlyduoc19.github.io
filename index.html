@@ -48,16 +48,8 @@
         <div class="brand-text">
           <div id="brand-org-parent" class="brand-org">SỞ Y TẾ TỈNH THÁI NGUYÊN</div>
           <h1 id="brand-site-title" class="brand-title">Nghiệp vụ Dược - Sở Y tế tỉnh Thái Nguyên</h1>
-          <p id="brand-site-subtitle" class="brand-sub">Cổng thông tin quản lý nhà nước về Dược, Mỹ phẩm và điều phối thực hiện chế độ báo cáo trực tuyến</p>
+          <p id="brand-site-subtitle" class="brand-sub hidden"></p>
         </div>
-      </div>
-      <div class="brand-actions">
-        <button type="button" onclick="selectTab('baocao')" class="brand-cta-btn">
-          <span>Đợt báo cáo đang mở</span>
-        </button>
-        <button type="button" onclick="openAiAssistantModal()" class="brand-ghost-btn">
-          <span>Trợ lý AI</span>
-        </button>
       </div>
     </div>
   </section>
@@ -72,16 +64,10 @@
         <div class="header-right">
           <div class="search-wrap">
             <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <input id="search-input" type="search" oninput="onSearchInput(this.value)" placeholder="Tìm văn bản, số hiệu, báo cáo (Ctrl+K)..." autocomplete="off" class="search-input" />
+            <input id="search-input" type="search" oninput="onSearchInput(this.value)" placeholder="Tìm kiếm (Ctrl+K)..." autocomplete="off" class="search-input" />
           </div>
-          <button type="button" onclick="openAiAssistantModal()" class="ai-header-btn" title="Hỏi đáp quy định & hướng dẫn báo cáo">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 3a4 4 0 0 0-4 4v2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2V7a4 4 0 0 0-4-4Z"/><path d="M9 14h.01M15 14h.01"/></svg>
-            <span>Hỏi AI</span>
-          </button>
         </div>
       </div>
-
-      <div id="role-filter-bar" class="role-bar" aria-label="Lọc theo đối tượng"></div>
     </div>
   </header>
 
@@ -98,10 +84,9 @@
     <div class="container footer-inner">
       <div>
         <div id="footer-title" class="footer-title">Nghiệp vụ Dược - Sở Y tế tỉnh Thái Nguyên</div>
-        <div id="footer-contact" class="footer-sub">Phòng Nghiệp vụ Dược · Sở Y tế tỉnh Thái Nguyên</div>
+        <div id="footer-contact" class="footer-sub hidden"></div>
       </div>
       <div class="footer-links">
-        <button type="button" onclick="selectTab('baocao')" class="login-link">Đợt báo cáo</button>
         <button id="footer-login-btn" type="button" onclick="openLoginModal()" class="login-link" title="Đăng nhập quản trị (hoặc ?admin=1)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
           <span>Quản trị</span>
