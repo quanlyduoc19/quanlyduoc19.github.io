@@ -27,13 +27,13 @@
         <span id="admin-source-badge" class="admin-badge"></span>
       </div>
       <div class="admin-actions">
-        <button type="button" onclick="openPostModal()" class="btn btn-sm btn-primary">+ Đăng bài (AI NĐ30)</button>
+        <button type="button" onclick="openPostModal()" class="btn btn-sm btn-primary">+ Đăng bài</button>
         <button type="button" onclick="openPeriodModal()" class="btn btn-sm btn-amber">+ Đợt báo cáo</button>
-        <button type="button" onclick="openStructureManagerModal()" class="btn btn-sm btn-dark">Tab &amp; Danh mục</button>
+        <button type="button" onclick="openStructureManagerModal()" class="btn btn-sm btn-dark">Mục chính &amp; Danh mục</button>
         <button type="button" onclick="openSiteSettingsModal()" class="btn btn-sm btn-dark">Cài đặt giao diện</button>
-        <button type="button" onclick="triggerArchiveDiagram()" class="btn btn-sm btn-dark">Lưu sơ đồ Drive</button>
-        <button type="button" onclick="openReportAdminLauncher()" class="btn btn-sm btn-dark">Hệ thống BC</button>
-        <button type="button" onclick="exportDataJsonFile()" class="btn btn-sm btn-dark">Xuất JSON</button>
+        <button type="button" onclick="triggerArchiveDiagram()" class="btn btn-sm btn-dark">Lưu sơ đồ Google Drive</button>
+        <button type="button" onclick="openReportAdminLauncher()" class="btn btn-sm btn-dark">Hệ thống báo cáo</button>
+        <button type="button" onclick="exportDataJsonFile()" class="btn btn-sm btn-dark">Xuất dữ liệu</button>
         <button type="button" onclick="refreshFromSource()" class="btn btn-sm btn-dark">Làm mới</button>
         <button type="button" onclick="logoutAdmin()" class="btn btn-sm btn-dark-outline">Thoát</button>
       </div>
@@ -54,7 +54,7 @@
     </div>
   </section>
 
-  <!-- ==================== 3. THANH ĐIỀU HƯỚNG TAB, TÌM KIẾM & LỌC ĐỐI TƯỢNG ==================== -->
+  <!-- ==================== 3. THANH ĐIỀU HƯỚNG VÀ TÌM KIẾM ==================== -->
   <header id="site-header" class="site-header">
     <div class="container">
       <div class="nav-shell">
@@ -64,7 +64,7 @@
         <div class="header-right">
           <div class="search-wrap">
             <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <input id="search-input" type="search" oninput="onSearchInput(this.value)" placeholder="Tìm kiếm (Ctrl+K)..." autocomplete="off" class="search-input" />
+            <input id="search-input" type="search" oninput="onSearchInput(this.value)" placeholder="Tìm kiếm..." autocomplete="off" class="search-input" />
           </div>
         </div>
       </div>

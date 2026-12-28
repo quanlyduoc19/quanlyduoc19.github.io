@@ -53,7 +53,7 @@ const ROLE_OPTIONS = [
   { id: 'all', label: 'Tất cả đối tượng' },
   { id: 'nha_thuoc', label: 'Nhà thuốc / Quầy thuốc' },
   { id: 'ban_buon', label: 'Cơ sở bán buôn (GDP)' },
-  { id: 'cskbcb', label: 'Bệnh viện / CSKBCB' },
+  { id: 'cskbcb', label: 'Bệnh viện / Cơ sở khám bệnh, chữa bệnh' },
   { id: 'my_pham', label: 'Cơ sở Mỹ phẩm' },
   { id: 'qlnn', label: 'Quản lý nhà nước' }
 ];
@@ -78,7 +78,7 @@ const DEFAULT_TABS = [
   },
   {
     id: 'mypham', label: 'Mỹ phẩm', color: '#0D9488', iconKey: 'sparkle', order: 2, visible: true,
-    topics: [{ id: 'mp_cong_bo', title: 'Công bố sản phẩm & Hồ sơ PIF', desc: '' }]
+    topics: [{ id: 'mp_cong_bo', title: 'Công bố sản phẩm & Hồ sơ thông tin sản phẩm', desc: '' }]
   },
   {
     id: 'baocao', label: 'Báo cáo', color: '#D97706', iconKey: 'chart', order: 3, visible: true,
@@ -178,12 +178,16 @@ function applyIncomingRoute() {
     }
   }
 
-  // Khớp Tab
-  const tabObj = visibleTabs.find(t => t.id.toLowerCase() === first);
+  // Khớp Tab theo cả đường dẫn tạo từ tên mới (slug) lẫn id cũ
+  const tabObj = visibleTabs.find(t =>
+    slugifySlug(t.label) === first || t.id.toLowerCase() === first
+  );
   if (tabObj) {
     state.activeTab = tabObj.id;
     if (second) {
-      const topicObj = (tabObj.topics || []).find(tp => tp.id.toLowerCase() === second);
+      const topicObj = (tabObj.topics || []).find(tp =>
+        slugifySlug(tp.title) === second || tp.id.toLowerCase() === second
+      );
       if (topicObj) {
         state.activeTopic = topicObj.id;
         state.mobileStage = 'items';
@@ -238,7 +242,11 @@ function syncBrowserUrl(shortRelPath = '') {
       }
       return;
     }
-    const nextHash = `#${state.activeTab}${state.activeTopic ? '/' + state.activeTopic : ''}`;
+    const tabObj = getVisibleTabs().find(t => t.id === state.activeTab);
+    const topicObj = tabObj ? (tabObj.topics || []).find(tp => tp.id === state.activeTopic) : null;
+    const tabSlug = tabObj ? slugifySlug(tabObj.label) : state.activeTab;
+    const topicSlug = topicObj ? slugifySlug(topicObj.title) : state.activeTopic;
+    const nextHash = `#${tabSlug}${topicSlug ? '/' + topicSlug : ''}`;
     const rootPath = baseObj.pathname;
     if (window.location.pathname !== rootPath || window.location.hash !== nextHash || window.location.search) {
       history.replaceState(null, '', `${rootPath}${nextHash}`);
@@ -592,7 +600,7 @@ function applySiteSettings() {
           <span>${escapeHtml(s.noticeText)}</span>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
-          <button type="button" onclick="selectTab('baocao')" class="btn btn-sm btn-amber">Xem đợt BC</button>
+          <button type="button" onclick="selectTab('baocao')" class="btn btn-sm btn-amber">Xem đợt báo cáo</button>
           <button type="button" onclick="dismissNotice()" class="notice-close-btn" title="Đóng thông báo">&times;</button>
         </div>
       </div>
@@ -615,7 +623,7 @@ function updateChrome() {
     loginBtn.classList.add('hidden');
     const flags = [];
     if (SITE_CONFIG.API_URL) flags.push('Portal API');
-    if (SITE_CONFIG.REPORT_APP_URL) flags.push('Hệ thống BC');
+    if (SITE_CONFIG.REPORT_APP_URL) flags.push('Hệ thống báo cáo');
     if (state.adminFeatures.ai) {
       flags.push(state.adminFeatures.aiKeyCount > 1 ? `Gemini AI (${state.adminFeatures.aiKeyCount} key)` : 'Gemini AI');
     }
@@ -789,7 +797,7 @@ function renderReportHub() {
           ${isFocusedMode ? `<button type="button" onclick="clearFocusedPeriod()" class="btn btn-sm btn-outline">Xem tất cả</button>` : ''}
           ${!isFocusedMode ? `<button type="button" onclick="toggleReportHubCollapse()" class="btn btn-sm btn-outline">${state.collapseReportHub ? 'Mở danh sách đợt' : 'Thu gọn khối này'}</button>` : ''}
           ${state.isAdmin ? `<button type="button" onclick="openPeriodModal()" class="btn btn-sm btn-amber">+ Ghép đợt</button>` : ''}
-          ${state.isAdmin && SITE_CONFIG.REPORT_APP_URL ? `<a href="${escapeHtml(SITE_CONFIG.REPORT_APP_URL)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline">Mở Hệ thống BC</a>` : ''}
+          ${state.isAdmin && SITE_CONFIG.REPORT_APP_URL ? `<a href="${escapeHtml(SITE_CONFIG.REPORT_APP_URL)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline">Mở Hệ thống báo cáo</a>` : ''}
         </div>
       </div>
 
@@ -830,7 +838,7 @@ function renderReportHub() {
                 <div id="pacc-${escapeHtml(p.id)}" class="period-acc-body ${isOpen ? 'is-open' : ''}">
                   <div class="period-acc-inner">
                     <div class="period-acc-detail">
-                      ${targetLabels ? `<div style="margin-bottom:6px"><strong>Đối tượng:</strong> ${escapeHtml(targetLabels)}</div>` : ''}
+                      ${targetLabels ? `<div style="margin-bottom:6px"><strong>Đơn vị áp dụng:</strong> ${escapeHtml(targetLabels)}</div>` : ''}
                       ${(p.dispatchTitle || p.dispatchCode || p.dispatchUrl || dispatchPost) ? `
                         <div class="period-dispatch">
                           <strong>Văn bản đôn đốc:</strong>
@@ -845,7 +853,7 @@ function renderReportHub() {
                       ${p.instructions ? `<p class="period-inst">${escapeHtml(p.instructions)}</p>` : ''}
                       ${(hasStats || p.reportSheetId) ? `
                         <div class="period-stats">
-                          ${hasStats ? `<span>Tiến độ: <strong>${p.stats.registered}</strong> đã ĐK · <strong style="color:var(--emerald)">${p.stats.completed}</strong> đã nộp bản ký</span>` : ''}
+                          ${hasStats ? `<span>Tiến độ: <strong>${p.stats.registered}</strong> đã đăng ký · <strong style="color:var(--emerald)">${p.stats.completed}</strong> đã nộp bản ký</span>` : ''}
                           ${p.reportSheetId ? `<button type="button" onclick="openUnitStatusModal('${escapeHtml(p.id)}')" class="link-add-btn">Kiểm tra đơn vị đã nộp chưa</button>` : ''}
                         </div>
                       ` : ''}
@@ -1077,15 +1085,14 @@ function renderItemRow(item, tabIdHint = '') {
       <div id="acc-${escapeHtml(item.id)}" class="acc-body ${open ? 'is-open' : ''}">
         <div class="acc-inner">
           <div class="detail-box">
-            ${(item.issuer || item.target || item.date || item.issuedDate) ? `
+            ${(item.issuer || item.date || item.issuedDate) ? `
               <div class="detail-meta">
                 ${item.issuer ? `<span><strong>Cơ quan ban hành:</strong> ${escapeHtml(item.issuer)}</span>` : ''}
                 ${item.issuedDate ? `<span><strong>Ngày ban hành:</strong> ${escapeHtml(item.issuedDate)}</span>` : ''}
-                ${item.date ? `<span><strong>Hiệu lực / Mốc:</strong> <span style="color:var(--brand-hover);font-weight:700">${escapeHtml(item.date)}</span></span>` : ''}
-                ${item.target ? `<span><strong>Đối tượng:</strong> ${escapeHtml(item.target)}</span>` : ''}
+                ${item.date ? `<span><strong>Hiệu lực / Mốc thời gian:</strong> <span style="color:var(--brand-hover);font-weight:700">${escapeHtml(item.date)}</span></span>` : ''}
               </div>
             ` : ''}
-            ${item.legalCitations ? `<div class="detail-citations"><strong>Viện dẫn văn bản (NĐ 30):</strong> ${escapeHtml(item.legalCitations)}</div>` : ''}
+            ${item.legalCitations ? `<div class="detail-citations"><strong>Văn bản liên quan:</strong> ${escapeHtml(item.legalCitations)}</div>` : ''}
             ${item.detail ? `<p class="detail-text">${escapeHtml(item.detail)}</p>` : ''}
             ${linksHtml}
             ${adminHtml}
@@ -1113,7 +1120,7 @@ function openUnitStatusModal(periodId) {
       </div>
       <form onsubmit="handleCheckUnitStatus(event, '${escapeHtml(period.reportSheetId)}')" class="form-stack">
         <div style="display:flex;gap:8px">
-          <input id="chk-org-q" type="text" required minlength="3" placeholder="Nhập tên đơn vị (VD: Bệnh viện Đa khoa...)" class="field-input" />
+          <input id="chk-org-q" type="text" required minlength="3" placeholder="Nhập tên đơn vị (Ví dụ: Bệnh viện Đa khoa...)" class="field-input" />
           <button id="chk-org-btn" type="submit" class="btn btn-primary" style="white-space:nowrap">Kiểm tra</button>
         </div>
       </form>
@@ -1144,7 +1151,7 @@ async function handleCheckUnitStatus(e, reportSheetId) {
       box.innerHTML = `
         <div class="table-wrap">
           <table class="data-table">
-            <thead><tr><th>Đơn vị</th><th>Thời gian ĐK</th><th>Trạng thái</th><th>Thời gian nộp bản ký</th></tr></thead>
+            <thead><tr><th>Đơn vị</th><th>Thời gian đăng ký</th><th>Trạng thái</th><th>Thời gian nộp bản ký</th></tr></thead>
             <tbody>
               ${rows.map(r => `
                 <tr>
@@ -1566,7 +1573,7 @@ function renderStructureModalBody() {
 }
 
 function addDraftTab() {
-  const name = prompt('Nhập tên Tab mới (VD: Thanh tra / Dược liệu):');
+  const name = prompt('Nhập tên mục chính mới (Ví dụ: Thanh tra / Dược liệu):');
   if (!name || !name.trim()) return;
   const id = slugifyId(name) || `tab_${Date.now()}`;
   draftTabs.push({
@@ -1672,15 +1679,15 @@ function openPostModal(editId = '', draftOverride = null) {
 
       <div class="ai-box">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-          <span class="field-label" style="margin:0;color:#5B21B6">✨ Gemini AI · Trích xuất văn bản theo Nghị định 30/2020/NĐ-CP</span>
+          <span class="field-label" style="margin:0;color:#5B21B6">✨ Trích xuất tự động từ văn bản gốc</span>
           <button type="button" id="ai-extract-btn" onclick="handleAiExtractPost()" class="btn btn-sm btn-violet">Phân tích &amp; điền tự động</button>
         </div>
         <div class="form-grid-2" style="margin-bottom:8px">
           <div>
-            <input id="ai-source-url" type="url" placeholder="Dán Link văn bản (Google Drive / Docs / PDF / Website)..." class="field-input" style="background:#FFF" />
+            <input id="ai-source-url" type="url" placeholder="Dán đường dẫn văn bản (Google Drive / Trang thông tin điện tử)..." class="field-input" style="background:#FFF" />
           </div>
           <div>
-            <input id="ai-source-file" type="file" accept=".pdf,.png,.jpg,.jpeg,.txt" class="field-input" style="background:#FFF;padding:5px 8px" title="Hoặc tải PDF/Ảnh để Gemini đọc" />
+            <input id="ai-source-file" type="file" accept=".pdf,.png,.jpg,.jpeg,.txt" class="field-input" style="background:#FFF;padding:5px 8px" title="Hoặc chọn tệp văn bản hoặc hình ảnh" />
           </div>
         </div>
         <textarea id="ai-raw-text" rows="2" placeholder="Hoặc dán toàn văn / trích yếu văn bản gốc vào đây..." class="field-textarea" style="background:#FFF"></textarea>
@@ -1690,7 +1697,7 @@ function openPostModal(editId = '', draftOverride = null) {
       <form onsubmit="handleSavePost(event, '${escapeHtml(editId)}')" class="form-stack">
         <div class="form-grid-2">
           <div>
-            <label class="field-label">Tab chính</label>
+            <label class="field-label">Mục chính</label>
             <select id="pf-tab" onchange="updatePostTopicOptions()" class="field-select">
               ${visibleTabs.map(t => `<option value="${escapeHtml(t.id)}" ${t.id === initTabId ? 'selected' : ''}>${escapeHtml(t.label)}</option>`).join('')}
             </select>
@@ -1708,57 +1715,40 @@ function openPostModal(editId = '', draftOverride = null) {
 
         <div class="form-grid-3">
           <div>
-            <label class="field-label">Loại văn bản (NĐ 30)</label>
-            <input id="pf-doc-type" type="text" value="${escapeHtml(existing?.docType || '')}" placeholder="VD: Thông tư / Công văn / QĐ" class="field-input" />
+            <label class="field-label">Loại văn bản</label>
+            <input id="pf-doc-type" type="text" value="${escapeHtml(existing?.docType || '')}" placeholder="Ví dụ: Thông tư / Công văn / Quyết định" class="field-input" />
           </div>
           <div>
-            <label class="field-label">Số, ký hiệu (NĐ 30)</label>
-            <input id="pf-code" type="text" value="${escapeHtml(existing?.code || '')}" placeholder="VD: 123/SYT-NVD" class="field-input" />
+            <label class="field-label">Số, ký hiệu</label>
+            <input id="pf-code" type="text" value="${escapeHtml(existing?.code || '')}" placeholder="Ví dụ: 123/SYT-NVD" class="field-input" />
           </div>
           <div>
             <label class="field-label">Cơ quan ban hành</label>
-            <input id="pf-issuer" type="text" value="${escapeHtml(existing?.issuer || '')}" placeholder="VD: Sở Y tế Thái Nguyên" class="field-input" />
+            <input id="pf-issuer" type="text" value="${escapeHtml(existing?.issuer || '')}" placeholder="Ví dụ: Sở Y tế Thái Nguyên" class="field-input" />
           </div>
         </div>
 
         <div class="form-grid-3">
           <div>
             <label class="field-label">Ngày ban hành</label>
-            <input id="pf-issued-date" type="text" value="${escapeHtml(existing?.issuedDate || '')}" placeholder="dd/mm/yyyy" class="field-input" />
+            <input id="pf-issued-date" type="text" value="${escapeHtml(existing?.issuedDate || '')}" placeholder="ngày/tháng/năm" class="field-input" />
           </div>
           <div>
-            <label class="field-label">Hiệu lực / Mốc hạn</label>
-            <input id="pf-date" type="text" value="${escapeHtml(existing?.date || '')}" placeholder="VD: Từ 15/01/2027" class="field-input" />
+            <label class="field-label">Hiệu lực / Mốc thời gian</label>
+            <input id="pf-date" type="text" value="${escapeHtml(existing?.date || '')}" placeholder="Ví dụ: Từ 15/01/2027" class="field-input" />
           </div>
           <div>
-            <label class="field-label">Nhãn ngắn &amp; Slug URL</label>
+            <label class="field-label">Nhãn ngắn &amp; Đường dẫn ngắn</label>
             <div style="display:flex;gap:6px">
               <input id="pf-tag" type="text" value="${escapeHtml(existing?.tag || '')}" placeholder="Nhãn" class="field-input" style="width:45%" />
-              <input id="pf-slug" type="text" value="${escapeHtml(existing?.slug || '')}" placeholder="slug-ngan" class="field-input" style="width:55%" />
+              <input id="pf-slug" type="text" value="${escapeHtml(existing?.slug || '')}" placeholder="duong-dan-ngan" class="field-input" style="width:55%" />
             </div>
           </div>
         </div>
 
         <div>
-          <label class="field-label">Viện dẫn văn bản (NĐ 30) — trích nguyên văn từ tài liệu</label>
-          <textarea id="pf-citations" rows="2" placeholder="Chỉ lấy đúng các văn bản viện dẫn có trong văn bản gốc (để trống nếu không có)" class="field-textarea">${escapeHtml(existing?.legalCitations || '')}</textarea>
-        </div>
-
-        <div>
-          <label class="field-label">Đối tượng áp dụng / Nơi nhận — trích nguyên văn từ tài liệu</label>
-          <input id="pf-target" type="text" value="${escapeHtml(existing?.target || '')}" placeholder="Chỉ lấy đúng Kính gửi / Nơi nhận có trong văn bản gốc (để trống nếu không có)" class="field-input" />
-        </div>
-
-        <div>
-          <label class="field-label">Gắn nhóm lọc đối tượng</label>
-          <div class="checkbox-grid">
-            ${ROLE_OPTIONS.filter(r => r.id !== 'all').map(r => `
-              <label class="check-pill">
-                <input type="checkbox" name="pf-tc" value="${r.id}" ${initTargets.includes(r.id) ? 'checked' : ''} />
-                <span>${escapeHtml(r.label)}</span>
-              </label>
-            `).join('')}
-          </div>
+          <label class="field-label">Văn bản liên quan</label>
+          <textarea id="pf-citations" rows="2" placeholder="Chỉ lấy đúng các văn bản liên quan có trong văn bản gốc (để trống nếu không có)" class="field-textarea">${escapeHtml(existing?.legalCitations || '')}</textarea>
         </div>
 
         <div>
@@ -1810,7 +1800,7 @@ function addLinkRow(label = '', url = '') {
   const div = document.createElement('div');
   div.className = 'link-row';
   div.innerHTML = `
-    <input type="text" data-lf="label" value="${escapeHtml(label)}" placeholder="Tên nút (VD: PDF Công văn)" class="field-input" style="background:#FFF" />
+    <input type="text" data-lf="label" value="${escapeHtml(label)}" placeholder="Tên nút (Ví dụ: Tệp văn bản)" class="field-input" style="background:#FFF" />
     <input type="url" data-lf="url" value="${escapeHtml(url)}" placeholder="https://..." class="field-input" style="background:#FFF" />
     <button type="button" onclick="this.parentElement.remove()" class="link-del-btn" title="Xóa dòng">&times;</button>
   `;
@@ -1873,14 +1863,9 @@ async function handleAiExtractPost() {
     document.getElementById('pf-date').value = ex.effectiveDate || ex.date || '';
     document.getElementById('pf-tag').value = ex.tag || '';
     document.getElementById('pf-citations').value = ex.legalCitations || '';
-    document.getElementById('pf-target').value = ex.target || '';
     document.getElementById('pf-summary').value = ex.summary || '';
     document.getElementById('pf-detail').value = ex.detail || '';
     document.getElementById('pf-slug').value = (ex.slug || ex.code || ex.title) ? slugifySlug(ex.slug || ex.code || ex.title) : '';
-    const extractedCodes = Array.isArray(ex.targetCodes) ? ex.targetCodes : [];
-    document.querySelectorAll('input[name="pf-tc"]').forEach(cb => {
-      cb.checked = extractedCodes.includes(cb.value);
-    });
     if (sourceUrl) {
       const firstUrlInput = document.querySelector('#pf-links-wrap [data-lf="url"]');
       if (firstUrlInput && !firstUrlInput.value) {
@@ -1906,7 +1891,7 @@ async function handleAiExtractPost() {
       hintBox.classList.add('hidden');
     }
 
-    showToast('AI đã trích xuất chuẩn NĐ 30, vui lòng rà soát trước khi lưu');
+    showToast('Đã trích xuất nội dung văn bản, vui lòng rà soát trước khi lưu');
   } catch (err) {
     showToast(err.message || 'Không trích xuất được văn bản');
   } finally {
@@ -1969,7 +1954,6 @@ async function handleSavePost(e, editId) {
     return;
   }
   const rawSlug = document.getElementById('pf-slug').value.trim();
-  const targetCodes = Array.from(document.querySelectorAll('input[name="pf-tc"]:checked')).map(cb => cb.value);
 
   const item = {
     id: editId || `p_${Date.now()}`,
@@ -1983,8 +1967,8 @@ async function handleSavePost(e, editId) {
     tag: document.getElementById('pf-tag').value.trim(),
     title: titleVal,
     legalCitations: document.getElementById('pf-citations').value.trim(),
-    target: document.getElementById('pf-target').value.trim(),
-    targetCodes,
+    target: '',
+    targetCodes: [],
     summary: document.getElementById('pf-summary').value.trim(),
     detail: document.getElementById('pf-detail').value.trim(),
     links
@@ -2058,11 +2042,11 @@ function openPeriodModal(editId = '') {
         <div class="form-grid-2">
           <div>
             <label class="field-label">Tên đợt báo cáo *</label>
-            <input id="pr-title" type="text" required value="${escapeHtml(existing?.title || '')}" placeholder="VD: Báo cáo Mỹ phẩm năm 2026" class="field-input" />
+            <input id="pr-title" type="text" required value="${escapeHtml(existing?.title || '')}" placeholder="Ví dụ: Báo cáo Mỹ phẩm năm 2026" class="field-input" />
           </div>
           <div>
-            <label class="field-label">Đường dẫn ngắn (Slug: /baocao/...) *</label>
-            <input id="pr-slug" type="text" required value="${escapeHtml(existing?.slug || '')}" placeholder="VD: myphamnam2026" class="field-input" />
+            <label class="field-label">Đường dẫn ngắn *</label>
+            <input id="pr-slug" type="text" required value="${escapeHtml(existing?.slug || '')}" placeholder="Ví dụ: myphamnam2026" class="field-input" />
           </div>
         </div>
 
@@ -2101,11 +2085,11 @@ function openPeriodModal(editId = '') {
           <div class="form-grid-3">
             <div>
               <label class="field-label">Số hiệu công văn đôn đốc</label>
-              <input id="pr-disp-code" type="text" value="${escapeHtml(existing?.dispatchCode || '')}" placeholder="VD: 120/SYT-NVD" class="field-input" style="background:#FFF" />
+              <input id="pr-disp-code" type="text" value="${escapeHtml(existing?.dispatchCode || '')}" placeholder="Ví dụ: 120/SYT-NVD" class="field-input" style="background:#FFF" />
             </div>
             <div>
               <label class="field-label">Trích yếu công văn đôn đốc</label>
-              <input id="pr-disp-title" type="text" value="${escapeHtml(existing?.dispatchTitle || '')}" placeholder="V/v đôn đốc báo cáo..." class="field-input" style="background:#FFF" />
+              <input id="pr-disp-title" type="text" value="${escapeHtml(existing?.dispatchTitle || '')}" placeholder="Về việc đôn đốc báo cáo..." class="field-input" style="background:#FFF" />
             </div>
             <div>
               <label class="field-label">Liên kết bài văn bản đã đăng</label>
@@ -2120,7 +2104,7 @@ function openPeriodModal(editId = '') {
 
         <div class="form-grid-2">
           <div>
-            <label class="field-label">ID Sheet "Theo dõi tiến độ" (Hệ thống BC)</label>
+            <label class="field-label">Mã trang tính "Theo dõi tiến độ" (Hệ thống báo cáo)</label>
             <input id="pr-sheet-id" type="text" value="${escapeHtml(existing?.reportSheetId || '')}" placeholder="Tự điền khi quét Drive..." class="field-input" />
           </div>
           <div>
@@ -2169,7 +2153,7 @@ async function handleDiscoverReportCycles() {
               <tr>
                 <td><strong>${escapeHtml(c.reportName)}</strong><br><small style="color:var(--muted)">${escapeHtml(c.folderName)}</small></td>
                 <td><span class="badge ${c.isLocked ? 'badge-due-urgent' : 'badge-due-ok'}">${c.isLocked ? 'ĐÃ KHÓA' : 'Đang mở'}</span></td>
-                <td class="tabular">${c.registered} ĐK / ${c.completed} xong</td>
+                <td class="tabular">${c.registered} đăng ký / ${c.completed} hoàn thành</td>
                 <td><button type="button" onclick="pickDiscoveredCycle(${idx})" class="btn btn-sm btn-primary">Chọn ghép</button></td>
               </tr>
             `).join('')}

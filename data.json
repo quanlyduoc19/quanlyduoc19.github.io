@@ -25,8 +25,8 @@
         { "id": "d_hanh_nghe", "title": "Hành nghề & Kinh doanh dược", "desc": "" },
         { "id": "d_ksdb", "title": "Thuốc kiểm soát đặc biệt", "desc": "" },
         { "id": "d_chat_luong", "title": "Chất lượng, Kiểm nghiệm & Thu hồi", "desc": "" },
-        { "id": "d_dau_thau", "title": "Đấu thầu & Dược liệu / YHCT", "desc": "" },
-        { "id": "d_ke_don", "title": "Kê đơn, Dược lâm sàng & ADR", "desc": "" }
+        { "id": "d_dau_thau", "title": "Đấu thầu & Dược liệu / Y học cổ truyền", "desc": "" },
+        { "id": "d_ke_don", "title": "Kê đơn, Dược lâm sàng & Phản ứng có hại của thuốc", "desc": "" }
       ]
     },
     {
@@ -37,8 +37,8 @@
       "order": 2,
       "visible": true,
       "topics": [
-        { "id": "mp_cong_bo", "title": "Công bố sản phẩm & Hồ sơ PIF", "desc": "" },
-        { "id": "mp_san_xuat", "title": "Sản xuất & CGMP-ASEAN", "desc": "" },
+        { "id": "mp_cong_bo", "title": "Công bố sản phẩm & Hồ sơ thông tin sản phẩm", "desc": "" },
+        { "id": "mp_san_xuat", "title": "Sản xuất & Thực hành tốt sản xuất mỹ phẩm", "desc": "" },
         { "id": "mp_thanh_phan", "title": "Thành phần & Phụ lục ASEAN", "desc": "" },
         { "id": "mp_hau_kiem", "title": "Hậu kiểm, Thu hồi & Xử phạt", "desc": "" }
       ]
