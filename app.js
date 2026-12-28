@@ -19,13 +19,57 @@ const SITE_CONFIG = {
   MAX_UPLOAD_MB: 12
 };
 
-const CACHE_KEY = 'portal_qld_tn_cache_v6';
-const SESSION_KEY = 'portal_qld_tn_admin_v5';
-const OVERRIDE_API_KEY = 'portal_qld_tn_override_api_v1';
-const OVERRIDE_REPORT_URL_KEY = 'portal_qld_tn_override_rep_v1';
+const CACHE_KEY = 'web_portal_cache_v1';
+const SESSION_KEY = 'web_portal_session_v1';
+const OVERRIDE_API_KEY = 'web_portal_ep_v1';
+const SPA_ROUTE_KEY = 'app_spa_route';
+const LEGACY_STORAGE_KEYS = [
+  'portal_qld_tn_cache_v5',
+  'portal_qld_tn_cache_v6',
+  'portal_qld_tn_admin_v5',
+  'portal_qld_tn_override_api_v1',
+  'portal_qld_tn_override_rep_v1'
+];
+
+const EP_XOR_KEY = [0x5A, 0x3F, 0x71, 0x2C];
+const EP_GAS_PREFIX = 'https://script.google.com/macros/s/';
+const EP_GAS_SUFFIX = '/exec';
+
+function encodeEndpointKey(url) {
+  const u = String(url || '').trim();
+  if (!u) return '';
+  if (u.startsWith('ep1_')) return u;
+  const compact = (u.startsWith(EP_GAS_PREFIX) && u.endsWith(EP_GAS_SUFFIX))
+    ? 'g:' + u.slice(EP_GAS_PREFIX.length, u.length - EP_GAS_SUFFIX.length)
+    : 'u:' + u;
+  const raw = new TextEncoder().encode(compact);
+  let bin = '';
+  for (let i = 0; i < raw.length; i++) {
+    bin += String.fromCharCode(raw[i] ^ EP_XOR_KEY[i % EP_XOR_KEY.length]);
+  }
+  return 'ep1_' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+function decodeEndpointKey(token) {
+  const t = String(token || '').trim();
+  if (!t.startsWith('ep1_')) return '';
+  try {
+    let b64 = t.slice(4).replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) {
+      bytes[i] = bin.charCodeAt(i) ^ EP_XOR_KEY[i % EP_XOR_KEY.length];
+    }
+    const decoded = new TextDecoder().decode(bytes);
+    if (decoded.startsWith('g:')) return sanitizeUrl(EP_GAS_PREFIX + decoded.slice(2) + EP_GAS_SUFFIX);
+    if (decoded.startsWith('u:')) return sanitizeUrl(decoded.slice(2));
+  } catch {}
+  return '';
+}
 
 // =========================================================================
-// 2. THƯ VIỆN ICON & ĐỐI TƯỢNG ÁP DỤNG
+// 2. THƯ VIỆN ICON & CẤU HÌNH MẶC ĐỊNH TRUNG TÍNH
 // =========================================================================
 const ICON_LIBRARY = {
   pill: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>`,
@@ -39,8 +83,8 @@ const ICON_LIBRARY = {
 };
 
 const ICON_OPTIONS = [
-  { key: 'pill', label: 'Dược phẩm' },
-  { key: 'sparkle', label: 'Mỹ phẩm' },
+  { key: 'pill', label: 'Biểu tượng chuyên mục' },
+  { key: 'sparkle', label: 'Biểu tượng nổi bật' },
   { key: 'chart', label: 'Báo cáo' },
   { key: 'book', label: 'Văn bản' },
   { key: 'shield', label: 'Thanh tra / Quản lý' },
@@ -49,59 +93,33 @@ const ICON_OPTIONS = [
   { key: 'bell', label: 'Thông báo' }
 ];
 
-const ROLE_OPTIONS = [
-  { id: 'all', label: 'Tất cả đối tượng' },
-  { id: 'nha_thuoc', label: 'Nhà thuốc / Quầy thuốc' },
-  { id: 'ban_buon', label: 'Cơ sở bán buôn (GDP)' },
-  { id: 'cskbcb', label: 'Bệnh viện / Cơ sở khám bệnh, chữa bệnh' },
-  { id: 'my_pham', label: 'Cơ sở Mỹ phẩm' },
-  { id: 'qlnn', label: 'Quản lý nhà nước' }
-];
-
 const DEFAULT_SETTINGS = {
-  orgParent: 'SỞ Y TẾ TỈNH THÁI NGUYÊN',
-  siteTitle: 'Nghiệp vụ Dược - Sở Y tế tỉnh Thái Nguyên',
+  orgParent: '',
+  siteTitle: 'Cổng thông tin điện tử',
   siteSubtitle: '',
-  logoShort: 'NVD',
+  logoShort: '',
   themeColor: '#005C9C',
   contactInfo: '',
   noticeEnabled: false,
   noticeTitle: '',
   noticeText: '',
-  footerText: 'Nghiệp vụ Dược - Sở Y tế tỉnh Thái Nguyên'
+  footerText: ''
 };
 
-const DEFAULT_TABS = [
-  {
-    id: 'duoc', label: 'Dược', color: '#005C9C', iconKey: 'pill', order: 1, visible: true,
-    topics: [{ id: 'd_hanh_nghe', title: 'Hành nghề & Kinh doanh dược', desc: '' }]
-  },
-  {
-    id: 'mypham', label: 'Mỹ phẩm', color: '#0D9488', iconKey: 'sparkle', order: 2, visible: true,
-    topics: [{ id: 'mp_cong_bo', title: 'Công bố sản phẩm & Hồ sơ thông tin sản phẩm', desc: '' }]
-  },
-  {
-    id: 'baocao', label: 'Báo cáo', color: '#D97706', iconKey: 'chart', order: 3, visible: true,
-    topics: [{ id: 'bc_dinh_ky', title: 'Chế độ báo cáo định kỳ', desc: '' }]
-  },
-  {
-    id: 'vanban', label: 'Văn bản', color: '#7C3AED', iconKey: 'book', order: 4, visible: true,
-    topics: [{ id: 'vb_luat_nd', title: 'Luật & Nghị định', desc: '' }]
-  }
-];
+const DEFAULT_TABS = [];
 
 // =========================================================================
 // 3. TRẠNG THÁI ỨNG DỤNG & ĐỊNH TUYẾN LINK NGẮN (/baocao/slug)
 // =========================================================================
 let SITE_SETTINGS = { ...DEFAULT_SETTINGS };
-let TABS = structuredCloneSafe(DEFAULT_TABS);
+let TABS = [];
 let ITEMS = [];
 let REPORT_PERIODS = [];
 let AI_KNOWLEDGE = [];
 
 const state = {
-  activeTab: 'duoc',
-  activeTopic: 'd_hanh_nghe',
+  activeTab: '',
+  activeTopic: '',
   roleFilter: 'all',
   focusedPeriodSlug: '',
   pendingRoute: '',
@@ -117,6 +135,7 @@ const state = {
   loadError: '',
   isAdmin: false,
   adminToken: '',
+  periodAdminMap: {},
   adminFeatures: { ai: false, aiKeyCount: 0, driveUpload: false, reportFolderRead: false },
   lastAiReportReq: null
 };
@@ -132,8 +151,8 @@ function captureIncomingRoute() {
   let route = params.get('route') || '';
   if (!route) {
     try {
-      route = sessionStorage.getItem('qld_spa_route') || '';
-      sessionStorage.removeItem('qld_spa_route');
+      route = sessionStorage.getItem(SPA_ROUTE_KEY) || '';
+      sessionStorage.removeItem(SPA_ROUTE_KEY);
     } catch {}
   }
   if (!route && window.location.pathname && window.location.pathname !== '/' && window.location.pathname !== '/index.html') {
@@ -263,10 +282,11 @@ function buildShortShareUrl(relPath) {
 // =========================================================================
 async function loadRuntimeConfig() {
   try {
-    const ovApi = localStorage.getItem(OVERRIDE_API_KEY) || '';
-    const ovRep = localStorage.getItem(OVERRIDE_REPORT_URL_KEY) || '';
-    if (ovApi) SITE_CONFIG.API_URL = ovApi;
-    if (ovRep) SITE_CONFIG.REPORT_APP_URL = ovRep;
+    const ovRaw = localStorage.getItem(OVERRIDE_API_KEY) || '';
+    if (ovRaw) {
+      const ovUrl = ovRaw.startsWith('ep1_') ? decodeEndpointKey(ovRaw) : sanitizeUrl(ovRaw);
+      if (ovUrl) SITE_CONFIG.API_URL = ovUrl;
+    }
   } catch {}
 
   if (window.location.protocol === 'file:') return;
@@ -274,11 +294,11 @@ async function loadRuntimeConfig() {
     const res = await fetch(SITE_CONFIG.CONFIG_URL, { cache: 'no-store' });
     if (!res.ok) return;
     const cfg = await res.json();
-    if (cfg && typeof cfg.apiUrl === 'string' && cfg.apiUrl.trim()) {
-      SITE_CONFIG.API_URL = cfg.apiUrl.trim();
-    }
-    if (cfg && typeof cfg.reportAppUrl === 'string' && cfg.reportAppUrl.trim()) {
-      SITE_CONFIG.REPORT_APP_URL = cfg.reportAppUrl.trim();
+    if (cfg && typeof cfg.endpointKey === 'string' && cfg.endpointKey.trim()) {
+      const decoded = decodeEndpointKey(cfg.endpointKey);
+      if (decoded) SITE_CONFIG.API_URL = decoded;
+    } else if (cfg && typeof cfg.apiUrl === 'string' && cfg.apiUrl.trim()) {
+      SITE_CONFIG.API_URL = sanitizeUrl(cfg.apiUrl);
     }
   } catch {}
 }
@@ -289,7 +309,7 @@ async function loadData(forceFresh = false) {
     cachedObj = JSON.parse(localStorage.getItem(CACHE_KEY));
   } catch {}
 
-  if (!forceFresh && cachedObj && Array.isArray(cachedObj.items)) {
+  if (!forceFresh && cachedObj && Array.isArray(cachedObj.tabs) && cachedObj.tabs.length) {
     applyPayloadToMemory(cachedObj);
     state.loading = false;
     applyIncomingRoute();
@@ -301,7 +321,7 @@ async function loadData(forceFresh = false) {
 
   if (window.location.protocol === 'file:' && !SITE_CONFIG.DATA_URL.startsWith('http')) {
     state.loading = false;
-    if (!ITEMS.length) {
+    if (!TABS.length && !ITEMS.length) {
       state.loadError = 'Trình duyệt chặn đọc file cục bộ (file://). Hãy nháy đúp file CHAY_WEB_NOI_BO.bat trong thư mục dự án để mở web nội bộ (http://localhost:8000).';
     }
     render();
@@ -329,8 +349,8 @@ async function loadData(forceFresh = false) {
       if (forceFresh) showToast(`Đã tải ${ITEMS.length} nội dung & ${REPORT_PERIODS.length} đợt báo cáo từ data.json`);
     } catch (err) {
       state.loading = false;
-      if (!ITEMS.length) {
-        state.loadError = 'Không thể tải dữ liệu từ file data.json và chưa cấu hình QLD19_Backend trong config.json.';
+      if (!TABS.length && !ITEMS.length) {
+        state.loadError = 'Không thể tải dữ liệu từ file data.json và chưa cấu hình Máy chủ dữ liệu trong config.json.';
       }
       render();
       if (forceFresh) showToast('Không thể tải dữ liệu từ data.json');
@@ -338,28 +358,13 @@ async function loadData(forceFresh = false) {
     return;
   }
 
-  // Nếu đã có QLD19_Backend (config.json): hiển thị nhanh bản data.json nền nếu chưa có cache, sau đó đồng bộ trực tiếp Google Sheets mới nhất
-  if (!forceFresh && !ITEMS.length) {
-    try {
-      const seedRes = await fetch(SITE_CONFIG.DATA_URL, { cache: 'no-store' });
-      if (seedRes.ok) {
-        const seedPayload = await seedRes.json();
-        if (seedPayload && typeof seedPayload === 'object') {
-          applyPayloadToMemory(seedPayload);
-          state.loading = false;
-          applyIncomingRoute();
-          render();
-        }
-      }
-    } catch {}
-  }
-
+  // Nạp trực tiếp toàn bộ dữ liệu & giao diện động từ Máy chủ dữ liệu
   try {
     const res = await fetch(`${SITE_CONFIG.API_URL}?action=data`, { cache: 'no-store' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const payload = await res.json();
     if (!payload || payload.error) {
-      throw new Error((payload && payload.error) || 'QLD19_Backend trả dữ liệu không hợp lệ');
+      throw new Error((payload && payload.error) || 'Máy chủ dữ liệu trả dữ liệu không hợp lệ');
     }
 
     applyPayloadToMemory(payload);
@@ -368,30 +373,14 @@ async function loadData(forceFresh = false) {
     saveLocalDataCache(false);
     applyIncomingRoute();
     render();
-    if (forceFresh) showToast(`Đã đồng bộ ${ITEMS.length} nội dung & ${REPORT_PERIODS.length} đợt báo cáo từ QLD19_Backend`);
+    if (forceFresh) showToast(`Đã đồng bộ ${ITEMS.length} nội dung & ${REPORT_PERIODS.length} đợt báo cáo từ Máy chủ dữ liệu`);
   } catch (err) {
-    // Fallback cuối cùng về data.json nếu chưa có dữ liệu nào trên màn hình
-    if (!ITEMS.length) {
-      try {
-        const fbRes = await fetch(SITE_CONFIG.DATA_URL, { cache: 'no-store' });
-        if (fbRes.ok) {
-          const fbPayload = await fbRes.json();
-          if (fbPayload && typeof fbPayload === 'object') {
-            applyPayloadToMemory(fbPayload);
-            state.loadError = '';
-            state.loading = false;
-            applyIncomingRoute();
-            render();
-            if (forceFresh) showToast('QLD19_Backend đang gián đoạn, tạm hiển thị data.json');
-            return;
-          }
-        }
-      } catch {}
-      state.loadError = `Không kết nối được QLD19_Backend (${err.message || 'Lỗi mạng'}). Kiểm tra lại url trong config.json hoặc quyền "Anyone" của Web App.`;
+    if (!TABS.length && !ITEMS.length) {
+      state.loadError = `Không kết nối được Máy chủ dữ liệu (${err.message || 'Lỗi mạng'}). Kiểm tra lại cấu hình trong config.json hoặc quyền truy cập của ứng dụng web.`;
     }
     state.loading = false;
     render();
-    if (forceFresh) showToast('Không thể kết nối QLD19_Backend');
+    if (forceFresh) showToast('Không thể kết nối Máy chủ dữ liệu');
   }
 }
 
@@ -401,7 +390,15 @@ function applyPayloadToMemory(payload) {
     TABS = normalizeTabs(payload.tabs);
   }
   ITEMS = normalizeItems(payload.items || []);
-  REPORT_PERIODS = normalizePeriods(payload.reportPeriods || []);
+  REPORT_PERIODS = normalizePeriods(payload.reportPeriods || []).map(p => {
+    const adm = state.periodAdminMap && state.periodAdminMap[p.id];
+    return {
+      ...p,
+      hasTrackingSheet: Boolean(p.hasTrackingSheet || p.reportSheetId || (adm && adm.reportSheetId)),
+      reportSheetId: (adm && adm.reportSheetId) || p.reportSheetId || '',
+      reporterUrl: p.reporterUrl || (adm && adm.reporterUrl) || ''
+    };
+  });
   AI_KNOWLEDGE = Array.isArray(payload.aiKnowledge) ? payload.aiKnowledge : [];
 
   const visibleTabs = getVisibleTabs();
@@ -467,7 +464,7 @@ function normalizeItems(rawList) {
     legalCitations: String(x.legalCitations || '').trim(),
     summary: String(x.summary || '').trim(),
     target: String(x.target || '').trim(),
-    targetCodes: parseTargetCodes(x.targetCodes, x.target),
+    targetCodes: [],
     detail: String(x.detail || '').trim(),
     links: parseLinksField(x.links)
   }));
@@ -488,6 +485,7 @@ function normalizePeriods(rawList) {
     dispatchUrl: sanitizeUrl(p.dispatchUrl || ''),
     linkedPostId: String(p.linkedPostId || '').trim(),
     reportSheetId: String(p.reportSheetId || '').trim(),
+    hasTrackingSheet: Boolean(p.hasTrackingSheet || p.reportSheetId),
     reporterUrl: sanitizeUrl(p.reporterUrl || ''),
     templateUrl: sanitizeUrl(p.templateUrl || ''),
     instructions: String(p.instructions || p.description || '').trim(),
@@ -497,24 +495,6 @@ function normalizePeriods(rawList) {
       completed: Number(p.stats?.completed || 0)
     }
   }));
-}
-
-function parseTargetCodes(rawCodes, rawTargetText = '') {
-  if (Array.isArray(rawCodes) && rawCodes.length) {
-    return rawCodes.map(x => String(x).trim()).filter(Boolean);
-  }
-  if (typeof rawCodes === 'string' && rawCodes.trim()) {
-    return rawCodes.split(',').map(s => s.trim()).filter(Boolean);
-  }
-  const t = String(rawTargetText || '').toLowerCase();
-  const out = [];
-  if (!t) return out;
-  if (/nhà thuốc|quầy thuốc|bán lẻ|gpp|tất cả/.test(t)) out.push('nha_thuoc');
-  if (/bán buôn|gdp|phân phối|dược liệu|tất cả/.test(t)) out.push('ban_buon');
-  if (/cskbcb|bệnh viện|khám bệnh|chữa bệnh|tất cả/.test(t)) out.push('cskbcb');
-  if (/mỹ phẩm|cgmp|pif|tất cả/.test(t)) out.push('my_pham');
-  if (/quản lý|cơ quan|sở y tế/.test(t)) out.push('qlnn');
-  return out;
 }
 
 function parseLinksField(val) {
@@ -575,15 +555,24 @@ function applySiteSettings() {
   document.documentElement.style.setProperty('--brand-hover', shadeHex(primary, -18));
 
   document.title = s.siteTitle || DEFAULT_SETTINGS.siteTitle;
-  setText('brand-org-parent', s.orgParent);
-  setText('brand-site-title', s.siteTitle);
+  const orgEl = document.getElementById('brand-org-parent');
+  if (orgEl) {
+    orgEl.textContent = s.orgParent || '';
+    orgEl.classList.toggle('hidden', !String(s.orgParent || '').trim());
+  }
+  setText('brand-site-title', s.siteTitle || DEFAULT_SETTINGS.siteTitle);
   const subEl = document.getElementById('brand-site-subtitle');
   if (subEl) {
     subEl.textContent = s.siteSubtitle || '';
     subEl.classList.toggle('hidden', !String(s.siteSubtitle || '').trim());
   }
-  setText('brand-logo-badge', s.logoShort || 'NVD');
-  setText('footer-title', s.footerText || s.siteTitle);
+  const logoEl = document.getElementById('brand-logo-badge');
+  if (logoEl) {
+    const logoText = String(s.logoShort || '').trim();
+    logoEl.textContent = logoText;
+    logoEl.classList.toggle('hidden', !logoText);
+  }
+  setText('footer-title', s.footerText || s.siteTitle || DEFAULT_SETTINGS.siteTitle);
   const contactEl = document.getElementById('footer-contact');
   if (contactEl) {
     contactEl.textContent = s.contactInfo || '';
@@ -806,12 +795,10 @@ function renderReportHub() {
           ${shownPeriods.map(p => {
             const badge = getDueBadge(p);
             const isOpen = !!state.expandedPeriods[p.id];
-            const targetLabels = p.targetTypes
-              .map(id => ROLE_OPTIONS.find(r => r.id === id)?.label || id)
-              .join(', ');
             const reporterHref = resolvePeriodReporterUrl(p);
             const shortUrl = buildShortShareUrl(`/baocao/${p.slug || p.id}`);
             const hasStats = p.stats && (p.stats.registered > 0 || p.stats.completed > 0);
+            const hasTrack = Boolean(p.hasTrackingSheet || p.reportSheetId);
             const dispatchPost = p.linkedPostId ? ITEMS.find(it => it.id === p.linkedPostId) : null;
 
             return `
@@ -838,7 +825,6 @@ function renderReportHub() {
                 <div id="pacc-${escapeHtml(p.id)}" class="period-acc-body ${isOpen ? 'is-open' : ''}">
                   <div class="period-acc-inner">
                     <div class="period-acc-detail">
-                      ${targetLabels ? `<div style="margin-bottom:6px"><strong>Đơn vị áp dụng:</strong> ${escapeHtml(targetLabels)}</div>` : ''}
                       ${(p.dispatchTitle || p.dispatchCode || p.dispatchUrl || dispatchPost) ? `
                         <div class="period-dispatch">
                           <strong>Văn bản đôn đốc:</strong>
@@ -851,10 +837,10 @@ function renderReportHub() {
                         </div>
                       ` : ''}
                       ${p.instructions ? `<p class="period-inst">${escapeHtml(p.instructions)}</p>` : ''}
-                      ${(hasStats || p.reportSheetId) ? `
+                      ${(hasStats || hasTrack) ? `
                         <div class="period-stats">
                           ${hasStats ? `<span>Tiến độ: <strong>${p.stats.registered}</strong> đã đăng ký · <strong style="color:var(--emerald)">${p.stats.completed}</strong> đã nộp bản ký</span>` : ''}
-                          ${p.reportSheetId ? `<button type="button" onclick="openUnitStatusModal('${escapeHtml(p.id)}')" class="link-add-btn">Kiểm tra đơn vị đã nộp chưa</button>` : ''}
+                          ${hasTrack ? `<button type="button" onclick="openUnitStatusModal('${escapeHtml(p.id)}')" class="link-add-btn">Kiểm tra đơn vị đã nộp chưa</button>` : ''}
                         </div>
                       ` : ''}
                       <div class="period-detail-actions">
@@ -893,12 +879,12 @@ function clearFocusedPeriod() {
 function renderWorkspace() {
   const root = document.getElementById('app-workspace');
 
-  if (state.loading && !ITEMS.length) {
+  if (state.loading && !TABS.length && !ITEMS.length) {
     root.innerHTML = `<div class="panel-box empty-box"><div class="spinner"></div>Đang tải thông tin...</div>`;
     return;
   }
 
-  if (state.loadError && !ITEMS.length) {
+  if (state.loadError && !TABS.length && !ITEMS.length) {
     root.innerHTML = `
       <div class="panel-box empty-box">
         <p style="margin:0 0 12px">${escapeHtml(state.loadError)}</p>
@@ -1118,9 +1104,9 @@ function openUnitStatusModal(periodId) {
         </div>
         <button type="button" onclick="closeModal()" class="modal-close">&times;</button>
       </div>
-      <form onsubmit="handleCheckUnitStatus(event, '${escapeHtml(period.reportSheetId)}')" class="form-stack">
+      <form onsubmit="handleCheckUnitStatus(event, '${escapeHtml(period.id)}')" class="form-stack">
         <div style="display:flex;gap:8px">
-          <input id="chk-org-q" type="text" required minlength="3" placeholder="Nhập tên đơn vị (Ví dụ: Bệnh viện Đa khoa...)" class="field-input" />
+          <input id="chk-org-q" type="text" required minlength="3" placeholder="Nhập tên đơn vị cần tra cứu..." class="field-input" />
           <button id="chk-org-btn" type="submit" class="btn btn-primary" style="white-space:nowrap">Kiểm tra</button>
         </div>
       </form>
@@ -1131,19 +1117,19 @@ function openUnitStatusModal(periodId) {
   `);
 }
 
-async function handleCheckUnitStatus(e, reportSheetId) {
+async function handleCheckUnitStatus(e, periodId) {
   e.preventDefault();
   const q = document.getElementById('chk-org-q').value.trim();
   const box = document.getElementById('chk-org-result');
   const btn = document.getElementById('chk-org-btn');
   if (!SITE_CONFIG.API_URL) {
-    showToast('Chưa cấu hình URL QLD19_Backend trong config.json');
+    showToast('Chưa cấu hình URL Máy chủ dữ liệu trong config.json');
     return;
   }
   btn.disabled = true;
   btn.textContent = 'Đang tìm...';
   try {
-    const data = await callApi({ action: 'checkReportUnitStatus', sheetId: reportSheetId, query: q });
+    const data = await callApi({ action: 'checkReportUnitStatus', periodId, query: q });
     const rows = data.results || [];
     if (!rows.length) {
       box.innerHTML = `<div class="empty-box" style="padding:16px">Chưa thấy tên đơn vị khớp "${escapeHtml(q)}" đăng ký trong đợt báo cáo này.</div>`;
@@ -1213,28 +1199,24 @@ function openLoginModal() {
       <div class="modal-head">
         <div>
           <h2 class="modal-title">Đăng nhập quản trị</h2>
-          <p class="modal-sub">Kết nối tới dự án Apps Script <strong>QLD19_Backend</strong>.</p>
+          <p class="modal-sub">Kết nối tới <strong>Máy chủ dữ liệu</strong>.</p>
         </div>
         <button type="button" onclick="closeModal()" class="modal-close">&times;</button>
       </div>
       <form onsubmit="handleLogin(event)" class="form-stack">
         ${!SITE_CONFIG.API_URL ? `
           <div class="ai-box" style="background:var(--amber-soft);border-color:#FCD34D;color:#92400E;font-size:11.5px;margin-bottom:0">
-            <strong>File <code>config.json</code> chưa có URL Backend.</strong> Dán URL <code>QLD19_Backend (.../exec)</code> bên dưới để kết nối trực tiếp Google Sheets &amp; lưu nhớ trên trình duyệt này:
+            <strong>File <code>config.json</code> chưa có mã kết nối.</strong> Dán URL ứng dụng web hoặc mã <code>ep1_...</code> bên dưới để kết nối trực tiếp:
           </div>
           <div>
-            <label class="field-label" for="login-api-url">URL QLD19_Backend (.../exec) *</label>
-            <input id="login-api-url" type="url" required value="${escapeHtml(SITE_CONFIG.API_URL)}" placeholder="https://script.google.com/macros/s/.../exec" class="field-input" />
-          </div>
-          <div>
-            <label class="field-label" for="login-rep-url">URL Hệ thống Báo cáo đang chạy (tùy chọn)</label>
-            <input id="login-rep-url" type="url" value="${escapeHtml(SITE_CONFIG.REPORT_APP_URL)}" placeholder="https://script.google.com/macros/s/.../exec" class="field-input" />
+            <label class="field-label" for="login-api-url">URL hoặc mã kết nối Máy chủ dữ liệu *</label>
+            <input id="login-api-url" type="text" required value="" placeholder="https://script.google.com/macros/s/.../exec hoặc ep1_..." class="field-input" />
           </div>
         ` : `
           <details>
-            <summary style="font-size:11px;color:var(--muted);cursor:pointer">Đổi URL QLD19_Backend khác...</summary>
+            <summary style="font-size:11px;color:var(--muted);cursor:pointer">Đổi địa chỉ Máy chủ dữ liệu khác...</summary>
             <div style="margin-top:6px">
-              <input id="login-api-url" type="url" value="${escapeHtml(SITE_CONFIG.API_URL)}" class="field-input" />
+              <input id="login-api-url" type="text" value="${escapeHtml(SITE_CONFIG.API_URL)}" placeholder="https://script.google.com/macros/s/.../exec hoặc ep1_..." class="field-input" />
             </div>
           </details>
         `}
@@ -1254,25 +1236,18 @@ function openLoginModal() {
 async function handleLogin(e) {
   e.preventDefault();
   const apiInput = document.getElementById('login-api-url');
-  const repInput = document.getElementById('login-rep-url');
   if (apiInput && apiInput.value.trim()) {
-    const cleanApi = sanitizeUrl(apiInput.value);
+    const rawVal = apiInput.value.trim();
+    const cleanApi = rawVal.startsWith('ep1_') ? decodeEndpointKey(rawVal) : sanitizeUrl(rawVal);
     if (!cleanApi) {
-      showToast('URL QLD19_Backend không hợp lệ');
+      showToast('Địa chỉ hoặc mã kết nối Máy chủ dữ liệu không hợp lệ');
       return;
     }
     SITE_CONFIG.API_URL = cleanApi;
-    try { localStorage.setItem(OVERRIDE_API_KEY, cleanApi); } catch {}
-  }
-  if (repInput && repInput.value.trim()) {
-    const cleanRep = sanitizeUrl(repInput.value);
-    if (cleanRep) {
-      SITE_CONFIG.REPORT_APP_URL = cleanRep;
-      try { localStorage.setItem(OVERRIDE_REPORT_URL_KEY, cleanRep); } catch {}
-    }
+    try { localStorage.setItem(OVERRIDE_API_KEY, encodeEndpointKey(cleanApi)); } catch {}
   }
   if (!SITE_CONFIG.API_URL) {
-    showToast('Vui lòng nhập URL QLD19_Backend (.../exec)');
+    showToast('Vui lòng nhập URL hoặc mã kết nối Máy chủ dữ liệu');
     return;
   }
 
@@ -1286,10 +1261,24 @@ async function handleLogin(e) {
     state.isAdmin = true;
     state.adminToken = data.token;
     state.adminFeatures = data.features || state.adminFeatures;
+    SITE_CONFIG.REPORT_APP_URL = data.reportAppUrl || '';
+    state.periodAdminMap = data.periodAdminMap || {};
+    REPORT_PERIODS = REPORT_PERIODS.map(p => {
+      const adm = state.periodAdminMap[p.id];
+      if (!adm) return p;
+      return {
+        ...p,
+        hasTrackingSheet: Boolean(p.hasTrackingSheet || adm.reportSheetId),
+        reportSheetId: adm.reportSheetId || p.reportSheetId || '',
+        reporterUrl: p.reporterUrl || adm.reporterUrl || ''
+      };
+    });
     try {
       sessionStorage.setItem(SESSION_KEY, JSON.stringify({
         token: data.token,
-        features: state.adminFeatures
+        features: state.adminFeatures,
+        reportAppUrl: SITE_CONFIG.REPORT_APP_URL,
+        periodAdminMap: state.periodAdminMap
       }));
     } catch {}
     closeModal();
@@ -1312,6 +1301,8 @@ async function handleLogin(e) {
 function logoutAdmin(silent = false) {
   state.isAdmin = false;
   state.adminToken = '';
+  state.periodAdminMap = {};
+  SITE_CONFIG.REPORT_APP_URL = '';
   state.adminFeatures = { ai: false, aiKeyCount: 0, driveUpload: false, reportFolderRead: false };
   try { sessionStorage.removeItem(SESSION_KEY); } catch {}
   render();
@@ -1320,7 +1311,7 @@ function logoutAdmin(silent = false) {
 
 function openReportAdminLauncher() {
   if (!SITE_CONFIG.REPORT_APP_URL) {
-    showToast('Chưa cấu hình URL Hệ thống Báo cáo (REPORT_APP_URL) trong config.json');
+    showToast('Chưa cấu hình URL Hệ thống báo cáo trong Cài đặt giao diện (lưu trên Máy chủ dữ liệu)');
     return;
   }
   window.open(SITE_CONFIG.REPORT_APP_URL, '_blank', 'noopener,noreferrer');
@@ -1387,26 +1378,24 @@ function openSiteSettingsModal() {
             </div>
           </div>
         </div>
+        <div>
+          <label class="field-label">Đường dẫn Hệ thống báo cáo (lưu kín trên Máy chủ dữ liệu, không ghi ra config.json)</label>
+          <input id="ss-rep-url" type="url" value="${escapeHtml(SITE_CONFIG.REPORT_APP_URL)}" placeholder="https://script.google.com/macros/s/.../exec" class="field-input" />
+        </div>
         <div class="links-editor-box">
           <div class="links-editor-head">
-            <span class="field-label" style="margin:0">Cấu hình 1 file duy nhất: config.json (Không cần GITHUB_TOKEN)</span>
+            <span class="field-label" style="margin:0">Cấu hình 1 file duy nhất: config.json (mã hóa endpointKey)</span>
             <div style="display:flex;gap:6px;flex-wrap:wrap">
               <button type="button" onclick="saveLocalConfigFromModal()" class="btn btn-sm btn-emerald">✓ Áp dụng ngay</button>
               <button type="button" onclick="downloadConfigJsonFile()" class="btn btn-sm btn-outline">⬇ Tải config.json</button>
               <button type="button" onclick="copyConfigJsonFromAdmin()" class="btn btn-sm btn-outline">📋 Copy config.json</button>
             </div>
           </div>
-          <div class="form-grid-2">
-            <div>
-              <label class="field-label">URL QLD19_Backend (.../exec)</label>
-              <input id="ss-api-url" type="url" value="${escapeHtml(SITE_CONFIG.API_URL)}" placeholder="https://script.google.com/macros/s/.../exec" class="field-input" style="background:#FFF" />
-            </div>
-            <div>
-              <label class="field-label">URL Hệ thống Báo cáo đang chạy</label>
-              <input id="ss-rep-url" type="url" value="${escapeHtml(SITE_CONFIG.REPORT_APP_URL)}" placeholder="https://script.google.com/macros/s/.../exec" class="field-input" style="background:#FFF" />
-            </div>
+          <div>
+            <label class="field-label">Đường dẫn Máy chủ dữ liệu (.../exec)</label>
+            <input id="ss-api-url" type="text" value="${escapeHtml(SITE_CONFIG.API_URL)}" placeholder="https://script.google.com/macros/s/.../exec hoặc ep1_..." class="field-input" style="background:#FFF" />
           </div>
-          <p style="font-size:11px;color:var(--muted);margin:6px 0 0">Dữ liệu &amp; bài đăng được đọc/lưu trực tiếp qua <strong>QLD19_Backend</strong>. Để dùng cố định cho mọi máy, dán hoặc ghi đè file <code>config.json</code> duy nhất trong thư mục web.</p>
+          <p style="font-size:11px;color:var(--muted);margin:6px 0 0">Khi tải hoặc sao chép <code>config.json</code>, đường dẫn sẽ được mã hóa thành <code>endpointKey</code> và không chứa đường dẫn Hệ thống báo cáo.</p>
         </div>
         <div class="modal-foot">
           <button type="button" onclick="closeModal()" class="btn btn-outline">Hủy</button>
@@ -1418,34 +1407,31 @@ function openSiteSettingsModal() {
 }
 
 function readConfigInputsFromModal() {
-  const apiUrl = sanitizeUrl(document.getElementById('ss-api-url')?.value || SITE_CONFIG.API_URL);
-  const reportAppUrl = sanitizeUrl(document.getElementById('ss-rep-url')?.value || SITE_CONFIG.REPORT_APP_URL);
-  return { apiUrl, reportAppUrl };
+  const rawApi = (document.getElementById('ss-api-url')?.value || SITE_CONFIG.API_URL || '').trim();
+  const apiUrl = rawApi.startsWith('ep1_') ? decodeEndpointKey(rawApi) : sanitizeUrl(rawApi);
+  return { apiUrl, endpointKey: encodeEndpointKey(apiUrl) };
 }
 
 function saveLocalConfigFromModal() {
-  const { apiUrl, reportAppUrl } = readConfigInputsFromModal();
+  const { apiUrl, endpointKey } = readConfigInputsFromModal();
   SITE_CONFIG.API_URL = apiUrl;
-  SITE_CONFIG.REPORT_APP_URL = reportAppUrl;
   try {
-    if (apiUrl) localStorage.setItem(OVERRIDE_API_KEY, apiUrl);
+    if (endpointKey) localStorage.setItem(OVERRIDE_API_KEY, endpointKey);
     else localStorage.removeItem(OVERRIDE_API_KEY);
-    if (reportAppUrl) localStorage.setItem(OVERRIDE_REPORT_URL_KEY, reportAppUrl);
-    else localStorage.removeItem(OVERRIDE_REPORT_URL_KEY);
   } catch {}
   updateChrome();
-  showToast('Đã lưu kết nối trên trình duyệt này. Tải config.json nếu muốn dùng chung mọi máy.');
+  showToast('Đã lưu mã kết nối trên trình duyệt này. Tải config.json nếu muốn dùng chung mọi máy.');
 }
 
 function copyConfigJsonFromAdmin() {
-  const { apiUrl, reportAppUrl } = readConfigInputsFromModal();
-  const txt = JSON.stringify({ apiUrl, reportAppUrl }, null, 2);
-  copyTextWithToast(txt, 'Đã copy nội dung config.json — dán vào file config.json trong thư mục web');
+  const { endpointKey } = readConfigInputsFromModal();
+  const txt = JSON.stringify({ endpointKey }, null, 2);
+  copyTextWithToast(txt, 'Đã sao chép nội dung config.json — dán vào file config.json trong thư mục gốc của web');
 }
 
 function downloadConfigJsonFile() {
-  const { apiUrl, reportAppUrl } = readConfigInputsFromModal();
-  const txt = JSON.stringify({ apiUrl, reportAppUrl }, null, 2) + '\n';
+  const { endpointKey } = readConfigInputsFromModal();
+  const txt = JSON.stringify({ endpointKey }, null, 2) + '\n';
   const blob = new Blob([txt], { type: 'application/json;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -1454,14 +1440,14 @@ function downloadConfigJsonFile() {
   a.click();
   a.remove();
   URL.revokeObjectURL(a.href);
-  showToast('Đã tải file config.json — chép đè vào thư mục gốc qld19');
+  showToast('Đã tải file config.json — chép đè vào thư mục gốc của web');
 }
 
 async function handleSaveSiteSettings(e) {
   e.preventDefault();
   const nextSettings = {
     orgParent: document.getElementById('ss-org').value.trim(),
-    logoShort: document.getElementById('ss-logo').value.trim() || 'NVD',
+    logoShort: document.getElementById('ss-logo').value.trim(),
     siteTitle: document.getElementById('ss-title').value.trim(),
     siteSubtitle: document.getElementById('ss-sub').value.trim(),
     themeColor: sanitizeColor(document.getElementById('ss-color').value, '#005C9C'),
@@ -1471,16 +1457,27 @@ async function handleSaveSiteSettings(e) {
     noticeTitle: document.getElementById('ss-notice-title').value.trim(),
     noticeText: document.getElementById('ss-notice-text').value.trim()
   };
+  const repInputVal = (document.getElementById('ss-rep-url')?.value || '').trim();
+  const nextRepUrl = repInputVal ? sanitizeUrl(repInputVal) : '';
   const btn = document.getElementById('ss-save-btn');
   btn.disabled = true;
   btn.textContent = 'Đang lưu...';
   try {
-    await callApi({ action: 'saveSiteSettings', token: state.adminToken, siteSettings: nextSettings });
+    await callApi({ action: 'saveSiteSettings', token: state.adminToken, siteSettings: nextSettings, reportAppUrl: nextRepUrl });
     SITE_SETTINGS = nextSettings;
+    SITE_CONFIG.REPORT_APP_URL = nextRepUrl;
+    try {
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+        token: state.adminToken,
+        features: state.adminFeatures,
+        reportAppUrl: SITE_CONFIG.REPORT_APP_URL,
+        periodAdminMap: state.periodAdminMap
+      }));
+    } catch {}
     saveLocalDataCache(true);
     closeModal();
     render();
-    showToast('Đã cập nhật giao diện & lưu lên Google Sheets');
+    showToast('Đã cập nhật giao diện & lưu lên Máy chủ dữ liệu');
   } catch (err) {
     showToast(err.message || 'Không lưu được cài đặt');
     btn.disabled = false;
@@ -1573,7 +1570,7 @@ function renderStructureModalBody() {
 }
 
 function addDraftTab() {
-  const name = prompt('Nhập tên mục chính mới (Ví dụ: Thanh tra / Dược liệu):');
+  const name = prompt('Nhập tên mục chính mới (Ví dụ: Chuyên mục mới):');
   if (!name || !name.trim()) return;
   const id = slugifyId(name) || `tab_${Date.now()}`;
   draftTabs.push({
@@ -1720,11 +1717,11 @@ function openPostModal(editId = '', draftOverride = null) {
           </div>
           <div>
             <label class="field-label">Số, ký hiệu</label>
-            <input id="pf-code" type="text" value="${escapeHtml(existing?.code || '')}" placeholder="Ví dụ: 123/SYT-NVD" class="field-input" />
+            <input id="pf-code" type="text" value="${escapeHtml(existing?.code || '')}" placeholder="Ví dụ: 123/CV-CQ" class="field-input" />
           </div>
           <div>
             <label class="field-label">Cơ quan ban hành</label>
-            <input id="pf-issuer" type="text" value="${escapeHtml(existing?.issuer || '')}" placeholder="Ví dụ: Sở Y tế Thái Nguyên" class="field-input" />
+            <input id="pf-issuer" type="text" value="${escapeHtml(existing?.issuer || '')}" placeholder="Ví dụ: Cơ quan ban hành" class="field-input" />
           </div>
         </div>
 
@@ -1989,7 +1986,7 @@ async function handleSavePost(e, editId) {
     state.expandedItems[item.id] = true;
     closeModal();
     render();
-    showToast('Đã lưu bài đăng trực tiếp vào Google Sheets (QLD19_Backend)');
+    showToast('Đã lưu bài đăng trực tiếp vào Máy chủ dữ liệu');
   } catch (err) {
     showToast(err.message || 'Không thể lưu bài đăng');
     btn.disabled = false;
@@ -2013,7 +2010,6 @@ async function deletePost(itemId) {
 // ---------- QUẢN LÝ ĐỢT BÁO CÁO & QUÉT TỰ ĐỘNG TỪ HỆ THỐNG ĐÃ TRIỂN KHAI ----------
 function openPeriodModal(editId = '') {
   const existing = editId ? REPORT_PERIODS.find(p => p.id === editId) : null;
-  const initTypes = existing ? existing.targetTypes : ['nha_thuoc'];
   const postOptions = `<option value="">-- Không liên kết bài viết --</option>` +
     ITEMS.map(it => `<option value="${escapeHtml(it.id)}" ${existing?.linkedPostId === it.id ? 'selected' : ''}>${escapeHtml(it.code ? `[${it.code}] ` : '')}${escapeHtml(it.title.slice(0, 75))}</option>`).join('');
 
@@ -2042,11 +2038,11 @@ function openPeriodModal(editId = '') {
         <div class="form-grid-2">
           <div>
             <label class="field-label">Tên đợt báo cáo *</label>
-            <input id="pr-title" type="text" required value="${escapeHtml(existing?.title || '')}" placeholder="Ví dụ: Báo cáo Mỹ phẩm năm 2026" class="field-input" />
+            <input id="pr-title" type="text" required value="${escapeHtml(existing?.title || '')}" placeholder="Ví dụ: Báo cáo định kỳ năm 2026" class="field-input" />
           </div>
           <div>
             <label class="field-label">Đường dẫn ngắn *</label>
-            <input id="pr-slug" type="text" required value="${escapeHtml(existing?.slug || '')}" placeholder="Ví dụ: myphamnam2026" class="field-input" />
+            <input id="pr-slug" type="text" required value="${escapeHtml(existing?.slug || '')}" placeholder="Ví dụ: baocaonam2026" class="field-input" />
           </div>
         </div>
 
@@ -2068,24 +2064,12 @@ function openPeriodModal(editId = '') {
           </div>
         </div>
 
-        <div>
-          <label class="field-label">Đối tượng thực hiện</label>
-          <div class="checkbox-grid">
-            ${ROLE_OPTIONS.filter(r => r.id !== 'all' && r.id !== 'qlnn').map(r => `
-              <label class="check-pill">
-                <input type="checkbox" name="pr-tt" value="${r.id}" ${initTypes.includes(r.id) ? 'checked' : ''} />
-                <span>${escapeHtml(r.label)}</span>
-              </label>
-            `).join('')}
-          </div>
-        </div>
-
         <div class="links-editor-box">
           <div class="field-label" style="margin-bottom:8px">Văn bản đôn đốc thực hiện đợt báo cáo</div>
           <div class="form-grid-3">
             <div>
               <label class="field-label">Số hiệu công văn đôn đốc</label>
-              <input id="pr-disp-code" type="text" value="${escapeHtml(existing?.dispatchCode || '')}" placeholder="Ví dụ: 120/SYT-NVD" class="field-input" style="background:#FFF" />
+              <input id="pr-disp-code" type="text" value="${escapeHtml(existing?.dispatchCode || '')}" placeholder="Ví dụ: 120/CV-CQ" class="field-input" style="background:#FFF" />
             </div>
             <div>
               <label class="field-label">Trích yếu công văn đôn đốc</label>
@@ -2105,7 +2089,7 @@ function openPeriodModal(editId = '') {
         <div class="form-grid-2">
           <div>
             <label class="field-label">Mã trang tính "Theo dõi tiến độ" (Hệ thống báo cáo)</label>
-            <input id="pr-sheet-id" type="text" value="${escapeHtml(existing?.reportSheetId || '')}" placeholder="Tự điền khi quét Drive..." class="field-input" />
+            <input id="pr-sheet-id" type="text" value="${escapeHtml(existing?.reportSheetId || '')}" placeholder="${existing?.hasTrackingSheet && !existing?.reportSheetId ? 'Đang giữ mã trang tính trên máy chủ (nhập mới nếu muốn thay đổi)' : 'Tự điền khi quét Drive...'}" class="field-input" />
           </div>
           <div>
             <label class="field-label">Link đăng ký đợt (?isReporter=true&amp;sheetId=...)</label>
@@ -2204,10 +2188,11 @@ async function handleRefreshAllStats() {
 
 async function handleSavePeriod(e, editId) {
   e.preventDefault();
-  const targetTypes = Array.from(document.querySelectorAll('input[name="pr-tt"]:checked')).map(cb => cb.value);
   const title = document.getElementById('pr-title').value.trim();
   const slug = slugifySlug(document.getElementById('pr-slug').value.trim() || title).replace(/-/g, '');
   const existing = editId ? REPORT_PERIODS.find(p => p.id === editId) : null;
+  const sheetIdInput = document.getElementById('pr-sheet-id').value.trim();
+  const preserveExistingSheetId = Boolean(existing?.hasTrackingSheet && !sheetIdInput);
 
   const period = {
     id: editId || `bc_${Date.now()}`,
@@ -2216,12 +2201,13 @@ async function handleSavePeriod(e, editId) {
     frequency: document.getElementById('pr-freq').value.trim() || 'Định kỳ',
     deadline: document.getElementById('pr-deadline').value,
     status: document.getElementById('pr-status').value,
-    targetTypes,
+    targetTypes: existing?.targetTypes || [],
     dispatchCode: document.getElementById('pr-disp-code').value.trim(),
     dispatchTitle: document.getElementById('pr-disp-title').value.trim(),
     dispatchUrl: sanitizeUrl(document.getElementById('pr-disp-url').value),
     linkedPostId: document.getElementById('pr-linked-post').value,
-    reportSheetId: document.getElementById('pr-sheet-id').value.trim(),
+    reportSheetId: sheetIdInput,
+    preserveExistingSheetId,
     reporterUrl: sanitizeUrl(document.getElementById('pr-reporter-url').value),
     instructions: document.getElementById('pr-inst').value.trim(),
     stats: existing?.stats || { registered: 0, completed: 0 }
@@ -2232,9 +2218,19 @@ async function handleSavePeriod(e, editId) {
   btn.textContent = 'Đang lưu...';
   try {
     await callApi({ action: 'upsertPeriod', token: state.adminToken, period });
-    const idx = REPORT_PERIODS.findIndex(p => p.id === period.id);
-    if (idx >= 0) REPORT_PERIODS[idx] = period;
-    else REPORT_PERIODS.unshift(period);
+    const savedPeriod = {
+      ...period,
+      hasTrackingSheet: Boolean(sheetIdInput || preserveExistingSheetId)
+    };
+    if (sheetIdInput || savedPeriod.reporterUrl) {
+      state.periodAdminMap[savedPeriod.id] = {
+        reportSheetId: sheetIdInput || state.periodAdminMap[savedPeriod.id]?.reportSheetId || '',
+        reporterUrl: savedPeriod.reporterUrl || state.periodAdminMap[savedPeriod.id]?.reporterUrl || ''
+      };
+    }
+    const idx = REPORT_PERIODS.findIndex(p => p.id === savedPeriod.id);
+    if (idx >= 0) REPORT_PERIODS[idx] = savedPeriod;
+    else REPORT_PERIODS.unshift(savedPeriod);
     saveLocalDataCache(true);
     state.activeTab = 'baocao';
     closeModal();
@@ -2432,11 +2428,17 @@ document.addEventListener('DOMContentLoaded', async () => {
   await loadRuntimeConfig();
 
   try {
+    LEGACY_STORAGE_KEYS.forEach(k => {
+      try { localStorage.removeItem(k); } catch {}
+      try { sessionStorage.removeItem(k); } catch {}
+    });
     const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
     if (saved && saved.token && SITE_CONFIG.API_URL) {
       state.isAdmin = true;
       state.adminToken = saved.token;
       state.adminFeatures = saved.features || state.adminFeatures;
+      SITE_CONFIG.REPORT_APP_URL = saved.reportAppUrl || '';
+      state.periodAdminMap = saved.periodAdminMap || {};
     }
   } catch {}
 

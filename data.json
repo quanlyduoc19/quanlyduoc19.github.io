@@ -1,75 +1,8 @@
 {
-  "version": "3.1",
-  "updatedAt": "2026-12-27T16:00:00+07:00",
-  "siteSettings": {
-    "orgParent": "SỞ Y TẾ TỈNH THÁI NGUYÊN",
-    "siteTitle": "Nghiệp vụ Dược - Sở Y tế tỉnh Thái Nguyên",
-    "siteSubtitle": "",
-    "logoShort": "NVD",
-    "themeColor": "#005C9C",
-    "contactInfo": "",
-    "noticeEnabled": false,
-    "noticeTitle": "",
-    "noticeText": "",
-    "footerText": "Nghiệp vụ Dược - Sở Y tế tỉnh Thái Nguyên"
-  },
-  "tabs": [
-    {
-      "id": "duoc",
-      "label": "Dược",
-      "color": "#005C9C",
-      "iconKey": "pill",
-      "order": 1,
-      "visible": true,
-      "topics": [
-        { "id": "d_hanh_nghe", "title": "Hành nghề & Kinh doanh dược", "desc": "" },
-        { "id": "d_ksdb", "title": "Thuốc kiểm soát đặc biệt", "desc": "" },
-        { "id": "d_chat_luong", "title": "Chất lượng, Kiểm nghiệm & Thu hồi", "desc": "" },
-        { "id": "d_dau_thau", "title": "Đấu thầu & Dược liệu / Y học cổ truyền", "desc": "" },
-        { "id": "d_ke_don", "title": "Kê đơn, Dược lâm sàng & Phản ứng có hại của thuốc", "desc": "" }
-      ]
-    },
-    {
-      "id": "mypham",
-      "label": "Mỹ phẩm",
-      "color": "#0D9488",
-      "iconKey": "sparkle",
-      "order": 2,
-      "visible": true,
-      "topics": [
-        { "id": "mp_cong_bo", "title": "Công bố sản phẩm & Hồ sơ thông tin sản phẩm", "desc": "" },
-        { "id": "mp_san_xuat", "title": "Sản xuất & Thực hành tốt sản xuất mỹ phẩm", "desc": "" },
-        { "id": "mp_thanh_phan", "title": "Thành phần & Phụ lục ASEAN", "desc": "" },
-        { "id": "mp_hau_kiem", "title": "Hậu kiểm, Thu hồi & Xử phạt", "desc": "" }
-      ]
-    },
-    {
-      "id": "baocao",
-      "label": "Báo cáo",
-      "color": "#D97706",
-      "iconKey": "chart",
-      "order": 3,
-      "visible": true,
-      "topics": [
-        { "id": "bc_dinh_ky", "title": "Chế độ báo cáo định kỳ", "desc": "" },
-        { "id": "bc_dot_xuat", "title": "Báo cáo đột xuất & Thu hồi", "desc": "" },
-        { "id": "bc_bieu_mau", "title": "Biểu mẫu & Hướng dẫn", "desc": "" }
-      ]
-    },
-    {
-      "id": "vanban",
-      "label": "Văn bản",
-      "color": "#7C3AED",
-      "iconKey": "book",
-      "order": 4,
-      "visible": true,
-      "topics": [
-        { "id": "vb_luat_nd", "title": "Luật & Nghị định", "desc": "" },
-        { "id": "vb_thong_tu", "title": "Thông tư chuyên ngành", "desc": "" },
-        { "id": "vb_quyet_dinh", "title": "Công văn & Hướng dẫn", "desc": "" }
-      ]
-    }
-  ],
+  "version": "3.2",
+  "updatedAt": "",
+  "siteSettings": {},
+  "tabs": [],
   "items": [],
   "reportPeriods": [],
   "aiKnowledge": []
