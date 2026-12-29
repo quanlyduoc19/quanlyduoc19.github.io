@@ -773,24 +773,26 @@ function renderReportHub() {
   }
 
   const shownPeriods = (isFocusedMode || state.showAllPeriods) ? periods : periods.slice(0, 3);
+  if (!shownPeriods.length && !state.isAdmin && !isFocusedMode) return '';
+
+  const showAdminBar = isFocusedMode || state.isAdmin;
 
   return `
     <section class="report-hub ${isFocusedMode ? 'is-focused' : ''}">
-      <div class="report-hub-head">
-        <div>
-          <h2 class="report-hub-title">
-            ${isFocusedMode ? `Đợt báo cáo: ${escapeHtml(periods[0].title)}` : `Đợt báo cáo (${periods.length})`}
-          </h2>
+      ${showAdminBar ? `
+        <div class="report-hub-head" style="padding:8px 14px">
+          <div>
+            ${isFocusedMode ? `<h2 class="report-hub-title">${escapeHtml(periods[0].title)}</h2>` : ''}
+          </div>
+          <div class="report-hub-actions">
+            ${isFocusedMode ? `<button type="button" onclick="clearFocusedPeriod()" class="btn btn-sm btn-outline">Xem tất cả</button>` : ''}
+            ${state.isAdmin ? `<button type="button" onclick="openPeriodModal()" class="btn btn-sm btn-amber">+ Ghép đợt</button>` : ''}
+            ${state.isAdmin && SITE_CONFIG.REPORT_APP_URL ? `<a href="${escapeHtml(SITE_CONFIG.REPORT_APP_URL)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline">Mở Hệ thống báo cáo</a>` : ''}
+          </div>
         </div>
-        <div class="report-hub-actions">
-          ${isFocusedMode ? `<button type="button" onclick="clearFocusedPeriod()" class="btn btn-sm btn-outline">Xem tất cả</button>` : ''}
-          ${!isFocusedMode ? `<button type="button" onclick="toggleReportHubCollapse()" class="btn btn-sm btn-outline">${state.collapseReportHub ? 'Mở danh sách đợt' : 'Thu gọn khối này'}</button>` : ''}
-          ${state.isAdmin ? `<button type="button" onclick="openPeriodModal()" class="btn btn-sm btn-amber">+ Ghép đợt</button>` : ''}
-          ${state.isAdmin && SITE_CONFIG.REPORT_APP_URL ? `<a href="${escapeHtml(SITE_CONFIG.REPORT_APP_URL)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline">Mở Hệ thống báo cáo</a>` : ''}
-        </div>
-      </div>
+      ` : ''}
 
-      ${state.collapseReportHub ? '' : (shownPeriods.length ? `
+      ${(shownPeriods.length ? `
         <div class="period-acc-list">
           ${shownPeriods.map(p => {
             const badge = getDueBadge(p);
@@ -870,6 +872,63 @@ function renderReportHub() {
   `;
 }
 
+function getItemSortDate(item) {
+  const raw = String(item.issuedDate || item.date || '').trim();
+  const isoMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
+  const vnMatch = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (vnMatch) {
+    return `${vnMatch[3]}-${vnMatch[2].padStart(2, '0')}-${vnMatch[1].padStart(2, '0')}`;
+  }
+  return '';
+}
+
+function renderLatestPostsStrip(tabObj) {
+  if (!tabObj) return '';
+  const topicIds = new Set((tabObj.topics || []).map(tp => tp.id));
+  const topicLabelMap = {};
+  (tabObj.topics || []).forEach(tp => { topicLabelMap[tp.id] = tp.title; });
+
+  const tabItems = ITEMS
+    .map((it, idx) => ({ it, idx, sk: getItemSortDate(it) }))
+    .filter(x => topicIds.has(x.it.topic))
+    .sort((a, b) => {
+      if (a.sk && b.sk && a.sk !== b.sk) return b.sk.localeCompare(a.sk);
+      if (a.sk && !b.sk) return -1;
+      if (!a.sk && b.sk) return 1;
+      return a.idx - b.idx;
+    })
+    .slice(0, 3)
+    .map(x => x.it);
+
+  if (!tabItems.length) return '';
+
+  const tabColor = sanitizeColor(tabObj.color, '#005C9C');
+  return `
+    <section class="report-hub" style="border-color:${tabColor};border-top-color:${tabColor}">
+      <div class="period-acc-list">
+        ${tabItems.map(item => `
+          <article class="period-acc-row">
+            <div class="period-acc-summary">
+              <div class="period-acc-left">
+                <div class="period-acc-meta">
+                  ${item.code ? `<span class="badge badge-code">${escapeHtml(item.code)}</span>` : ''}
+                  ${topicLabelMap[item.topic] ? `<span class="badge badge-tag">${escapeHtml(topicLabelMap[item.topic])}</span>` : ''}
+                  ${(item.issuedDate || item.date) ? `<span class="item-date tabular">${escapeHtml(item.issuedDate || item.date)}</span>` : ''}
+                </div>
+                <h3 class="period-acc-title">${escapeHtml(item.title)}</h3>
+              </div>
+              <div class="period-acc-right">
+                <button type="button" onclick="jumpToItem('${escapeHtml(item.id)}')" class="btn btn-sm btn-outline">Chi tiết ▾</button>
+              </div>
+            </div>
+          </article>
+        `).join('')}
+      </div>
+    </section>
+  `;
+}
+
 function clearFocusedPeriod() {
   state.focusedPeriodSlug = '';
   syncBrowserUrl();
@@ -937,11 +996,11 @@ function renderWorkspace() {
   const all = ITEMS.filter(x => x.topic === activeTopicObj.id && matchesRole(x.targetCodes));
   const isExpanded = !!state.showAllTopic[activeTopicObj.id];
   const shown = isExpanded ? all : all.slice(0, 8);
-  const reportHubHtml = state.activeTab === 'baocao' ? renderReportHub() : '';
+  const topStripHtml = tabObj.id === 'baocao' ? renderReportHub() : renderLatestPostsStrip(tabObj);
 
   root.innerHTML = `
     <div class="anim-in">
-      ${reportHubHtml}
+      ${topStripHtml}
       <div class="workspace-grid">
         <!-- CỘT TRÁI: DANH MỤC CHUYÊN ĐỀ -->
         <aside class="panel-box ${state.mobileStage === 'items' ? 'mobile-hidden' : ''}">
@@ -1901,7 +1960,7 @@ async function handleUploadPublicDoc(input) {
   const file = input.files && input.files[0];
   if (!file) return;
   if (file.size > SITE_CONFIG.MAX_UPLOAD_MB * 1024 * 1024) {
-    showToast(`File vượt quá ${SITE_CONFIG.MAX_UPLOAD_MB} MB`);
+    showToast(`Tệp vượt quá ${SITE_CONFIG.MAX_UPLOAD_MB} MB (vượt giới hạn tải trực tiếp). Hãy tải lên Google Drive rồi dán đường dẫn.`);
     input.value = '';
     return;
   }
@@ -1921,7 +1980,11 @@ async function handleUploadPublicDoc(input) {
     if (titleInput && !titleInput.value.trim()) {
       titleInput.value = cleanBase.replace(/[_-]+/g, ' ').trim();
     }
-    showToast('Đã tải lên Drive & gắn link vào bài');
+    if (data.sharingWarning) {
+      showToast(data.sharingWarning);
+    } else {
+      showToast('Đã tải lên Drive & gắn link vào bài');
+    }
   } catch (err) {
     showToast(err.message || 'Lỗi tải tài liệu lên Drive');
   } finally {
