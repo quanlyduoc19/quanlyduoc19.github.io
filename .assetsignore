@@ -1,3 +1,5 @@
+.wrangler
+.wrangler/**
 worker.js
 wrangler.jsonc
 functions
@@ -15,3 +17,4 @@ he_thong_bao_cao_v2/**
 .assetsignore
 CHAY_WEB_NOI_BO.bat
 HUONG_DAN_TRIEN_KHAI.md
+*.map
