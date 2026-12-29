@@ -1956,24 +1956,109 @@ async function handleAiExtractPost() {
   }
 }
 
+async function uploadFileViaResumableDrive(file, onProgress) {
+  const initData = await callApi({
+    action: 'initResumableUpload',
+    token: state.adminToken,
+    fileName: file.name,
+    mimeType: file.type || 'application/octet-stream',
+    fileSize: file.size,
+    origin: window.location.origin
+  });
+
+  const uploadUrl = initData.uploadUrl;
+  const mimeType = file.type || 'application/octet-stream';
+  const CHUNK_SIZE = 4 * 1024 * 1024; // 4 MB (bội số của 256 KB theo chuẩn Google Drive)
+  const total = file.size;
+
+  if (total === 0) {
+    const res = await fetch(uploadUrl, {
+      method: 'PUT',
+      headers: { 'Content-Type': mimeType },
+      body: file
+    });
+    if (!res.ok) throw new Error(`Lỗi tải lên Drive (HTTP ${res.status})`);
+    const created = await res.json();
+    return callApi({ action: 'finalizeResumableUpload', token: state.adminToken, fileId: created.id, fileName: file.name });
+  }
+
+  let offset = 0;
+  let createdMeta = null;
+  while (offset < total) {
+    const end = Math.min(offset + CHUNK_SIZE, total);
+    const chunk = file.slice(offset, end);
+    const res = await fetch(uploadUrl, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': mimeType,
+        'Content-Range': `bytes ${offset}-${end - 1}/${total}`
+      },
+      body: chunk
+    });
+    if (res.status === 308) {
+      const rangeHdr = res.headers.get('Range');
+      if (rangeHdr) {
+        const m = rangeHdr.match(/bytes=0-(\d+)/);
+        offset = m ? (Number(m[1]) + 1) : end;
+      } else {
+        offset = end;
+      }
+      if (onProgress) onProgress(Math.min(99, Math.round((offset / total) * 100)));
+      continue;
+    }
+    if (res.status === 200 || res.status === 201) {
+      createdMeta = await res.json();
+      if (onProgress) onProgress(100);
+      break;
+    }
+    throw new Error(`Lỗi tải đoạn dữ liệu lên Google Drive (HTTP ${res.status})`);
+  }
+
+  if (!createdMeta || !createdMeta.id) {
+    throw new Error('Không nhận được mã tệp sau khi tải lên Google Drive.');
+  }
+  return callApi({
+    action: 'finalizeResumableUpload',
+    token: state.adminToken,
+    fileId: createdMeta.id,
+    fileName: file.name
+  });
+}
+
 async function handleUploadPublicDoc(input) {
   const file = input.files && input.files[0];
   if (!file) return;
-  if (file.size > SITE_CONFIG.MAX_UPLOAD_MB * 1024 * 1024) {
-    showToast(`Tệp vượt quá ${SITE_CONFIG.MAX_UPLOAD_MB} MB (vượt giới hạn tải trực tiếp). Hãy tải lên Google Drive rồi dán đường dẫn.`);
-    input.value = '';
-    return;
-  }
-  showToast('Đang tải tài liệu lên Google Drive...');
+
+  const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+  const statusBtn = document.querySelector('label[for="pf-upload-doc"]') || input.parentElement;
+  const origLabel = statusBtn ? statusBtn.childNodes[0]?.textContent : '';
+  const setLabelProgress = (pct) => {
+    if (statusBtn && statusBtn.childNodes[0] && statusBtn.childNodes[0].nodeType === 3) {
+      statusBtn.childNodes[0].textContent = pct >= 100 ? 'Đang hoàn tất...' : `Đang tải ${pct}%...`;
+    }
+  };
+
+  showToast(`Đang tải "${file.name}" (${sizeMb} MB) trực tiếp lên Google Drive...`);
   try {
-    const base64Data = await readFileAsBase64(file);
-    const data = await callApi({
-      action: 'uploadPublicDoc',
-      token: state.adminToken,
-      fileName: file.name,
-      mimeType: file.type || 'application/octet-stream',
-      fileBase64: base64Data
-    });
+    let data;
+    try {
+      data = await uploadFileViaResumableDrive(file, setLabelProgress);
+    } catch (resumableErr) {
+      // Dự phòng qua Apps Script nếu mạng chặn PUT trực tiếp và tệp <= 12 MB
+      if (file.size <= SITE_CONFIG.MAX_UPLOAD_MB * 1024 * 1024) {
+        const base64Data = await readFileAsBase64(file);
+        data = await callApi({
+          action: 'uploadPublicDoc',
+          token: state.adminToken,
+          fileName: file.name,
+          mimeType: file.type || 'application/octet-stream',
+          fileBase64: base64Data
+        });
+      } else {
+        throw resumableErr;
+      }
+    }
+
     const cleanBase = file.name.replace(/\.[^.]+$/, '');
     addLinkRow(cleanBase, data.url);
     const titleInput = document.getElementById('pf-title');
@@ -1983,11 +2068,14 @@ async function handleUploadPublicDoc(input) {
     if (data.sharingWarning) {
       showToast(data.sharingWarning);
     } else {
-      showToast('Đã tải lên Drive & gắn link vào bài');
+      showToast(`Đã tải "${file.name}" (${sizeMb} MB) lên Drive & gắn link vào bài`);
     }
   } catch (err) {
-    showToast(err.message || 'Lỗi tải tài liệu lên Drive');
+    showToast(err.message || 'Lỗi tải tài liệu lên Google Drive');
   } finally {
+    if (statusBtn && origLabel && statusBtn.childNodes[0] && statusBtn.childNodes[0].nodeType === 3) {
+      statusBtn.childNodes[0].textContent = origLabel;
+    }
     input.value = '';
   }
 }
