@@ -1,3 +1,4 @@
 {
-  "endpointKey": "ep1_PQUwZzxGEk4gWANHKFJIWQlROn5rcT9PLQpHezFMNR9iBhJJY3owc25pAH4DBz9taQxFe2t0NmQ-BkNfHWYcGWJoFxwyeBx7NQ89Ww"
+  "mode": "cloudflare",
+  "apiBase": "/api"
 }

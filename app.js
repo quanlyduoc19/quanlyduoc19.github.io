@@ -13,6 +13,8 @@ const APP_BASE_URL = (() => {
 const SITE_CONFIG = {
   DATA_URL: new URL('data.json', APP_BASE_URL).href,
   CONFIG_URL: new URL('config.json', APP_BASE_URL).href,
+  API_MODE: 'direct',
+  API_BASE: '',
   API_URL: '',
   REPORT_APP_URL: '',
   SHOW_FOOTER_LOGIN: true,
@@ -21,6 +23,7 @@ const SITE_CONFIG = {
 
 const CACHE_KEY = 'web_portal_cache_v1';
 const SESSION_KEY = 'web_portal_session_v1';
+const ACCESS_CODE_KEY = 'web_portal_access_v1';
 const OVERRIDE_API_KEY = 'web_portal_ep_v1';
 const SPA_ROUTE_KEY = 'app_spa_route';
 const LEGACY_STORAGE_KEYS = [
@@ -280,27 +283,58 @@ function buildShortShareUrl(relPath) {
 // =========================================================================
 // 4. TẢI CONFIG (TỪ SECRETS) & DỮ LIỆU CHÍNH
 // =========================================================================
+function isLocalLoopbackHost() {
+  return /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname || '');
+}
+
+function isCloudflareMode() {
+  return SITE_CONFIG.API_MODE === 'cloudflare' && Boolean(SITE_CONFIG.API_BASE);
+}
+
+function hasBackendEndpoint() {
+  return Boolean(isCloudflareMode() ? SITE_CONFIG.API_BASE : SITE_CONFIG.API_URL);
+}
+
 async function loadRuntimeConfig() {
+  let localOverrideUrl = '';
   try {
     const ovRaw = localStorage.getItem(OVERRIDE_API_KEY) || '';
     if (ovRaw) {
-      const ovUrl = ovRaw.startsWith('ep1_') ? decodeEndpointKey(ovRaw) : sanitizeUrl(ovRaw);
-      if (ovUrl) SITE_CONFIG.API_URL = ovUrl;
+      localOverrideUrl = ovRaw.startsWith('ep1_') ? decodeEndpointKey(ovRaw) : sanitizeUrl(ovRaw);
     }
   } catch {}
 
-  if (window.location.protocol === 'file:') return;
+  if (window.location.protocol === 'file:') {
+    if (localOverrideUrl) SITE_CONFIG.API_URL = localOverrideUrl;
+    return;
+  }
+
   try {
     const res = await fetch(SITE_CONFIG.CONFIG_URL, { cache: 'no-store' });
-    if (!res.ok) return;
-    const cfg = await res.json();
-    if (cfg && typeof cfg.endpointKey === 'string' && cfg.endpointKey.trim()) {
-      const decoded = decodeEndpointKey(cfg.endpointKey);
-      if (decoded) SITE_CONFIG.API_URL = decoded;
-    } else if (cfg && typeof cfg.apiUrl === 'string' && cfg.apiUrl.trim()) {
-      SITE_CONFIG.API_URL = sanitizeUrl(cfg.apiUrl);
+    if (res.ok) {
+      const cfg = await res.json();
+      if (cfg && cfg.mode === 'cloudflare') {
+        if (isLocalLoopbackHost() && localOverrideUrl) {
+          SITE_CONFIG.API_MODE = 'direct';
+          SITE_CONFIG.API_URL = localOverrideUrl;
+        } else {
+          SITE_CONFIG.API_MODE = 'cloudflare';
+          SITE_CONFIG.API_BASE = String(cfg.apiBase || '/api').replace(/\/+$/, '');
+        }
+        return;
+      }
+      if (cfg && typeof cfg.endpointKey === 'string' && cfg.endpointKey.trim()) {
+        const decoded = decodeEndpointKey(cfg.endpointKey);
+        if (decoded) SITE_CONFIG.API_URL = decoded;
+      } else if (cfg && typeof cfg.apiUrl === 'string' && cfg.apiUrl.trim()) {
+        SITE_CONFIG.API_URL = sanitizeUrl(cfg.apiUrl);
+      }
     }
   } catch {}
+
+  if (!SITE_CONFIG.API_URL && localOverrideUrl) {
+    SITE_CONFIG.API_URL = localOverrideUrl;
+  }
 }
 
 async function loadData(forceFresh = false) {
@@ -328,8 +362,8 @@ async function loadData(forceFresh = false) {
     return;
   }
 
-  // Nếu chưa có API_URL -> đọc thuần file data.json trong thư mục
-  if (!SITE_CONFIG.API_URL) {
+  // Nếu chưa cấu hình proxy Cloudflare lẫn API_URL trực tiếp -> đọc thuần file data.json
+  if (!hasBackendEndpoint()) {
     try {
       const res = await fetch(SITE_CONFIG.DATA_URL, { cache: 'no-store' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -350,7 +384,7 @@ async function loadData(forceFresh = false) {
     } catch (err) {
       state.loading = false;
       if (!TABS.length && !ITEMS.length) {
-        state.loadError = 'Không thể tải dữ liệu từ file data.json và chưa cấu hình Máy chủ dữ liệu trong config.json.';
+        state.loadError = 'Không thể tải dữ liệu từ file data.json và chưa cấu hình kết nối máy chủ.';
       }
       render();
       if (forceFresh) showToast('Không thể tải dữ liệu từ data.json');
@@ -358,11 +392,39 @@ async function loadData(forceFresh = false) {
     return;
   }
 
-  // Nạp trực tiếp toàn bộ dữ liệu & giao diện động từ Máy chủ dữ liệu
+  // Khi Admin bấm "Làm mới" ở chế độ Cloudflare -> chủ động đẩy bộ đệm mới từ Apps Script trước
+  if (forceFresh && state.isAdmin && isCloudflareMode()) {
+    try {
+      await callApi({ action: 'syncCloudflareCache', token: state.adminToken });
+    } catch {}
+  }
+
+  const dataEndpoint = isCloudflareMode()
+    ? `${SITE_CONFIG.API_BASE}/data`
+    : `${SITE_CONFIG.API_URL}?action=data`;
+
+  const reqHeaders = {};
+  if (isCloudflareMode()) {
+    try {
+      const acc = sessionStorage.getItem(ACCESS_CODE_KEY) || '';
+      if (acc) reqHeaders['X-Access-Code'] = acc;
+    } catch {}
+  }
+
   try {
-    const res = await fetch(`${SITE_CONFIG.API_URL}?action=data`, { cache: 'no-store' });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const payload = await res.json();
+    const res = await fetch(dataEndpoint, { cache: 'no-store', headers: reqHeaders });
+    const payload = await res.json().catch(() => null);
+    if (res.status === 401 && payload && payload.requireAccessCode) {
+      TABS = [];
+      ITEMS = [];
+      REPORT_PERIODS = [];
+      state.loading = false;
+      state.loadError = payload.error || 'Vui lòng nhập mã truy cập cổng thông tin.';
+      render();
+      openAccessCodeModal(payload.error || '');
+      return;
+    }
+    if (!res.ok) throw new Error((payload && payload.error) || `HTTP ${res.status}`);
     if (!payload || payload.error) {
       throw new Error((payload && payload.error) || 'Máy chủ dữ liệu trả dữ liệu không hợp lệ');
     }
@@ -373,10 +435,10 @@ async function loadData(forceFresh = false) {
     saveLocalDataCache(false);
     applyIncomingRoute();
     render();
-    if (forceFresh) showToast(`Đã đồng bộ ${ITEMS.length} nội dung & ${REPORT_PERIODS.length} đợt báo cáo từ Máy chủ dữ liệu`);
+    if (forceFresh) showToast(`Đã đồng bộ ${ITEMS.length} nội dung & ${REPORT_PERIODS.length} đợt báo cáo`);
   } catch (err) {
     if (!TABS.length && !ITEMS.length) {
-      state.loadError = `Không kết nối được Máy chủ dữ liệu (${err.message || 'Lỗi mạng'}). Kiểm tra lại cấu hình trong config.json hoặc quyền truy cập của ứng dụng web.`;
+      state.loadError = `Không kết nối được Máy chủ dữ liệu (${err.message || 'Lỗi mạng'}).`;
     }
     state.loading = false;
     render();
@@ -611,7 +673,7 @@ function updateChrome() {
     header.style.top = `${bar.offsetHeight}px`;
     loginBtn.classList.add('hidden');
     const flags = [];
-    if (SITE_CONFIG.API_URL) flags.push('Portal API');
+    if (hasBackendEndpoint()) flags.push(isCloudflareMode() ? 'Cloudflare Proxy' : 'Máy chủ dữ liệu');
     if (SITE_CONFIG.REPORT_APP_URL) flags.push('Hệ thống báo cáo');
     if (state.adminFeatures.ai) {
       flags.push(state.adminFeatures.aiKeyCount > 1 ? `Gemini AI (${state.adminFeatures.aiKeyCount} key)` : 'Gemini AI');
@@ -1181,8 +1243,8 @@ async function handleCheckUnitStatus(e, periodId) {
   const q = document.getElementById('chk-org-q').value.trim();
   const box = document.getElementById('chk-org-result');
   const btn = document.getElementById('chk-org-btn');
-  if (!SITE_CONFIG.API_URL) {
-    showToast('Chưa cấu hình URL Máy chủ dữ liệu trong config.json');
+  if (!hasBackendEndpoint()) {
+    showToast('Chưa cấu hình kết nối máy chủ trong config.json');
     return;
   }
   btn.disabled = true;
@@ -1252,33 +1314,69 @@ function closeModal() {
   document.body.style.overflow = '';
 }
 
+function openAccessCodeModal(errMsg = '') {
+  openModal(`
+    <div class="anim-in modal-card modal-sm">
+      <div class="modal-head">
+        <div>
+          <h2 class="modal-title">Xác thực truy cập cổng</h2>
+          <p class="modal-sub">Nhập mã truy cập để xem tài liệu nội bộ.</p>
+        </div>
+        <button type="button" onclick="closeModal()" class="modal-close">&times;</button>
+      </div>
+      <form onsubmit="handleAccessCodeSubmit(event)" class="form-stack">
+        ${errMsg ? `<div style="font-size:12px;color:var(--danger);font-weight:600">${escapeHtml(errMsg)}</div>` : ''}
+        <div>
+          <label class="field-label" for="portal-acc-input">Mã truy cập *</label>
+          <input id="portal-acc-input" type="password" required autofocus placeholder="Nhập mã truy cập..." class="field-input" />
+        </div>
+        <div class="modal-foot">
+          <button type="button" onclick="closeModal()" class="btn btn-outline">Đóng</button>
+          <button type="submit" class="btn btn-primary">Xác nhận</button>
+        </div>
+      </form>
+    </div>
+  `);
+}
+
+async function handleAccessCodeSubmit(e) {
+  e.preventDefault();
+  const code = (document.getElementById('portal-acc-input')?.value || '').trim();
+  if (!code) return;
+  try { sessionStorage.setItem(ACCESS_CODE_KEY, code); } catch {}
+  closeModal();
+  await loadData(true);
+}
+
 function openLoginModal() {
+  const proxyActive = isCloudflareMode();
+  const needDirectUrl = !proxyActive && !SITE_CONFIG.API_URL;
   openModal(`
     <div class="anim-in modal-card modal-sm">
       <div class="modal-head">
         <div>
           <h2 class="modal-title">Đăng nhập quản trị</h2>
-          <p class="modal-sub">Kết nối tới <strong>Máy chủ dữ liệu</strong>.</p>
+          <p class="modal-sub">${proxyActive ? 'Kết nối bảo mật qua <strong>Cloudflare Proxy</strong>.' : 'Kết nối tới <strong>Máy chủ dữ liệu</strong>.'}</p>
         </div>
         <button type="button" onclick="closeModal()" class="modal-close">&times;</button>
       </div>
       <form onsubmit="handleLogin(event)" class="form-stack">
-        ${!SITE_CONFIG.API_URL ? `
+        ${needDirectUrl ? `
           <div class="ai-box" style="background:var(--amber-soft);border-color:#FCD34D;color:#92400E;font-size:11.5px;margin-bottom:0">
-            <strong>File <code>config.json</code> chưa có mã kết nối.</strong> Dán URL ứng dụng web hoặc mã <code>ep1_...</code> bên dưới để kết nối trực tiếp:
+            <strong>Chưa có địa chỉ kết nối cục bộ.</strong> Dán URL ứng dụng web hoặc mã <code>ep1_...</code> bên dưới để đăng nhập:
           </div>
           <div>
             <label class="field-label" for="login-api-url">URL hoặc mã kết nối Máy chủ dữ liệu *</label>
             <input id="login-api-url" type="text" required value="" placeholder="https://script.google.com/macros/s/.../exec hoặc ep1_..." class="field-input" />
           </div>
-        ` : `
+        ` : (!proxyActive ? `
           <details>
             <summary style="font-size:11px;color:var(--muted);cursor:pointer">Đổi địa chỉ Máy chủ dữ liệu khác...</summary>
             <div style="margin-top:6px">
               <input id="login-api-url" type="text" value="${escapeHtml(SITE_CONFIG.API_URL)}" placeholder="https://script.google.com/macros/s/.../exec hoặc ep1_..." class="field-input" />
             </div>
           </details>
-        `}
+        ` : '')}
         <div>
           <label class="field-label" for="login-pass">Mật khẩu quản trị *</label>
           <input id="login-pass" type="password" required autofocus placeholder="Nhập mật khẩu..." class="field-input" />
@@ -1302,11 +1400,12 @@ async function handleLogin(e) {
       showToast('Địa chỉ hoặc mã kết nối Máy chủ dữ liệu không hợp lệ');
       return;
     }
+    SITE_CONFIG.API_MODE = 'direct';
     SITE_CONFIG.API_URL = cleanApi;
     try { localStorage.setItem(OVERRIDE_API_KEY, encodeEndpointKey(cleanApi)); } catch {}
   }
-  if (!SITE_CONFIG.API_URL) {
-    showToast('Vui lòng nhập URL hoặc mã kết nối Máy chủ dữ liệu');
+  if (!hasBackendEndpoint()) {
+    showToast('Chưa có địa chỉ kết nối Máy chủ dữ liệu');
     return;
   }
 
@@ -1441,21 +1540,31 @@ function openSiteSettingsModal() {
           <label class="field-label">Đường dẫn Hệ thống báo cáo (lưu kín trên Máy chủ dữ liệu, không ghi ra config.json)</label>
           <input id="ss-rep-url" type="url" value="${escapeHtml(SITE_CONFIG.REPORT_APP_URL)}" placeholder="https://script.google.com/macros/s/.../exec" class="field-input" />
         </div>
-        <div class="links-editor-box">
-          <div class="links-editor-head">
-            <span class="field-label" style="margin:0">Cấu hình 1 file duy nhất: config.json (mã hóa endpointKey)</span>
-            <div style="display:flex;gap:6px;flex-wrap:wrap">
-              <button type="button" onclick="saveLocalConfigFromModal()" class="btn btn-sm btn-emerald">✓ Áp dụng ngay</button>
-              <button type="button" onclick="downloadConfigJsonFile()" class="btn btn-sm btn-outline">⬇ Tải config.json</button>
-              <button type="button" onclick="copyConfigJsonFromAdmin()" class="btn btn-sm btn-outline">📋 Copy config.json</button>
+        ${isCloudflareMode() ? `
+          <div class="links-editor-box" style="background:var(--emerald-soft);border-color:var(--emerald-border)">
+            <div class="links-editor-head">
+              <span class="field-label" style="margin:0;color:#065F46">✓ Đang chạy qua Cloudflare Proxy + KV (Ẩn hoàn toàn URL máy chủ)</span>
+              <button type="button" onclick="syncCloudflareCacheFromAdmin()" class="btn btn-sm btn-emerald">⚡ Đồng bộ bộ nhớ đệm ngay</button>
             </div>
+            <p style="font-size:11px;color:#047857;margin:0">URL gốc <code>GAS_BACKEND_URL</code> nằm kín trên biến môi trường Cloudflare Pages. Người xem đọc dữ liệu từ mạng biên CDN với tốc độ cao.</p>
           </div>
-          <div>
-            <label class="field-label">Đường dẫn Máy chủ dữ liệu (.../exec)</label>
-            <input id="ss-api-url" type="text" value="${escapeHtml(SITE_CONFIG.API_URL)}" placeholder="https://script.google.com/macros/s/.../exec hoặc ep1_..." class="field-input" style="background:#FFF" />
+        ` : `
+          <div class="links-editor-box">
+            <div class="links-editor-head">
+              <span class="field-label" style="margin:0">Cấu hình kết nối cục bộ: config.json (mã hóa endpointKey)</span>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <button type="button" onclick="saveLocalConfigFromModal()" class="btn btn-sm btn-emerald">✓ Áp dụng ngay</button>
+                <button type="button" onclick="downloadConfigJsonFile()" class="btn btn-sm btn-outline">⬇ Tải config.json</button>
+                <button type="button" onclick="copyConfigJsonFromAdmin()" class="btn btn-sm btn-outline">📋 Copy config.json</button>
+              </div>
+            </div>
+            <div>
+              <label class="field-label">Đường dẫn Máy chủ dữ liệu (.../exec)</label>
+              <input id="ss-api-url" type="text" value="${escapeHtml(SITE_CONFIG.API_URL)}" placeholder="https://script.google.com/macros/s/.../exec hoặc ep1_..." class="field-input" style="background:#FFF" />
+            </div>
+            <p style="font-size:11px;color:var(--muted);margin:6px 0 0">Khi tải hoặc sao chép <code>config.json</code>, đường dẫn sẽ được mã hóa thành <code>endpointKey</code> và không chứa đường dẫn Hệ thống báo cáo.</p>
           </div>
-          <p style="font-size:11px;color:var(--muted);margin:6px 0 0">Khi tải hoặc sao chép <code>config.json</code>, đường dẫn sẽ được mã hóa thành <code>endpointKey</code> và không chứa đường dẫn Hệ thống báo cáo.</p>
-        </div>
+        `}
         <div class="modal-foot">
           <button type="button" onclick="closeModal()" class="btn btn-outline">Hủy</button>
           <button id="ss-save-btn" type="submit" class="btn btn-primary">Lưu cài đặt</button>
@@ -1463,6 +1572,17 @@ function openSiteSettingsModal() {
       </form>
     </div>
   `);
+}
+
+async function syncCloudflareCacheFromAdmin() {
+  try {
+    showToast('Đang đồng bộ bộ nhớ đệm Cloudflare KV...');
+    await callApi({ action: 'syncCloudflareCache', token: state.adminToken });
+    await loadData(true);
+    showToast('Đã đồng bộ bộ nhớ đệm Cloudflare thành công');
+  } catch (err) {
+    showToast(err.message || 'Lỗi đồng bộ bộ nhớ đệm Cloudflare');
+  }
 }
 
 function readConfigInputsFromModal() {
@@ -2410,8 +2530,8 @@ async function deletePeriod(periodId) {
 
 // ---------- LƯU TRỮ SƠ ĐỒ LÊN GOOGLE SHEET & XLSX TRÊN DRIVE ----------
 async function triggerArchiveDiagram() {
-  if (!SITE_CONFIG.API_URL) {
-    showToast('Chưa cấu hình API_URL');
+  if (!hasBackendEndpoint()) {
+    showToast('Chưa cấu hình kết nối máy chủ');
     return;
   }
   showToast('Đang tổng hợp sơ đồ & xuất bản .xlsx lên Drive...');
@@ -2461,15 +2581,28 @@ function exportDataJsonFile() {
 // 9. TIỆN ÍCH CHUNG
 // =========================================================================
 async function callApi(payload) {
-  if (!SITE_CONFIG.API_URL) throw new Error('Chưa cấu hình API_URL');
-  const res = await fetch(SITE_CONFIG.API_URL, {
+  if (!hasBackendEndpoint()) throw new Error('Chưa cấu hình kết nối máy chủ');
+  const useCf = isCloudflareMode();
+  const targetUrl = useCf ? `${SITE_CONFIG.API_BASE}/rpc` : SITE_CONFIG.API_URL;
+  const headers = {
+    'Content-Type': useCf ? 'application/json;charset=utf-8' : 'text/plain;charset=utf-8'
+  };
+  if (useCf) {
+    try {
+      const acc = sessionStorage.getItem(ACCESS_CODE_KEY) || '';
+      if (acc) headers['X-Access-Code'] = acc;
+    } catch {}
+  }
+  const res = await fetch(targetUrl, {
     method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    headers,
     body: JSON.stringify(payload)
   });
   const data = await res.json();
   if (!data.ok) {
-    if (data.errorCode === 'UNAUTHORIZED') {
+    if (res.status === 401 && data.requireAccessCode) {
+      openAccessCodeModal(data.error || '');
+    } else if (data.errorCode === 'UNAUTHORIZED') {
       if (payload && payload.action === 'upsert' && payload.item) {
         state.unsavedPostDraft = {
           ...payload.item,
@@ -2584,7 +2717,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       try { sessionStorage.removeItem(k); } catch {}
     });
     const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
-    if (saved && saved.token && SITE_CONFIG.API_URL) {
+    if (saved && saved.token && hasBackendEndpoint()) {
       state.isAdmin = true;
       state.adminToken = saved.token;
       state.adminFeatures = saved.features || state.adminFeatures;
