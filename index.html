@@ -14,8 +14,53 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://script.google.com" />
+  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link id="main-stylesheet" rel="stylesheet" href="./styles.css" />
+  <script>
+    (function () {
+      if (window.location.protocol === 'file:') return;
+      var k = [90, 63, 113, 44];
+      var pre = 'https://script.google.com/macros/s/';
+      var suf = '/exec';
+      function dec(tok) {
+        tok = String(tok || '').trim();
+        if (tok.indexOf('ep1_') !== 0) return '';
+        try {
+          var b = tok.slice(4).replace(/-/g, '+').replace(/_/g, '/');
+          while (b.length % 4) b += '=';
+          var bin = atob(b), bytes = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i) ^ k[i % k.length];
+          var txt = new TextDecoder().decode(bytes);
+          if (txt.indexOf('g:') === 0) return pre + txt.slice(2) + suf;
+          if (txt.indexOf('u:') === 0) return txt.slice(2);
+        } catch (e) {}
+        return '';
+      }
+      var boot = window.__PORTAL_BOOT__ = { apiUrl: '', dataPromise: null };
+      boot.configPromise = fetch('./config.json', { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (cfg) {
+          var url = '';
+          if (cfg && cfg.endpointKey) url = dec(cfg.endpointKey);
+          else if (cfg && cfg.apiUrl) url = String(cfg.apiUrl).trim();
+          if (!url) {
+            try {
+              var ov = localStorage.getItem('web_portal_ep_v1') || '';
+              url = ov.indexOf('ep1_') === 0 ? dec(ov) : ov;
+            } catch (e) {}
+          }
+          if (/^https:\/\//i.test(url) || /^http:\/\/(localhost|127\.0\.0\.1)/i.test(url)) {
+            boot.apiUrl = url;
+            boot.dataPromise = fetch(url + '?action=data', { cache: 'no-store' });
+            boot.dataPromise.catch(function () {});
+          }
+          return cfg;
+        })
+        .catch(function () { return null; });
+    })();
+  </script>
 </head>
 <body>
 

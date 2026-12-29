@@ -299,15 +299,15 @@ async function loadRuntimeConfig() {
   }
 
   try {
-    const res = await fetch(SITE_CONFIG.CONFIG_URL, { cache: 'no-store' });
-    if (res.ok) {
-      const cfg = await res.json();
-      if (cfg && typeof cfg.endpointKey === 'string' && cfg.endpointKey.trim()) {
-        const decoded = decodeEndpointKey(cfg.endpointKey);
-        if (decoded) SITE_CONFIG.API_URL = decoded;
-      } else if (cfg && typeof cfg.apiUrl === 'string' && cfg.apiUrl.trim()) {
-        SITE_CONFIG.API_URL = sanitizeUrl(cfg.apiUrl);
-      }
+    const boot = window.__PORTAL_BOOT__;
+    const cfg = (boot && boot.configPromise)
+      ? await boot.configPromise
+      : await fetch(SITE_CONFIG.CONFIG_URL, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null));
+    if (cfg && typeof cfg.endpointKey === 'string' && cfg.endpointKey.trim()) {
+      const decoded = decodeEndpointKey(cfg.endpointKey);
+      if (decoded) SITE_CONFIG.API_URL = decoded;
+    } else if (cfg && typeof cfg.apiUrl === 'string' && cfg.apiUrl.trim()) {
+      SITE_CONFIG.API_URL = sanitizeUrl(cfg.apiUrl);
     }
   } catch {}
 
@@ -374,7 +374,13 @@ async function loadData(forceFresh = false) {
   const dataEndpoint = `${SITE_CONFIG.API_URL}?action=data`;
 
   try {
-    const res = await fetch(dataEndpoint, { cache: 'no-store' });
+    let preFetch = null;
+    const boot = window.__PORTAL_BOOT__;
+    if (!forceFresh && boot && boot.dataPromise && boot.apiUrl === SITE_CONFIG.API_URL) {
+      preFetch = boot.dataPromise;
+      boot.dataPromise = null;
+    }
+    const res = preFetch ? await preFetch : await fetch(dataEndpoint, { cache: 'no-store' });
     const payload = await res.json().catch(() => null);
     if (!res.ok) throw new Error((payload && payload.error) || `HTTP ${res.status}`);
     if (!payload || payload.error) {
