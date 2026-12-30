@@ -86,33 +86,19 @@
     </div>
   </div>
 
-  <!-- ==================== 2. TIÊU ĐỀ CƠ QUAN (NẠP ĐỘNG TỪ MÁY CHỦ) ==================== -->
-  <section id="brand-banner" class="brand-banner">
-    <div class="container brand-inner">
-      <div class="brand-left">
-        <div id="brand-logo-badge" class="brand-logo hidden"></div>
-        <div class="brand-text">
-          <div id="brand-org-parent" class="brand-org hidden"></div>
-          <h1 id="brand-site-title" class="brand-title">Cổng thông tin điện tử</h1>
-          <p id="brand-site-subtitle" class="brand-sub hidden"></p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ==================== 3. THANH ĐIỀU HƯỚNG VÀ TÌM KIẾM ==================== -->
+  <!-- ==================== 2. THANH TÌM KIẾM ĐẦU TRANG & ĐIỀU HƯỚNG ==================== -->
   <header id="site-header" class="site-header">
     <div class="container">
       <div class="nav-shell">
+        <div class="header-search-top">
+          <div class="search-wrap">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="search-input" type="search" oninput="onSearchInput(this.value)" placeholder="Tìm kiếm văn bản, số hiệu, trích yếu, nội dung... (Ctrl+K)" autocomplete="off" class="search-input" />
+          </div>
+        </div>
         <nav aria-label="Danh mục chính" class="tabs-scroll-wrap">
           <div id="top-tabs-bar" class="tabs-bar"></div>
         </nav>
-        <div class="header-right">
-          <div class="search-wrap">
-            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <input id="search-input" type="search" oninput="onSearchInput(this.value)" placeholder="Tìm kiếm..." autocomplete="off" class="search-input" />
-          </div>
-        </div>
       </div>
     </div>
   </header>
@@ -125,12 +111,18 @@
     <div class="container" id="app-workspace"></div>
   </main>
 
-  <!-- ==================== 6. CHÂN TRANG ==================== -->
+  <!-- ==================== 6. CHÂN TRANG (HỢP NHẤT TIÊU ĐỀ CỔNG THÔNG TIN) ==================== -->
   <footer class="site-footer">
     <div class="container footer-inner">
-      <div>
-        <div id="footer-title" class="footer-title">Cổng thông tin điện tử</div>
-        <div id="footer-contact" class="footer-sub hidden"></div>
+      <div class="footer-brand">
+        <div id="brand-logo-badge" class="footer-logo hidden"></div>
+        <div class="footer-brand-text">
+          <div id="brand-org-parent" class="footer-org hidden"></div>
+          <h1 id="brand-site-title" class="footer-title">Cổng thông tin điện tử</h1>
+          <p id="brand-site-subtitle" class="footer-sub hidden"></p>
+          <div id="footer-contact" class="footer-sub hidden"></div>
+          <div id="footer-title" class="footer-sub hidden"></div>
+        </div>
       </div>
       <div class="footer-links">
         <button id="footer-login-btn" type="button" onclick="openLoginModal()" class="login-link" title="Đăng nhập quản trị (hoặc ?admin=1)">

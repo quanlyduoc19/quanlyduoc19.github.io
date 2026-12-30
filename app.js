@@ -451,6 +451,40 @@ function refreshFromSource() {
   loadData(true);
 }
 
+function orderTopicsByTree(rawTopics) {
+  const list = (rawTopics || []).map(tp => ({
+    id: slugifyId(tp && tp.id),
+    title: String((tp && tp.title) || '').trim(),
+    desc: String((tp && tp.desc) || '').trim(),
+    parentId: tp && tp.parentId ? slugifyId(tp.parentId) : ''
+  })).filter(tp => tp.id && tp.title);
+
+  const rootIds = new Set(list.filter(tp => !tp.parentId).map(tp => tp.id));
+  list.forEach(tp => {
+    if (tp.parentId && (!rootIds.has(tp.parentId) || tp.parentId === tp.id)) {
+      tp.parentId = '';
+    }
+  });
+
+  const childrenMap = {};
+  const roots = [];
+  list.forEach(tp => {
+    if (tp.parentId) {
+      if (!childrenMap[tp.parentId]) childrenMap[tp.parentId] = [];
+      childrenMap[tp.parentId].push(tp);
+    } else {
+      roots.push(tp);
+    }
+  });
+
+  const ordered = [];
+  roots.forEach(r => {
+    ordered.push(r);
+    (childrenMap[r.id] || []).forEach(c => ordered.push(c));
+  });
+  return ordered;
+}
+
 function normalizeTabs(rawTabs) {
   return (rawTabs || []).filter(t => t && t.id && t.label).map((t, idx) => ({
     id: slugifyId(t.id),
@@ -459,13 +493,7 @@ function normalizeTabs(rawTabs) {
     iconKey: ICON_LIBRARY[t.iconKey] ? t.iconKey : 'book',
     order: Number(t.order) || (idx + 1),
     visible: t.visible !== false,
-    topics: Array.isArray(t.topics)
-      ? t.topics.filter(tp => tp && tp.id && tp.title).map(tp => ({
-          id: slugifyId(tp.id),
-          title: String(tp.title).trim(),
-          desc: String(tp.desc || '').trim()
-        }))
-      : []
+    topics: Array.isArray(t.topics) ? orderTopicsByTree(t.topics) : []
   }));
 }
 
@@ -592,7 +620,13 @@ function applySiteSettings() {
     logoEl.textContent = logoText;
     logoEl.classList.toggle('hidden', !logoText);
   }
-  setText('footer-title', s.footerText || s.siteTitle || DEFAULT_SETTINGS.siteTitle);
+  const extraFooterEl = document.getElementById('footer-title');
+  if (extraFooterEl) {
+    const ft = String(s.footerText || '').trim();
+    const showFt = Boolean(ft && ft !== (s.siteTitle || DEFAULT_SETTINGS.siteTitle));
+    extraFooterEl.textContent = showFt ? ft : '';
+    extraFooterEl.classList.toggle('hidden', !showFt);
+  }
   const contactEl = document.getElementById('footer-contact');
   if (contactEl) {
     contactEl.textContent = s.contactInfo || '';
@@ -1011,18 +1045,35 @@ function renderWorkspace() {
   }
 
   const tabColor = sanitizeColor(tabObj.color, '#005C9C');
-  const topics = tabObj.topics || [];
-  const activeTopicObj = topics.find(tp => tp.id === state.activeTopic) || topics[0] || { id: '', title: tabObj.label, desc: '' };
-  const all = ITEMS.filter(x => x.topic === activeTopicObj.id && matchesRole(x.targetCodes));
+  const topics = orderTopicsByTree(tabObj.topics || []);
+  const activeTopicObj = topics.find(tp => tp.id === state.activeTopic) || topics[0] || { id: '', title: tabObj.label, desc: '', parentId: '' };
+  const childTopicsOfActive = topics.filter(tp => tp.parentId === activeTopicObj.id);
+  const activeTopicScope = new Set([activeTopicObj.id, ...childTopicsOfActive.map(c => c.id)]);
+  const topicTitleMap = {};
+  topics.forEach(tp => { topicTitleMap[tp.id] = tp.title; });
+  const activeParentObj = activeTopicObj.parentId ? topics.find(tp => tp.id === activeTopicObj.parentId) : null;
+
+  const all = ITEMS.filter(x => activeTopicScope.has(x.topic) && matchesRole(x.targetCodes));
   const isExpanded = !!state.showAllTopic[activeTopicObj.id];
-  const shown = isExpanded ? all : all.slice(0, 8);
+  const shown = isExpanded ? all : all.slice(0, 12);
   const topStripHtml = tabObj.id === 'baocao' ? renderReportHub() : renderLatestPostsStrip(tabObj);
+
+  const rootCountMap = {};
+  topics.forEach(tp => {
+    const own = ITEMS.filter(x => x.topic === tp.id && matchesRole(x.targetCodes)).length;
+    if (!tp.parentId) {
+      rootCountMap[tp.id] = (rootCountMap[tp.id] || 0) + own;
+    } else {
+      rootCountMap[tp.parentId] = (rootCountMap[tp.parentId] || 0) + own;
+    }
+  });
+  let rootOrder = 0;
 
   root.innerHTML = `
     <div class="anim-in">
       ${topStripHtml}
       <div class="workspace-grid">
-        <!-- CỘT TRÁI: DANH MỤC CHUYÊN ĐỀ -->
+        <!-- CỘT TRÁI: DANH MỤC & MỤC NHỎ -->
         <aside class="panel-box ${state.mobileStage === 'items' ? 'mobile-hidden' : ''}">
           <div class="panel-head" style="border-top-color:${tabColor}">
             <div>
@@ -1031,14 +1082,21 @@ function renderWorkspace() {
             <span class="panel-count tabular">${topics.length} mục</span>
           </div>
           <div class="card-list">
-            ${topics.length ? topics.map((tp, idx) => {
+            ${topics.length ? topics.map(tp => {
               const isSel = tp.id === activeTopicObj.id;
-              const count = ITEMS.filter(x => x.topic === tp.id && matchesRole(x.targetCodes)).length;
+              const isSub = Boolean(tp.parentId);
+              if (!isSub) rootOrder++;
+              const count = isSub
+                ? ITEMS.filter(x => x.topic === tp.id && matchesRole(x.targetCodes)).length
+                : (rootCountMap[tp.id] || 0);
               return `
-                <button type="button" onclick="selectTopic('${escapeHtml(tp.id)}')" class="topic-btn ${isSel ? 'is-active' : ''}" style="${isSel ? `border-left-color:${tabColor};` : ''}">
+                <button type="button" onclick="selectTopic('${escapeHtml(tp.id)}')" class="topic-btn ${isSub ? 'is-subtopic' : ''} ${isSel ? 'is-active' : ''}" style="${isSel ? `border-left-color:${tabColor};` : ''}">
                   <div class="topic-main">
                     <div class="topic-head">
-                      <span class="topic-num tabular" style="${isSel ? `color:${tabColor}` : ''}">${idx < 9 ? '0' + (idx + 1) : idx + 1}</span>
+                      ${isSub
+                        ? `<span class="topic-sub-arrow" style="${isSel ? `color:${tabColor}` : ''}">↳</span>`
+                        : `<span class="topic-num tabular" style="${isSel ? `color:${tabColor}` : ''}">${rootOrder < 10 ? '0' + rootOrder : rootOrder}</span>`
+                      }
                       <strong class="topic-title" style="${isSel ? `color:${tabColor}` : ''}">${escapeHtml(tp.title)}</strong>
                     </div>
                     ${tp.desc ? `<p class="topic-desc">${escapeHtml(tp.desc)}</p>` : ''}
@@ -1066,20 +1124,20 @@ function renderWorkspace() {
           <div class="panel-box">
             <div class="panel-head" style="border-top-color:${tabColor}">
               <div>
-                <h2 class="panel-head-title" style="font-size:16px">${escapeHtml(activeTopicObj.title)}</h2>
+                <h2 class="panel-head-title" style="font-size:15px">${activeParentObj ? `<span style="color:var(--muted);font-weight:600">${escapeHtml(activeParentObj.title)} › </span>` : ''}${escapeHtml(activeTopicObj.title)}</h2>
                 ${activeTopicObj.desc ? `<p class="panel-head-sub">${escapeHtml(activeTopicObj.desc)}</p>` : ''}
               </div>
               <span class="panel-count tabular">Hiển thị ${shown.length}/${all.length}</span>
             </div>
 
             <div class="card-list">
-              ${shown.length ? shown.map(item => renderItemRow(item, tabObj.id)).join('') : `<div class="empty-box">Chưa có bài viết.</div>`}
+              ${shown.length ? shown.map(item => renderItemRow(item, tabObj.id, item.topic !== activeTopicObj.id ? topicTitleMap[item.topic] : '')).join('') : `<div class="empty-box">Chưa có bài viết.</div>`}
             </div>
 
-            ${all.length > 8 ? `
+            ${all.length > 12 ? `
               <div class="show-more-wrap">
                 <button type="button" onclick="toggleShowAll('${escapeHtml(activeTopicObj.id)}')" class="show-more-btn">
-                  ${isExpanded ? 'Thu gọn còn 8 nội dung mới nhất' : `Xem thêm ${all.length - 8} nội dung khác`}
+                  ${isExpanded ? 'Thu gọn còn 12 nội dung mới nhất' : `Xem thêm ${all.length - 12} nội dung khác`}
                 </button>
               </div>
             ` : ''}
@@ -1097,7 +1155,7 @@ function resetSearch() {
   renderWorkspace();
 }
 
-function renderItemRow(item, tabIdHint = '') {
+function renderItemRow(item, tabIdHint = '', subTopicLabel = '') {
   const open = !!state.expandedItems[item.id];
   const ownerTab = tabIdHint || getVisibleTabs().find(t => (t.topics || []).some(tp => tp.id === item.topic))?.id || state.activeTab;
   const shortLink = buildShortShareUrl(`/${ownerTab}/${item.slug || item.id}`);
@@ -1134,6 +1192,7 @@ function renderItemRow(item, tabIdHint = '') {
         <div class="item-body-head">
           <div class="badge-row">
             ${item.code ? `<span class="badge badge-code">${escapeHtml(item.code)}</span>` : ''}
+            ${subTopicLabel ? `<span class="badge badge-tag">${escapeHtml(subTopicLabel)}</span>` : ''}
             ${item.docType ? `<span class="badge badge-tag">${escapeHtml(item.docType)}</span>` : ''}
             ${item.tag ? `<span class="badge badge-tag">${escapeHtml(item.tag)}</span>` : ''}
             ${item.links.length ? `<span class="badge badge-link">${item.links.length} tài liệu</span>` : ''}
@@ -1569,7 +1628,9 @@ async function handleSaveSiteSettings(e) {
 let draftTabs = [];
 
 function openStructureManagerModal() {
-  draftTabs = structuredCloneSafe(TABS).sort((a, b) => (a.order || 99) - (b.order || 99));
+  draftTabs = structuredCloneSafe(TABS)
+    .sort((a, b) => (a.order || 99) - (b.order || 99))
+    .map(t => ({ ...t, topics: orderTopicsByTree(t.topics || []) }));
   renderStructureModalBody();
 }
 
@@ -1578,21 +1639,23 @@ function renderStructureModalBody() {
     <div class="anim-in modal-card modal-lg">
       <div class="modal-head">
         <div>
-          <h2 class="modal-title">Quản lý Tab &amp; Danh mục (Sơ đồ cổng thông tin)</h2>
-          <p class="modal-sub">Thêm, sửa, ẩn/hiện, sắp xếp Tab và Danh mục. Khi lưu sẽ tự cập nhật sơ đồ vào Google Sheet &amp; .xlsx trên Drive.</p>
+          <h2 class="modal-title">Quản lý Mục chính, Danh mục &amp; Mục nhỏ</h2>
+          <p class="modal-sub">Thêm, sửa, ẩn/hiện, tạo mục nhỏ bên trong danh mục và sắp xếp thứ tự. Khi lưu sẽ tự cập nhật sơ đồ lên Google Drive.</p>
         </div>
         <button type="button" onclick="closeModal()" class="modal-close">&times;</button>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap">
-        <span style="font-size:12px;color:var(--muted)">Hiện có ${draftTabs.length} Tab chính</span>
-        <button type="button" onclick="addDraftTab()" class="btn btn-sm btn-primary">+ Thêm Tab mới</button>
+        <span style="font-size:12px;color:var(--muted)">Hiện có ${draftTabs.length} Mục chính</span>
+        <button type="button" onclick="addDraftTab()" class="btn btn-sm btn-primary">+ Thêm Mục chính</button>
       </div>
       <div id="struct-tabs-wrap" style="max-height:420px;overflow-y:auto;padding-right:4px">
-        ${draftTabs.map((t, ti) => `
+        ${draftTabs.map((t, ti) => {
+          t.topics = orderTopicsByTree(t.topics || []);
+          return `
           <div class="struct-tab-card">
             <div class="form-grid-3" style="align-items:end">
               <div>
-                <label class="field-label">Tên Tab * (Mã: ${escapeHtml(t.id)})</label>
+                <label class="field-label">Tên Mục chính * (Mã: ${escapeHtml(t.id)})</label>
                 <input type="text" value="${escapeHtml(t.label)}" onchange="draftTabs[${ti}].label=this.value.trim()" class="field-input" style="background:#FFF" />
               </div>
               <div style="display:flex;gap:6px">
@@ -1614,22 +1677,24 @@ function renderStructureModalBody() {
                 </label>
                 <button type="button" onclick="moveDraftTab(${ti}, -1)" class="btn btn-sm btn-outline" title="Lên">↑</button>
                 <button type="button" onclick="moveDraftTab(${ti}, 1)" class="btn btn-sm btn-outline" title="Xuống">↓</button>
-                <button type="button" onclick="removeDraftTab(${ti})" class="btn btn-sm btn-danger-soft">Xóa Tab</button>
+                <button type="button" onclick="removeDraftTab(${ti})" class="btn btn-sm btn-danger-soft">Xóa</button>
               </div>
             </div>
             <div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--border)">
               <div style="display:flex;justify-content:space-between;align-items:center">
-                <span class="field-label" style="margin:0">Danh mục trong "${escapeHtml(t.label)}" (${t.topics.length})</span>
+                <span class="field-label" style="margin:0">Danh mục &amp; Mục nhỏ trong "${escapeHtml(t.label)}" (${t.topics.length})</span>
                 <button type="button" onclick="addDraftTopic(${ti})" class="link-add-btn">+ Thêm danh mục</button>
               </div>
               ${t.topics.map((tp, pi) => {
                 const usedCount = ITEMS.filter(x => x.topic === tp.id).length;
+                const isSub = Boolean(tp.parentId);
                 return `
-                  <div class="struct-topic-row">
-                    <input type="text" value="${escapeHtml(tp.title)}" placeholder="Tên danh mục *" onchange="draftTabs[${ti}].topics[${pi}].title=this.value.trim()" class="field-input" />
+                  <div class="struct-topic-row ${isSub ? 'is-sub' : ''}">
+                    <input type="text" value="${escapeHtml(tp.title)}" placeholder="${isSub ? '↳ Tên mục nhỏ *' : 'Tên danh mục *'}" onchange="draftTabs[${ti}].topics[${pi}].title=this.value.trim()" class="field-input" />
                     <input type="text" value="${escapeHtml(tp.desc)}" placeholder="Mô tả ngắn..." onchange="draftTabs[${ti}].topics[${pi}].desc=this.value.trim()" class="field-input" />
-                    <div style="display:flex;gap:4px;align-items:center">
+                    <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap">
                       <span class="count-pill" title="Số bài hiện có">${usedCount} bài</span>
+                      ${!isSub ? `<button type="button" onclick="addDraftSubtopic(${ti}, '${escapeHtml(tp.id)}')" class="btn btn-sm btn-outline" title="Thêm mục nhỏ bên trong danh mục này">+ Mục nhỏ</button>` : ''}
                       <button type="button" onclick="moveDraftTopic(${ti}, ${pi}, -1)" class="btn btn-sm btn-outline">↑</button>
                       <button type="button" onclick="moveDraftTopic(${ti}, ${pi}, 1)" class="btn btn-sm btn-outline">↓</button>
                       <button type="button" onclick="removeDraftTopic(${ti}, ${pi})" class="btn btn-sm btn-danger-soft">&times;</button>
@@ -1639,7 +1704,8 @@ function renderStructureModalBody() {
               }).join('')}
             </div>
           </div>
-        `).join('')}
+          `;
+        }).join('')}
       </div>
       <div class="modal-foot">
         <button type="button" onclick="closeModal()" class="btn btn-outline">Hủy</button>
@@ -1685,32 +1751,58 @@ function removeDraftTab(idx) {
   renderStructureModalBody();
 }
 
-function addDraftTopic(tabIdx) {
-  const title = prompt('Nhập tên Danh mục mới:');
-  if (!title || !title.trim()) return;
+function createDraftTopicEntry(title, parentId = '') {
   const baseId = slugifyId(title) || `tp_${Date.now()}`;
   const existingIds = new Set(draftTabs.flatMap(t => t.topics.map(tp => tp.id)));
   const id = existingIds.has(baseId) ? `${baseId}_${Date.now().toString().slice(-3)}` : baseId;
-  draftTabs[tabIdx].topics.push({ id, title: title.trim(), desc: '' });
+  return { id, title: title.trim(), desc: '', parentId };
+}
+
+function addDraftTopic(tabIdx) {
+  const title = prompt('Nhập tên Danh mục mới:');
+  if (!title || !title.trim()) return;
+  draftTabs[tabIdx].topics.push(createDraftTopicEntry(title, ''));
+  draftTabs[tabIdx].topics = orderTopicsByTree(draftTabs[tabIdx].topics);
+  renderStructureModalBody();
+}
+
+function addDraftSubtopic(tabIdx, parentId) {
+  const title = prompt('Nhập tên Mục nhỏ mới:');
+  if (!title || !title.trim()) return;
+  draftTabs[tabIdx].topics.push(createDraftTopicEntry(title, parentId));
+  draftTabs[tabIdx].topics = orderTopicsByTree(draftTabs[tabIdx].topics);
   renderStructureModalBody();
 }
 
 function moveDraftTopic(tabIdx, topicIdx, delta) {
   const arr = draftTabs[tabIdx].topics;
-  const next = topicIdx + delta;
-  if (next < 0 || next >= arr.length) return;
-  [arr[topicIdx], arr[next]] = [arr[next], arr[topicIdx]];
+  const item = arr[topicIdx];
+  if (!item) return;
+  const siblingIndices = arr
+    .map((x, idx) => ((x.parentId || '') === (item.parentId || '') ? idx : -1))
+    .filter(idx => idx !== -1);
+  const pos = siblingIndices.indexOf(topicIdx);
+  const targetSiblingIdx = siblingIndices[pos + delta];
+  if (targetSiblingIdx === undefined) return;
+  [arr[topicIdx], arr[targetSiblingIdx]] = [arr[targetSiblingIdx], arr[topicIdx]];
+  draftTabs[tabIdx].topics = orderTopicsByTree(arr);
   renderStructureModalBody();
 }
 
 function removeDraftTopic(tabIdx, topicIdx) {
-  const tp = draftTabs[tabIdx].topics[topicIdx];
+  const arr = draftTabs[tabIdx].topics;
+  const tp = arr[topicIdx];
+  if (!tp) return;
+  if (arr.some(x => x.parentId === tp.id)) {
+    showToast(`Danh mục "${tp.title}" đang có Mục nhỏ bên trong. Hãy xóa các mục nhỏ trước.`);
+    return;
+  }
   const used = ITEMS.filter(x => x.topic === tp.id).length;
   if (used > 0) {
     showToast(`Danh mục "${tp.title}" đang có ${used} bài viết. Hãy chuyển bài sang danh mục khác trước khi xóa.`);
     return;
   }
-  draftTabs[tabIdx].topics.splice(topicIdx, 1);
+  arr.splice(topicIdx, 1);
   renderStructureModalBody();
 }
 
@@ -1867,8 +1959,9 @@ function openPostModal(editId = '', draftOverride = null) {
 function updatePostTopicOptions(selectedTopicId = '') {
   const tabId = document.getElementById('pf-tab').value;
   const tabObj = getVisibleTabs().find(t => t.id === tabId) || getVisibleTabs()[0];
-  document.getElementById('pf-topic').innerHTML = (tabObj?.topics || []).map(tp =>
-    `<option value="${escapeHtml(tp.id)}" ${tp.id === selectedTopicId ? 'selected' : ''}>${escapeHtml(tp.title)}</option>`
+  const ordered = orderTopicsByTree(tabObj?.topics || []);
+  document.getElementById('pf-topic').innerHTML = ordered.map(tp =>
+    `<option value="${escapeHtml(tp.id)}" ${tp.id === selectedTopicId ? 'selected' : ''}>${tp.parentId ? '↳ ' : ''}${escapeHtml(tp.title)}</option>`
   ).join('');
 }
 
@@ -1912,9 +2005,16 @@ async function handleAiExtractPost() {
       fileName = file.name;
     }
 
-    const availableTopics = getVisibleTabs().flatMap(t =>
-      (t.topics || []).map(tp => ({ tabId: t.id, topicId: tp.id, tabLabel: t.label, topicTitle: tp.title }))
-    );
+    const availableTopics = getVisibleTabs().flatMap(t => {
+      const byId = {};
+      (t.topics || []).forEach(tp => { byId[tp.id] = tp; });
+      return orderTopicsByTree(t.topics || []).map(tp => ({
+        tabId: t.id,
+        topicId: tp.id,
+        tabLabel: t.label,
+        topicTitle: tp.parentId && byId[tp.parentId] ? `${byId[tp.parentId].title} > ${tp.title}` : tp.title
+      }));
+    });
 
     const data = await callApi({
       action: 'aiExtractPost',
