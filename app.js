@@ -219,6 +219,7 @@ function applyIncomingRoute() {
           state.activeTopic = itemMatch.topic;
           state.mobileStage = 'items';
           state.expandedItems[itemMatch.id] = true;
+          ensureItemVisibleInTopic(itemMatch);
         } else {
           state.activeTopic = tabObj.topics[0]?.id || '';
         }
@@ -246,6 +247,7 @@ function applyIncomingRoute() {
     state.activeTopic = directItem.topic;
     state.mobileStage = 'items';
     state.expandedItems[directItem.id] = true;
+    ensureItemVisibleInTopic(directItem);
     state.pendingRoute = '';
   }
 }
@@ -409,7 +411,7 @@ function applyPayloadToMemory(payload) {
   if (Array.isArray(payload.tabs) && payload.tabs.length) {
     TABS = normalizeTabs(payload.tabs);
   }
-  ITEMS = normalizeItems(payload.items || []);
+  ITEMS = sortItemsByPriority(normalizeItems(payload.items || []));
   REPORT_PERIODS = normalizePeriods(payload.reportPeriods || []).map(p => {
     const adm = state.periodAdminMap && state.periodAdminMap[p.id];
     return {
@@ -507,6 +509,8 @@ function normalizeItems(rawList) {
     issuer: String(x.issuer || '').trim(),
     issuedDate: String(x.issuedDate || '').trim(),
     date: String(x.date || '').trim(),
+    createdAt: String(x.createdAt || x.postedAt || x.publishedAt || x.postDate || x.createdDate || '').trim(),
+    updatedAt: String(x.updatedAt || x.modifiedAt || '').trim(),
     tag: String(x.tag || '').trim(),
     title: String(x.title || '').trim(),
     legalCitations: String(x.legalCitations || '').trim(),
@@ -926,15 +930,406 @@ function renderReportHub() {
   `;
 }
 
-function getItemSortDate(item) {
-  const raw = String(item.issuedDate || item.date || '').trim();
-  const isoMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (isoMatch) return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
-  const vnMatch = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-  if (vnMatch) {
-    return `${vnMatch[3]}-${vnMatch[2].padStart(2, '0')}-${vnMatch[1].padStart(2, '0')}`;
+const NON_DOCUMENT_TYPES_RE = /^(tin\s*t[ứu]c|b[àa]i\s*vi[ếe]t|b[ảa]n\s*tin|s[ựụ]\s*ki[ệe]n|bi[ểe]u\s*m[ẫa]u|s[ổo]\s*tay|t[àa]i\s*li[ệe]u\s*tham\s*kh[ảa]o|h[ỏo]i\s*[đd][áa]p|faq|kh[áa]c)$/i;
+const NON_DOCUMENT_CODES_RE = /^(bi[ểe]u\s*m[ẫa]u|s[ổo]\s*tay|tham\s*kh[ảa]o|tin\s*t[ứu]c|b[àa]i\s*vi[ếe]t|h[ướu]ng\s*d[ẫa]n|m[ẫa]u|faq)$/i;
+const NON_POST_DATE_PREFIX_RE = /^(t[ừu]|hi[ệe]u\s*l[ựụ]c|[áa]p\s*d[ụu]ng|[đd][ếe]n|h[ạa]n|tr[ướu][ớo]c)/i;
+const VN_TZ_OFFSET_MS = 7 * 3600 * 1000;
+
+function isValidCalendarDate(year, month, day) {
+  if (year < 1900 || year > 2100 || month < 1 || month > 12 || day < 1) return false;
+  const maxDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return day <= maxDay;
+}
+
+function vnMidnightMs(year, month, day) {
+  return Date.UTC(year, month - 1, day) - VN_TZ_OFFSET_MS;
+}
+
+function formatTimestampToVNKey(ms) {
+  if (!Number.isFinite(ms) || ms <= 0) return '';
+  const d = new Date(ms + VN_TZ_OFFSET_MS);
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(d.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function formatVNKeyToDisplay(key) {
+  const m = String(key || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return '';
+  if (m[2] === '00') return m[1];
+  if (m[3] === '00') return `${m[2]}/${m[1]}`;
+  return `${m[3]}/${m[2]}/${m[1]}`;
+}
+
+function parseDateValue(raw, opts = {}) {
+  if (raw == null) return null;
+  if (raw instanceof Date) {
+    const ms = raw.getTime();
+    if (!Number.isFinite(ms)) return null;
+    const key = formatTimestampToVNKey(ms);
+    return { key, precision: 3, ms, display: formatVNKeyToDisplay(key) };
   }
-  return '';
+  const s = String(raw).trim();
+  if (!s) return null;
+
+  // 1. ISO timestamp đầy đủ có giờ/múi giờ (ví dụ 2026-12-30T05:00:45.000Z)
+  if (/^\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}/.test(s)) {
+    const ms = Date.parse(s);
+    if (Number.isFinite(ms)) {
+      const key = formatTimestampToVNKey(ms);
+      return { key, precision: 3, ms, display: formatVNKeyToDisplay(key) };
+    }
+  }
+
+  // 2. Định dạng năm trước: YYYY-MM-DD / YYYY/MM/DD / YYYY.MM.DD
+  const ymd = s.match(/(?:^|[^\d])((?:19|20|21)\d{2})\s*[\/.-]\s*(\d{1,2})\s*[\/.-]\s*(\d{1,2})(?!\d)/);
+  if (ymd) {
+    const year = Number(ymd[1]), month = Number(ymd[2]), day = Number(ymd[3]);
+    if (isValidCalendarDate(year, month, day)) {
+      const key = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      return { key, precision: 3, ms: vnMidnightMs(year, month, day), display: formatVNKeyToDisplay(key) };
+    }
+  }
+
+  // 3. Định dạng Việt Nam: DD/MM/YYYY, D/M/YYYY, DD-MM-YYYY, DD.MM.YYYY
+  const dmy = s.match(/(?:^|[^\d])(\d{1,2})\s*[\/.-]\s*(\d{1,2})\s*[\/.-]\s*((?:19|20|21)\d{2})(?!\d)/);
+  if (dmy) {
+    const day = Number(dmy[1]), month = Number(dmy[2]), year = Number(dmy[3]);
+    if (isValidCalendarDate(year, month, day)) {
+      const key = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      return { key, precision: 3, ms: vnMidnightMs(year, month, day), display: formatVNKeyToDisplay(key) };
+    }
+  }
+
+  // 4. Định dạng chữ tiếng Việt: ngày 15 tháng 3 năm 2026
+  const vnText = s.match(/(?:ng[àa]y\s*)?(\d{1,2})\s+th[áa]ng\s*(\d{1,2})(?:\s*,?\s*n[ăa]m\s*|\s*[\/.-]\s*)((?:19|20|21)\d{2})(?!\d)/i);
+  if (vnText) {
+    const day = Number(vnText[1]), month = Number(vnText[2]), year = Number(vnText[3]);
+    if (isValidCalendarDate(year, month, day)) {
+      const key = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      return { key, precision: 3, ms: vnMidnightMs(year, month, day), display: formatVNKeyToDisplay(key) };
+    }
+  }
+
+  // 5. Định dạng năm 2 chữ số gọn: DD/MM/YY
+  const dmyShort = s.match(/^(?:ng[àa]y\s*)?(\d{1,2})\s*[\/.-]\s*(\d{1,2})\s*[\/.-]\s*(\d{2})$/i);
+  if (dmyShort) {
+    const day = Number(dmyShort[1]), month = Number(dmyShort[2]), yy = Number(dmyShort[3]);
+    const year = yy >= 70 ? 1900 + yy : 2000 + yy;
+    if (isValidCalendarDate(year, month, day)) {
+      const key = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      return { key, precision: 3, ms: vnMidnightMs(year, month, day), display: formatVNKeyToDisplay(key) };
+    }
+  }
+
+  // 6. Tháng/Năm: tháng 3 năm 2026, 03/2026, 2026-03
+  if (opts.allowPartial !== false) {
+    const mText = s.match(/th[áa]ng\s*(\d{1,2})(?:\s*,?\s*n[ăa]m\s*|\s*[\/.-]\s*)((?:19|20|21)\d{2})(?!\d)/i);
+    if (mText) {
+      const month = Number(mText[1]), year = Number(mText[2]);
+      if (month >= 1 && month <= 12) {
+        const key = `${year}-${String(month).padStart(2, '0')}-00`;
+        return { key, precision: 2, ms: vnMidnightMs(year, month, 1), display: formatVNKeyToDisplay(key) };
+      }
+    }
+    const my = s.match(/(?:^|[^\d\/])(\d{1,2})\s*[\/.-]\s*((?:19|20|21)\d{2})(?!\s*[\/.\d])/);
+    if (my) {
+      const month = Number(my[1]), year = Number(my[2]);
+      if (month >= 1 && month <= 12) {
+        const key = `${year}-${String(month).padStart(2, '0')}-00`;
+        return { key, precision: 2, ms: vnMidnightMs(year, month, 1), display: formatVNKeyToDisplay(key) };
+      }
+    }
+    const ym = s.match(/^((?:19|20|21)\d{2})\s*[\/.-]\s*(\d{1,2})$/);
+    if (ym) {
+      const year = Number(ym[1]), month = Number(ym[2]);
+      if (month >= 1 && month <= 12) {
+        const key = `${year}-${String(month).padStart(2, '0')}-00`;
+        return { key, precision: 2, ms: vnMidnightMs(year, month, 1), display: formatVNKeyToDisplay(key) };
+      }
+    }
+  }
+
+  // 7. Chỉ có năm: 2026 hoặc năm 2026
+  if (opts.allowYearOnly !== false) {
+    const yOnly = s.match(/^(?:n[ăa]m\s*)?((?:19|20|21)\d{2})$/i);
+    if (yOnly) {
+      const year = Number(yOnly[1]);
+      const key = `${year}-00-00`;
+      return { key, precision: 1, ms: vnMidnightMs(year, 1, 1), display: String(year) };
+    }
+  }
+
+  return null;
+}
+
+function formatIssuedDateDisplay(raw, parsed = null) {
+  const s = String(raw || '').trim();
+  if (!s) return parsed ? parsed.display : '';
+  // Chuẩn hóa nếu Google Sheets trả về định dạng ISO YYYY-MM-DD
+  if (/^\d{4}-\d{2}-\d{2}(?:[T\s].*)?$/.test(s)) {
+    const p = parsed || parseDateValue(s);
+    if (p && p.display) return p.display;
+  }
+  return s;
+}
+
+function extractTimestampFromId(id) {
+  const s = String(id || '').trim();
+  const m13 = s.match(/(?:^|[_-])(\d{13})$/);
+  if (m13) {
+    const ms = Number(m13[1]);
+    if (ms >= 946684800000 && ms <= 4102444800000) return ms;
+  }
+  const m10 = s.match(/(?:^|[_-])(\d{10})$/);
+  if (m10) {
+    const ms = Number(m10[1]) * 1000;
+    if (ms >= 946684800000 && ms <= 4102444800000) return ms;
+  }
+  return 0;
+}
+
+function extractIssueDateFromTitle(title) {
+  const s = String(title || '').trim();
+  if (!s) return null;
+  const patterns = [
+    /(?:ban\s+h[àa]nh|k[ýy])\s+ng[àa]y\s+([^,.;()]{6,35})/i,
+    /\b\d+(?:\/[A-Za-zÀ-ỹ0-9-]+)+\s+ng[àa]y\s+([^,.;()]{6,35})/i,
+    /\bs[ốo]\s+\d+(?:\/[A-Za-zÀ-ỹ0-9-]+)*\s+ng[àa]y\s+([^,.;()]{6,35})/i
+  ];
+  for (const re of patterns) {
+    const m = s.match(re);
+    if (m && m[1]) {
+      const parsed = parseDateValue(m[1], { allowYearOnly: false });
+      if (parsed) return parsed;
+    }
+  }
+  return null;
+}
+
+function isDocumentItem(item) {
+  if (!item) return false;
+  const docType = String(item.docType || '').trim();
+  const code = String(item.code || '').trim();
+  const issuer = String(item.issuer || '').trim();
+  const issuedDate = String(item.issuedDate || '').trim();
+
+  if (docType && NON_DOCUMENT_TYPES_RE.test(docType) && !issuer && (!code || NON_DOCUMENT_CODES_RE.test(code))) {
+    return false;
+  }
+  if (issuedDate && parseDateValue(issuedDate)) return true;
+  if (docType && !NON_DOCUMENT_TYPES_RE.test(docType)) return true;
+  if (code && !NON_DOCUMENT_CODES_RE.test(code)) return true;
+  if (issuer) return true;
+  return false;
+}
+
+function getItemPostDateInfo(item) {
+  if (!item) return null;
+  const explicitRaw = String(item.createdAt || item.postedAt || item.publishedAt || item.postDate || '').trim();
+  if (explicitRaw) {
+    const parsed = parseDateValue(explicitRaw);
+    if (parsed) return { ...parsed, source: 'posted' };
+  }
+  const idMs = extractTimestampFromId(item.id);
+  if (idMs) {
+    const key = formatTimestampToVNKey(idMs);
+    return {
+      key,
+      precision: 3,
+      ms: idMs,
+      display: formatVNKeyToDisplay(key),
+      source: 'posted'
+    };
+  }
+  const updatedRaw = String(item.updatedAt || '').trim();
+  if (updatedRaw) {
+    const parsed = parseDateValue(updatedRaw);
+    if (parsed) return { ...parsed, source: 'posted' };
+  }
+  return null;
+}
+
+function computeItemSortMeta(item) {
+  const isDoc = isDocumentItem(item);
+  const postInfo = getItemPostDateInfo(item);
+  const postMs = postInfo ? postInfo.ms : 0;
+  const postDisplay = postInfo ? postInfo.display : '';
+
+  if (isDoc) {
+    // Ưu tiên 1: Ngày ban hành văn bản (trường issuedDate)
+    const issuedParsed = parseDateValue(item.issuedDate);
+    if (issuedParsed) {
+      return {
+        isDoc: true,
+        source: 'issued',
+        key: issuedParsed.key,
+        precision: issuedParsed.precision,
+        ms: issuedParsed.ms,
+        postMs,
+        postDisplay,
+        display: formatIssuedDateDisplay(item.issuedDate, issuedParsed)
+      };
+    }
+
+    // Ưu tiên 2: Nếu văn bản quên điền ô ngày ban hành nhưng trích yếu có số hiệu + ngày ban hành
+    const titleIssued = extractIssueDateFromTitle(item.title);
+    if (titleIssued) {
+      return {
+        isDoc: true,
+        source: 'issued',
+        key: titleIssued.key,
+        precision: titleIssued.precision,
+        ms: titleIssued.ms,
+        postMs,
+        postDisplay,
+        display: titleIssued.display
+      };
+    }
+
+    // Văn bản hoàn toàn không có ngày ban hành -> dự phòng theo ngày đăng bài
+    if (postInfo) {
+      return {
+        isDoc: true,
+        source: 'posted',
+        key: postInfo.key,
+        precision: postInfo.precision,
+        ms: postInfo.ms,
+        postMs,
+        postDisplay,
+        display: ''
+      };
+    }
+  } else {
+    // Không phải là văn bản -> lấy theo ngày đăng bài
+    if (postInfo) {
+      return {
+        isDoc: false,
+        source: 'posted',
+        key: postInfo.key,
+        precision: postInfo.precision,
+        ms: postInfo.ms,
+        postMs,
+        postDisplay,
+        display: postDisplay
+      };
+    }
+
+    // Dự phòng cuối nếu bài không phải văn bản cũng không có ngày đăng bài
+    const rawDate = String(item.date || '').trim();
+    if (rawDate && !NON_POST_DATE_PREFIX_RE.test(rawDate)) {
+      const parsedDate = parseDateValue(rawDate);
+      if (parsedDate) {
+        return {
+          isDoc: false,
+          source: 'date',
+          key: parsedDate.key,
+          precision: parsedDate.precision,
+          ms: parsedDate.ms,
+          postMs: 0,
+          postDisplay: '',
+          display: formatIssuedDateDisplay(rawDate, parsedDate)
+        };
+      }
+    }
+  }
+
+  return {
+    isDoc,
+    source: 'none',
+    key: '',
+    precision: 0,
+    ms: 0,
+    postMs,
+    postDisplay,
+    display: ''
+  };
+}
+
+function getItemSortMeta(item) {
+  if (!item) return computeItemSortMeta(item);
+  if (item._sortMeta) return item._sortMeta;
+  const meta = computeItemSortMeta(item);
+  try {
+    Object.defineProperty(item, '_sortMeta', { value: meta, enumerable: false, configurable: true });
+  } catch {}
+  return meta;
+}
+
+function getItemSortDate(item) {
+  return getItemSortMeta(item).key;
+}
+
+function sortItemsByPriority(list) {
+  const sourceRank = { issued: 3, posted: 2, date: 1, none: 0 };
+  return (list || [])
+    .map((item, idx) => {
+      const meta = computeItemSortMeta(item);
+      try {
+        Object.defineProperty(item, '_sortMeta', { value: meta, enumerable: false, configurable: true });
+      } catch {}
+      return { item, idx, meta };
+    })
+    .sort((a, b) => {
+      const ma = a.meta;
+      const mb = b.meta;
+
+      // 1. Có mốc ngày hợp lệ luôn xếp trước bài không có mốc ngày
+      if (ma.key && !mb.key) return -1;
+      if (!ma.key && mb.key) return 1;
+
+      // 2. Xếp giảm dần theo ngày (mới nhất lên đầu)
+      if (ma.key && mb.key && ma.key !== mb.key) {
+        return mb.key.localeCompare(ma.key);
+      }
+
+      // 3. Cùng ngày: ưu tiên ngày ban hành văn bản trước ngày đăng bài
+      if (ma.source !== mb.source) {
+        const diff = (sourceRank[mb.source] || 0) - (sourceRank[ma.source] || 0);
+        if (diff !== 0) return diff;
+      }
+
+      // 4. Cùng ngày & cùng nguồn: bài đăng mới hơn xếp trước
+      if (ma.postMs !== mb.postMs) {
+        return mb.postMs - ma.postMs;
+      }
+
+      // 5. Giữ ổn định thứ tự gốc
+      return a.idx - b.idx;
+    })
+    .map(x => x.item);
+}
+
+function getItemBadgeDateInfo(item) {
+  const meta = getItemSortMeta(item);
+  if (meta.source === 'issued' && meta.display) {
+    return { text: meta.display, title: 'Ngày ban hành văn bản' };
+  }
+  if (!meta.isDoc && meta.source === 'posted' && meta.postDisplay) {
+    return { text: `Đăng ${meta.postDisplay}`, title: 'Ngày đăng bài' };
+  }
+  if (item.issuedDate) {
+    return { text: formatIssuedDateDisplay(item.issuedDate), title: 'Ngày ban hành văn bản' };
+  }
+  if (item.date) {
+    return { text: item.date, title: 'Hiệu lực / Mốc thời gian' };
+  }
+  if (meta.postDisplay) {
+    return { text: `Đăng ${meta.postDisplay}`, title: 'Ngày đăng bài' };
+  }
+  return null;
+}
+
+function ensureItemVisibleInTopic(item) {
+  if (!item || !item.topic) return;
+  const ownerTab = getVisibleTabs().find(t => (t.topics || []).some(tp => tp.id === item.topic));
+  const topics = ownerTab ? (ownerTab.topics || []) : [];
+  const scope = new Set([item.topic, ...topics.filter(tp => tp.parentId === item.topic).map(c => c.id)]);
+  const topicItems = ITEMS.filter(x => scope.has(x.topic) && matchesRole(x.targetCodes));
+  if (topicItems.findIndex(x => x.id === item.id) >= 12) {
+    state.showAllTopic[item.topic] = true;
+  }
 }
 
 function renderLatestPostsStrip(tabObj) {
@@ -943,17 +1338,10 @@ function renderLatestPostsStrip(tabObj) {
   const topicLabelMap = {};
   (tabObj.topics || []).forEach(tp => { topicLabelMap[tp.id] = tp.title; });
 
+  // ITEMS đã được xếp sẵn theo ưu tiên ngày ban hành văn bản -> ngày đăng bài
   const tabItems = ITEMS
-    .map((it, idx) => ({ it, idx, sk: getItemSortDate(it) }))
-    .filter(x => topicIds.has(x.it.topic))
-    .sort((a, b) => {
-      if (a.sk && b.sk && a.sk !== b.sk) return b.sk.localeCompare(a.sk);
-      if (a.sk && !b.sk) return -1;
-      if (!a.sk && b.sk) return 1;
-      return a.idx - b.idx;
-    })
-    .slice(0, 3)
-    .map(x => x.it);
+    .filter(it => topicIds.has(it.topic) && matchesRole(it.targetCodes))
+    .slice(0, 3);
 
   if (!tabItems.length) return '';
 
@@ -961,14 +1349,16 @@ function renderLatestPostsStrip(tabObj) {
   return `
     <section class="report-hub" style="border-color:${tabColor};border-top-color:${tabColor}">
       <div class="period-acc-list">
-        ${tabItems.map(item => `
+        ${tabItems.map(item => {
+          const badgeDate = getItemBadgeDateInfo(item);
+          return `
           <article class="period-acc-row">
             <div class="period-acc-summary">
               <div class="period-acc-left">
                 <div class="period-acc-meta">
                   ${item.code ? `<span class="badge badge-code">${escapeHtml(item.code)}</span>` : ''}
                   ${topicLabelMap[item.topic] ? `<span class="badge badge-tag">${escapeHtml(topicLabelMap[item.topic])}</span>` : ''}
-                  ${(item.issuedDate || item.date) ? `<span class="item-date tabular">${escapeHtml(item.issuedDate || item.date)}</span>` : ''}
+                  ${badgeDate ? `<span class="item-date tabular" title="${escapeHtml(badgeDate.title)}">${escapeHtml(badgeDate.text)}</span>` : ''}
                 </div>
                 <h3 class="period-acc-title">${escapeHtml(item.title)}</h3>
               </div>
@@ -977,7 +1367,8 @@ function renderLatestPostsStrip(tabObj) {
               </div>
             </div>
           </article>
-        `).join('')}
+          `;
+        }).join('')}
       </div>
     </section>
   `;
@@ -1159,6 +1550,10 @@ function renderItemRow(item, tabIdHint = '', subTopicLabel = '') {
   const open = !!state.expandedItems[item.id];
   const ownerTab = tabIdHint || getVisibleTabs().find(t => (t.topics || []).some(tp => tp.id === item.topic))?.id || state.activeTab;
   const shortLink = buildShortShareUrl(`/${ownerTab}/${item.slug || item.id}`);
+  const sortMeta = getItemSortMeta(item);
+  const badgeDate = getItemBadgeDateInfo(item);
+  const issuedDisplay = item.issuedDate ? formatIssuedDateDisplay(item.issuedDate) : '';
+  const postDisplay = (!issuedDisplay && sortMeta.postDisplay) ? sortMeta.postDisplay : '';
 
   const linksHtml = item.links.length ? `
     <div class="links-row">
@@ -1196,7 +1591,7 @@ function renderItemRow(item, tabIdHint = '', subTopicLabel = '') {
             ${item.docType ? `<span class="badge badge-tag">${escapeHtml(item.docType)}</span>` : ''}
             ${item.tag ? `<span class="badge badge-tag">${escapeHtml(item.tag)}</span>` : ''}
             ${item.links.length ? `<span class="badge badge-link">${item.links.length} tài liệu</span>` : ''}
-            ${(item.issuedDate || item.date) ? `<span class="item-date tabular">${escapeHtml(item.issuedDate || item.date)}</span>` : ''}
+            ${badgeDate ? `<span class="item-date tabular" title="${escapeHtml(badgeDate.title)}">${escapeHtml(badgeDate.text)}</span>` : ''}
           </div>
           <h3 class="item-title">${escapeHtml(item.title)}</h3>
           ${item.summary ? `<p class="item-summary">${escapeHtml(item.summary)}</p>` : ''}
@@ -1209,10 +1604,11 @@ function renderItemRow(item, tabIdHint = '', subTopicLabel = '') {
       <div id="acc-${escapeHtml(item.id)}" class="acc-body ${open ? 'is-open' : ''}">
         <div class="acc-inner">
           <div class="detail-box">
-            ${(item.issuer || item.date || item.issuedDate) ? `
+            ${(item.issuer || item.date || issuedDisplay || postDisplay) ? `
               <div class="detail-meta">
                 ${item.issuer ? `<span><strong>Cơ quan ban hành:</strong> ${escapeHtml(item.issuer)}</span>` : ''}
-                ${item.issuedDate ? `<span><strong>Ngày ban hành:</strong> ${escapeHtml(item.issuedDate)}</span>` : ''}
+                ${issuedDisplay ? `<span><strong>Ngày ban hành:</strong> ${escapeHtml(issuedDisplay)}</span>` : ''}
+                ${postDisplay ? `<span><strong>Ngày đăng bài:</strong> ${escapeHtml(postDisplay)}</span>` : ''}
                 ${item.date ? `<span><strong>Hiệu lực / Mốc thời gian:</strong> <span style="color:var(--brand-hover);font-weight:700">${escapeHtml(item.date)}</span></span>` : ''}
               </div>
             ` : ''}
@@ -1309,6 +1705,7 @@ function jumpToItem(itemId) {
   state.activeTopic = item.topic;
   state.mobileStage = 'items';
   state.expandedItems[item.id] = true;
+  ensureItemVisibleInTopic(item);
   closeModal();
   render();
 }
@@ -1900,7 +2297,7 @@ function openPostModal(editId = '', draftOverride = null) {
         <div class="form-grid-3">
           <div>
             <label class="field-label">Ngày ban hành</label>
-            <input id="pf-issued-date" type="text" value="${escapeHtml(existing?.issuedDate || '')}" placeholder="ngày/tháng/năm" class="field-input" />
+            <input id="pf-issued-date" type="text" value="${escapeHtml(existing?.issuedDate ? formatIssuedDateDisplay(existing.issuedDate) : '')}" placeholder="ngày/tháng/năm" class="field-input" />
           </div>
           <div>
             <label class="field-label">Hiệu lực / Mốc thời gian</label>
@@ -2224,6 +2621,9 @@ async function handleSavePost(e, editId) {
   }
   const rawSlug = document.getElementById('pf-slug').value.trim();
 
+  const existing = editId ? ITEMS.find(x => x.id === editId) : null;
+  const nowIso = new Date().toISOString();
+
   const item = {
     id: editId || `p_${Date.now()}`,
     slug: slugifySlug(rawSlug || titleVal),
@@ -2233,6 +2633,8 @@ async function handleSavePost(e, editId) {
     issuer: document.getElementById('pf-issuer').value.trim(),
     issuedDate: document.getElementById('pf-issued-date').value.trim(),
     date: document.getElementById('pf-date').value.trim(),
+    createdAt: existing?.createdAt || nowIso,
+    updatedAt: nowIso,
     tag: document.getElementById('pf-tag').value.trim(),
     title: titleVal,
     legalCitations: document.getElementById('pf-citations').value.trim(),
@@ -2251,11 +2653,13 @@ async function handleSavePost(e, editId) {
     const idx = ITEMS.findIndex(x => x.id === item.id);
     if (idx >= 0) ITEMS[idx] = item;
     else ITEMS.unshift(item);
+    ITEMS = sortItemsByPriority(ITEMS);
     saveLocalDataCache(true);
 
     state.activeTab = document.getElementById('pf-tab').value;
     state.activeTopic = item.topic;
     state.expandedItems[item.id] = true;
+    ensureItemVisibleInTopic(item);
     closeModal();
     render();
     showToast('Đã lưu bài đăng trực tiếp vào Máy chủ dữ liệu');
