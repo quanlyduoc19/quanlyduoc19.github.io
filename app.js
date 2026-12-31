@@ -94,16 +94,16 @@ const ICON_OPTIONS = [
 ];
 
 const DEFAULT_SETTINGS = {
-  orgParent: '',
-  siteTitle: 'Cổng thông tin điện tử',
-  siteSubtitle: '',
-  logoShort: '',
+  orgParent: 'SỞ Y TẾ TỈNH THÁI NGUYÊN',
+  siteTitle: 'Nghiệp vụ Dược - Sở Y tế tỉnh Thái Nguyên',
+  siteSubtitle: 'Cổng thông tin điều hành chuyên môn và điều phối báo cáo trực tuyến',
+  logoShort: 'NVD',
   themeColor: '#005C9C',
   contactInfo: '',
   noticeEnabled: false,
   noticeTitle: '',
   noticeText: '',
-  footerText: ''
+  footerText: 'Nghiệp vụ Dược - Sở Y tế tỉnh Thái Nguyên'
 };
 
 const DEFAULT_TABS = [];
@@ -305,11 +305,14 @@ async function loadRuntimeConfig() {
     const cfg = (boot && boot.configPromise)
       ? await boot.configPromise
       : await fetch(SITE_CONFIG.CONFIG_URL, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null));
-    if (cfg && typeof cfg.endpointKey === 'string' && cfg.endpointKey.trim()) {
+    if (cfg && typeof cfg.apiUrl === 'string' && cfg.apiUrl.trim()) {
+      SITE_CONFIG.API_URL = sanitizeUrl(cfg.apiUrl);
+    } else if (cfg && typeof cfg.endpointKey === 'string' && cfg.endpointKey.trim()) {
       const decoded = decodeEndpointKey(cfg.endpointKey);
       if (decoded) SITE_CONFIG.API_URL = decoded;
-    } else if (cfg && typeof cfg.apiUrl === 'string' && cfg.apiUrl.trim()) {
-      SITE_CONFIG.API_URL = sanitizeUrl(cfg.apiUrl);
+    }
+    if (cfg && typeof cfg.reportAppUrl === 'string' && cfg.reportAppUrl.trim() && !SITE_CONFIG.REPORT_APP_URL) {
+      SITE_CONFIG.REPORT_APP_URL = sanitizeUrl(cfg.reportAppUrl);
     }
   } catch {}
 
@@ -324,7 +327,8 @@ async function loadData(forceFresh = false) {
     cachedObj = JSON.parse(localStorage.getItem(CACHE_KEY));
   } catch {}
 
-  if (!forceFresh && cachedObj && Array.isArray(cachedObj.tabs) && cachedObj.tabs.length) {
+  const hadLocalCache = Boolean(!forceFresh && cachedObj && Array.isArray(cachedObj.tabs) && cachedObj.tabs.length);
+  if (hadLocalCache) {
     applyPayloadToMemory(cachedObj);
     state.loading = false;
     applyIncomingRoute();
@@ -332,6 +336,24 @@ async function loadData(forceFresh = false) {
   } else if (forceFresh) {
     state.loading = true;
     renderWorkspace();
+  } else {
+    // Tải song song bản snapshot data.json (nếu Admin đã xuất lên web) để hiện tức thì trước khi GAS phản hồi
+    const boot = window.__PORTAL_BOOT__;
+    const staticPromise = (boot && boot.staticDataPromise)
+      ? boot.staticDataPromise
+      : fetch(SITE_CONFIG.DATA_URL, { cache: 'no-store' });
+    if (boot) boot.staticDataPromise = null;
+    Promise.resolve(staticPromise)
+      .then(r => (r && r.ok ? r.json() : null))
+      .then(snap => {
+        if (snap && Array.isArray(snap.tabs) && snap.tabs.length && !TABS.length) {
+          applyPayloadToMemory(snap);
+          state.loading = false;
+          applyIncomingRoute();
+          render();
+        }
+      })
+      .catch(() => {});
   }
 
   if (window.location.protocol === 'file:' && !SITE_CONFIG.DATA_URL.startsWith('http')) {
@@ -1915,12 +1937,12 @@ function openSiteSettingsModal() {
           </div>
         </div>
         <div>
-          <label class="field-label">Đường dẫn Hệ thống báo cáo (lưu kín trên Máy chủ dữ liệu, không ghi ra config.json)</label>
+          <label class="field-label">Đường dẫn Hệ thống báo cáo (Web App báo cáo .../exec)</label>
           <input id="ss-rep-url" type="url" value="${escapeHtml(SITE_CONFIG.REPORT_APP_URL)}" placeholder="https://script.google.com/macros/s/.../exec" class="field-input" />
         </div>
         <div class="links-editor-box">
           <div class="links-editor-head">
-            <span class="field-label" style="margin:0">Cấu hình kết nối cục bộ: config.json (mã hóa endpointKey)</span>
+            <span class="field-label" style="margin:0">Cấu hình kết nối: config.json (dạng rõ dễ chỉnh sửa)</span>
             <div style="display:flex;gap:6px;flex-wrap:wrap">
               <button type="button" onclick="saveLocalConfigFromModal()" class="btn btn-sm btn-emerald">✓ Áp dụng ngay</button>
               <button type="button" onclick="downloadConfigJsonFile()" class="btn btn-sm btn-outline">⬇ Tải config.json</button>
@@ -1929,9 +1951,9 @@ function openSiteSettingsModal() {
           </div>
           <div>
             <label class="field-label">Đường dẫn Máy chủ dữ liệu (.../exec)</label>
-            <input id="ss-api-url" type="text" value="${escapeHtml(SITE_CONFIG.API_URL)}" placeholder="https://script.google.com/macros/s/.../exec hoặc ep1_..." class="field-input" style="background:#FFF" />
+            <input id="ss-api-url" type="text" value="${escapeHtml(SITE_CONFIG.API_URL)}" placeholder="https://script.google.com/macros/s/.../exec" class="field-input" style="background:#FFF" />
           </div>
-          <p style="font-size:11px;color:var(--muted);margin:6px 0 0">Khi tải hoặc sao chép <code>config.json</code>, đường dẫn sẽ được mã hóa thành <code>endpointKey</code> và không chứa đường dẫn Hệ thống báo cáo.</p>
+          <p style="font-size:11px;color:var(--muted);margin:6px 0 0">Khi tải hoặc sao chép <code>config.json</code>, tệp sẽ ghi trực tiếp <code>apiUrl</code> và <code>reportAppUrl</code> dạng chuẩn.</p>
         </div>
         <div class="modal-foot">
           <button type="button" onclick="closeModal()" class="btn btn-outline">Hủy</button>
@@ -1944,30 +1966,35 @@ function openSiteSettingsModal() {
 
 function readConfigInputsFromModal() {
   const rawApi = (document.getElementById('ss-api-url')?.value || SITE_CONFIG.API_URL || '').trim();
+  const rawRep = (document.getElementById('ss-rep-url')?.value || SITE_CONFIG.REPORT_APP_URL || '').trim();
   const apiUrl = rawApi.startsWith('ep1_') ? decodeEndpointKey(rawApi) : sanitizeUrl(rawApi);
-  return { apiUrl, endpointKey: encodeEndpointKey(apiUrl) };
+  const reportAppUrl = rawRep ? sanitizeUrl(rawRep) : '';
+  return { apiUrl, reportAppUrl, endpointKey: encodeEndpointKey(apiUrl) };
 }
 
 function saveLocalConfigFromModal() {
-  const { apiUrl, endpointKey } = readConfigInputsFromModal();
+  const { apiUrl, reportAppUrl, endpointKey } = readConfigInputsFromModal();
   SITE_CONFIG.API_URL = apiUrl;
+  if (reportAppUrl) SITE_CONFIG.REPORT_APP_URL = reportAppUrl;
   try {
     if (endpointKey) localStorage.setItem(OVERRIDE_API_KEY, endpointKey);
     else localStorage.removeItem(OVERRIDE_API_KEY);
   } catch {}
   updateChrome();
-  showToast('Đã lưu mã kết nối trên trình duyệt này. Tải config.json nếu muốn dùng chung mọi máy.');
+  showToast('Đã lưu cấu hình kết nối trên trình duyệt này.');
 }
 
 function copyConfigJsonFromAdmin() {
-  const { endpointKey } = readConfigInputsFromModal();
-  const txt = JSON.stringify({ endpointKey }, null, 2);
+  const { apiUrl, reportAppUrl } = readConfigInputsFromModal();
+  const cfg = reportAppUrl ? { apiUrl, reportAppUrl } : { apiUrl };
+  const txt = JSON.stringify(cfg, null, 2);
   copyTextWithToast(txt, 'Đã sao chép nội dung config.json — dán vào file config.json trong thư mục gốc của web');
 }
 
 function downloadConfigJsonFile() {
-  const { endpointKey } = readConfigInputsFromModal();
-  const txt = JSON.stringify({ endpointKey }, null, 2) + '\n';
+  const { apiUrl, reportAppUrl } = readConfigInputsFromModal();
+  const cfg = reportAppUrl ? { apiUrl, reportAppUrl } : { apiUrl };
+  const txt = JSON.stringify(cfg, null, 2) + '\n';
   const blob = new Blob([txt], { type: 'application/json;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -2965,11 +2992,11 @@ async function triggerArchiveDiagram() {
 
 function exportDataJsonFile() {
   const payload = {
-    version: '3.0',
+    version: '3.2',
     updatedAt: new Date().toISOString(),
     siteSettings: SITE_SETTINGS,
     tabs: TABS,
-    items: ITEMS,
+    items: sortItemsByPriority(ITEMS),
     reportPeriods: REPORT_PERIODS,
     aiKnowledge: AI_KNOWLEDGE
   };

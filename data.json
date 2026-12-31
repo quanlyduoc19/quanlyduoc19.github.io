@@ -1,7 +1,18 @@
 {
   "version": "3.2",
   "updatedAt": "",
-  "siteSettings": {},
+  "siteSettings": {
+    "orgParent": "SỞ Y TẾ TỈNH THÁI NGUYÊN",
+    "siteTitle": "Nghiệp vụ Dược - Sở Y tế tỉnh Thái Nguyên",
+    "siteSubtitle": "Cổng thông tin điều hành chuyên môn và điều phối báo cáo trực tuyến",
+    "logoShort": "NVD",
+    "themeColor": "#005C9C",
+    "contactInfo": "",
+    "noticeEnabled": false,
+    "noticeTitle": "",
+    "noticeText": "",
+    "footerText": "Nghiệp vụ Dược - Sở Y tế tỉnh Thái Nguyên"
+  },
   "tabs": [],
   "items": [],
   "reportPeriods": [],
